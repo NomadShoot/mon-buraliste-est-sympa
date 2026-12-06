@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabac Monjaux Brienon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, chaleureux, café de village
+   IDEA l'enseigne émaillée du bar-tabac de la Grande Rue, et son ardoise
+   PICTURE le pélican du logo, grand, sur un fond bordeaux avec la « carotte » du tabac
+   COLOUR bordeaux #640d09 dominant, crème #fde9ac en soutien, or #c07017, rouge vif #d81e1e en accent
+   TYPE Alfa Slab One (lettrage d'enseigne) + Work Sans
+   LAYOUT bandeau bordeaux plein écran : logo et infos clés côte à côte ; dessous ardoise horaires/services, actualités, boutique */
+:root{color-scheme:light dark;--bg:light-dark(#fdf6e3,#1c0705);--card:light-dark(#fffaf0,#2a0c08);--ink:light-dark(#2b0a07,#fbecc6);--soft:light-dark(#6e4a3e,#d9c29a);--bd:#640d09;--bd2:#7a0104;--cr:#fde9ac;--or:#c07017;--red:#d81e1e;--line:light-dark(#ead9b0,#4a1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,44px);margin-bottom:18px}
+h3{font-size:21px}
+nav{position:sticky;top:0;z-index:5;background:var(--bd2);color:var(--cr);padding:10px max(5vw,16px);display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center}
+nav b{font-family:"Alfa Slab One",serif;font-weight:400;margin-right:auto;font-size:18px}
+nav a{text-decoration:none;font-weight:600;font-size:15px;padding:6px 0}
+nav a:hover,nav a:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.hero{background:radial-gradient(120% 90% at 30% 40%,var(--bd2),var(--bd) 60%,#3d0704);color:var(--cr);position:relative;overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.logo{position:relative}
+.logo img{width:100%;max-width:560px;margin:0 auto;filter:drop-shadow(0 14px 18px rgba(0,0,0,.35))}
+.carotte{position:absolute;right:-30px;top:-40px;width:150px;opacity:.16}
+.hero h1{font-size:clamp(40px,6vw,68px);color:var(--cr)}
+.hero p.lead{font-size:18px;max-width:34em;margin:14px 0 22px;color:#f6e2b4}
+.status{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);border:1px solid rgba(253,233,172,.35);padding:8px 14px;border-radius:99px;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;background:#9a8a6a}
+.dot.on{background:#5fd068;box-shadow:0 0 0 4px rgba(95,208,104,.25)}
+.dot.off{background:var(--red)}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:14px;margin-top:22px}
+.key{background:var(--cr);color:#2b0a07;border-radius:10px;padding:14px 16px}
+.key small{display:block;color:#7a4b1c;font-weight:600;font-size:13px}
+.key strong{font-size:18px;white-space:nowrap}
+.key a{text-decoration:none}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:#ffe08a;color:#6a3b00;border:1px dashed var(--or);border-radius:6px;padding:1px 7px;margin-left:6px;white-space:nowrap;vertical-align:middle}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;font-weight:700;text-decoration:none;background:var(--or);color:#fff}
+.btn.alt{background:transparent;border:2px solid var(--cr);color:var(--cr)}
+.btn:focus-visible,nav a:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,3vw,40px);align-items:start}
+.ardoise{background:#23201d;color:#f3ecd8;border:10px solid #7b4a22;border-radius:12px;padding:22px clamp(16px,3vw,28px);box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
+.ardoise h2{color:#fff6dc}
+.ardoise table{width:100%;border-collapse:collapse;font-size:17px}
+.ardoise td{padding:8px 0;border-bottom:1px dashed rgba(243,236,216,.2)}
+.ardoise td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ardoise tr.today td{color:#ffd35c;font-weight:700}
+.ardoise .note{font-size:14px;color:#cfc4a8;margin:14px 0 0}
+.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:12px}
+.s{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.s svg{flex:none;width:34px;height:34px}
+.s b{display:block;font-size:16px}
+.s span{font-size:14px;color:var(--soft)}
+.news{background:var(--bd);color:var(--cr)}
+.news .top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+.news .top p{margin:0 0 18px;color:#f0d894;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17em,1fr));gap:14px}
+.n{background:var(--cr);color:#2b0a07;border-radius:10px;padding:16px 18px;text-decoration:none;display:flex;flex-direction:column;gap:8px;transition:transform .15s}
+.n:hover,.n:focus-visible{transform:translateY(-3px);outline:3px solid #ffe08a}
+.n .k{font-size:13px;font-weight:700;color:var(--bd2)}
+.n h3{font-family:"Work Sans",sans-serif;font-weight:700;font-size:17px;line-height:1.3}
+.n .src{margin-top:auto;font-size:13px;color:#7a4b1c}
+.shop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.tee{max-width:340px;margin:0 auto;width:100%}
+.todo{background:#fff3c4;color:#4a2a00;border:2px dashed var(--or);border-radius:12px;padding:18px 20px}
+.todo h3{margin-bottom:8px}
+.todo ul{margin:0;padding-left:20px}
+footer{background:#2b0705;color:#e9d6a6;font-size:14px}
+footer .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:18px}
+footer p{margin:4px 0}
+@media(prefers-reduced-motion:reduce){.n{transition:none}}
+@media(max-width:820px){.hero .in,.two,.shop{grid-template-columns:minmax(0,1fr)}.logo img{max-width:380px}.carotte{display:none}}
+@media(max-width:600px){nav b{width:100%}.hero p.lead{font-size:17px}}
+</style>
+</head>
+<body>
+<nav aria-label="Menu">
+  <b>Tabac Monjaux</b>
+  <a href="#infos">Horaires</a>
+  <a href="#services">Services</a>
+  <a href="#actus">Actualités</a>
+  <a href="#boutique">Boutique</a>
+</nav>
+
+<header class="hero band">
+  <svg class="carotte" viewBox="0 0 100 220" aria-hidden="true"><path d="M50 0 100 40 50 80 0 40Z M50 70 100 110 50 150 0 110Z M50 140 100 180 50 220 0 180Z" fill="#fde9ac"/></svg>
+  <div class="in">
+    <div class="logo"><img src="logo.webp" alt="Logo : pélican rouge tenant une bière, « Mon buraliste est sympa », Monjaux Brienon" width="520" height="494"></div>
+    <div>
+      <h1>Bar Tabac Presse Monjaux</h1>
+      <p class="lead">Ouvert 365 jours par an. Le bar-tabac de la Grande Rue à Brienon-sur-Armançon, tenu par la famille Monjaux depuis 1985. Un café, le journal, un ticket, un colis : on passe, on discute, on repart avec le sourire.</p>
+      <span class="status" id="status"><i class="dot" id="dot"></i><span id="stxt">Horaires ci-dessous</span></span>
+      <div class="keys">
+        <div class="key"><small>Adresse</small><strong>5 Grande Rue</strong><br>89210 Brienon-sur-Armançon</div>
+        <div class="key"><small>Téléphone</small><strong><a href="tel:+33757596689">07 57 59 66 89</a></strong><br>Facebook : Monjaux Bar Tabac PMU</div>
+      </div>
+      <div class="btns">
+        <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=47.9897971,3.6163151">Itinéraire</a>
+        <a class="btn alt" href="https://www.facebook.com/bartabacmonjauxbrienon/">Page Facebook</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="infos">
+  <div class="in two">
+    <div class="ardoise">
+      <h2>Horaires</h2>
+      <table aria-label="Horaires d'ouverture"><tbody id="hours"></tbody></table>
+      <p class="note">Ouvert 365 jours par an, jours fériés compris.</p>
+    </div>
+    <div>
+      <h2>Le commerce</h2>
+      <p>Installé dans le centre-bourg depuis 1985, le bar a été repris en 2008 par Jean-François Monjaux, qui a ouvert l'ancien petit restaurant voisin pour agrandir la salle et créer le coin presse. Avec Ophélie et Mélissa, il a fait du lieu un vrai commerce de proximité : bar, tabac, presse, jeux, colis et paiements du quotidien.</p>
+      <p>On y croise les habitués du matin, les footballeurs du Mont-Saint-Sulpice, les pêcheurs de l'Armançon et, de temps en temps, un concert. Un parking doit bientôt être aménagé sur le trottoir d'en face.</p>
+      <p style="font-size:14px;color:var(--soft)">Histoire tirée de <a href="https://www.lyonne.fr/brienon-sur-armancon-89210/economie/pmu-jeux-cbd-vapotage-relais-colis-cartes-de-peche-jai-tout-vu-arriver-ce-bar-tabac-familial-fete-ses-40-ans_14767988/">L'Yonne Républicaine, octobre 2025</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="services" style="padding-top:0">
+  <div class="in">
+    <h2>Ce qu'on trouve chez nous</h2>
+    <div class="svc" id="svc"></div>
+  </div>
+</section>
+
+<section class="news band" id="actus">
+  <div class="in">
+    <div class="top"><h2>Actualités de Brienon et alentours</h2><p id="maj"></p></div>
+    <div class="grid" id="news"></div>
+  </div>
+</section>
+
+<section class="band" id="boutique">
+  <div class="in shop">
+    <svg class="tee" viewBox="0 0 300 300" role="img" aria-label="T-shirt Mon buraliste est sympa">
+      <path d="M95 30 60 45 15 90 45 125 70 105 70 280 230 280 230 105 255 125 285 90 240 45 205 30Q150 70 95 30Z" fill="#640d09"/>
+      <path d="M95 30Q150 70 205 30" fill="none" stroke="#3d0704" stroke-width="8"/>
+      <path d="M70 105 70 280 110 280 110 120Z" fill="#000" opacity=".12"/>
+      <rect x="95" y="120" width="110" height="34" rx="6" fill="#fde9ac"/>
+      <text x="150" y="133" text-anchor="middle" font-family="Alfa Slab One,serif" font-size="10.5" fill="#7a0104">MON BURALISTE</text>
+      <text x="150" y="148" text-anchor="middle" font-family="Alfa Slab One,serif" font-size="10.5" fill="#7a0104">EST SYMPA</text>
+      <circle cx="150" cy="200" r="32" fill="#c07017"/><text x="150" y="206" text-anchor="middle" font-family="Alfa Slab One,serif" font-size="15" fill="#fde9ac">89210</text>
+    </svg>
+    <div>
+      <h2>La boutique arrive bientôt</h2>
+      <p>T-shirts, mugs, casquettes et autres goodies « Mon buraliste est sympa », avec le pélican de la maison. En attendant la boutique en ligne, demandez au comptoir !</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in">
+    <div><p><b>Bar Tabac Presse Monjaux</b></p><p>5 Grande Rue, 89210 Brienon-sur-Armançon</p><p>Tél. 07 57 59 66 89</p><p>Ouvert 7 jours sur 7, 365 jours par an</p></div>
+    <div><p>Vente de tabac interdite aux mineurs. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p><p>Jeux d'argent interdits aux mineurs. Jouer comporte des risques : endettement, dépendance… Appelez le 09 74 75 13 13 (appel non surtaxé).</p></div>
+  </div>
+</footer>
+
+<script>
+{
+const H=[["Lundi","6h30","19h00",390,1140],["Mardi","6h30","19h00",390,1140],["Mercredi","6h30","19h00",390,1140],["Jeudi","6h30","19h00",390,1140],["Vendredi","6h30","19h00",390,1140],["Samedi","7h00","19h00",420,1140],["Dimanche","8h00","13h30",480,810]];
+const SV=[
+["Bar & café","Le petit noir du matin, en terrasse ou au comptoir","cup"],
+["Tabac","Réservé aux majeurs","leaf"],
+["Presse","Journaux et magazines au coin presse","paper"],
+["FDJ","Loto, Euromillions, jeux de grattage","clover"],
+["PMU","Paris hippiques et sportifs","horse"],
+["Relais colis","Dépôt et retrait de vos colis","box"],
+["Vapotage & CBD","Cigarettes électroniques, e-liquides, CBD","vape"],
+["Pêche","Cartes de pêche et accessoires","fish"],
+["Paiement de proximité","Amendes, factures d'énergie, cantine, loyers","card"],
+["Compte Nickel","Ouverture d'un compte bancaire en quelques minutes","bank"],
+["Timbres","Timbres postaux","stamp"],
+["Concerts","Soirées musique de temps en temps","note"]];
+const IC={cup:'<path d="M5 10h18v8a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z" fill="#640d09"/><path d="M23 12h3a3 3 0 0 1 0 6h-3" fill="none" stroke="#640d09" stroke-width="2.5"/><path d="M10 3c-2 2 2 3 0 5M16 3c-2 2 2 3 0 5" stroke="#c07017" stroke-width="2" fill="none"/>',
+leaf:'<path d="M17 2 30 10 17 18 4 10Z" fill="#d81e1e"/><path d="M17 16 30 24 17 32 4 24Z" fill="#d81e1e" opacity=".7"/>',
+paper:'<rect x="4" y="5" width="24" height="24" rx="2" fill="#fde9ac" stroke="#640d09" stroke-width="2"/><path d="M8 10h16M8 15h16M8 20h10" stroke="#640d09" stroke-width="2"/>',
+clover:'<circle cx="11" cy="11" r="6" fill="#2f8f46"/><circle cx="21" cy="11" r="6" fill="#2f8f46"/><circle cx="11" cy="21" r="6" fill="#2f8f46"/><circle cx="21" cy="21" r="6" fill="#2f8f46"/>',
+horse:'<path d="M8 28c0-8 2-14 8-18l-2-5 6 3c5 1 8 5 8 9l-4 1-3-3-3 6v7z" fill="#640d09"/>',
+box:'<path d="M4 10 16 4l12 6v14l-12 6-12-6z" fill="#c07017"/><path d="M4 10l12 6 12-6M16 16v14" stroke="#7a4b1c" stroke-width="2" fill="none"/>',
+vape:'<rect x="12" y="4" width="8" height="26" rx="3" fill="#640d09"/><rect x="13.5" y="8" width="5" height="6" rx="1" fill="#fde9ac"/>',
+fish:'<path d="M4 16c6-8 16-8 20 0-4 8-14 8-20 0z" fill="#2c6e9b"/><path d="M24 16l6-6v12z" fill="#2c6e9b"/><circle cx="10" cy="14" r="1.6" fill="#fff"/>',
+card:'<rect x="3" y="8" width="26" height="17" rx="3" fill="#640d09"/><rect x="3" y="12" width="26" height="3" fill="#c07017"/>',
+bank:'<path d="M16 3 29 10H3z" fill="#c07017"/><path d="M6 12h3v12H6zM14.5 12h3v12h-3zM23 12h3v12h-3z" fill="#640d09"/><rect x="3" y="25" width="26" height="4" fill="#c07017"/>',
+stamp:'<rect x="5" y="5" width="22" height="22" fill="#fde9ac" stroke="#d81e1e" stroke-width="2" stroke-dasharray="3 2"/><circle cx="16" cy="16" r="5" fill="#d81e1e"/>',
+note:'<path d="M12 6v16a4 4 0 1 1-2-3.5V6l14-3v15a4 4 0 1 1-2-3.5V6z" fill="#640d09"/>'};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById('svc').innerHTML=SV.map(s=>`<div class="s"><svg viewBox="0 0 32 32" aria-hidden="true">${IC[s[2]]}</svg><div><b>${esc(s[0])}${s[3]?' <span class="tag">'+esc(s[3])+'</span>':''}</b><span>${esc(s[1])}</span></div></div>`).join('');
+
+/* ACTUS-DEBUT : liste remplacée à chaque mise à jour */
+const MAJ="6 décembre 2026";
+const NEWS=[
+["Sport","Basket : les Tigers de Brienon écrasent leur adversaire 103 à 43 en Pré-régionale","L'Yonne Républicaine · début déc.","https://www.lyonne.fr/brienon-sur-armancon-89210/actualites/basket-a-brienon-sur-armancon-les-tigers-dominent-le-championnat-pre-regionale-avec-une-victoire-103-a-43_15099013/"],
+["Fêtes","Marché de Noël et Téléthon : défis et spectacles pour tous à Brienon","L'Yonne Républicaine · début déc.","https://www.lyonne.fr/brienon-sur-armancon-89210/loisirs/brienon-sur-armancon-marche-de-noel-et-telethon-avec-defis-et-spectacles-pour-tous_15096713/"],
+["Vie locale","Le comité des fêtes cherche des bénévoles pour ses événements 2027","L'Yonne Républicaine · fin nov.","https://www.lyonne.fr/brienon-sur-armancon-89210/actualites/brienon-sur-armancon-le-comite-des-fetes-cherche-des-benevoles-pour-ses-evenements-2027_15095652/"],
+["Foire","La Foire de la Sainte-Catherine revient avec plus de 80 exposants","L'Yonne Républicaine · nov.","https://www.lyonne.fr/brienon-sur-armancon-89210/loisirs/la-foire-de-la-sainte-catherine-revient-a-brienon-sur-armancon-avec-plus-de-80-exposants-et-animations-variees_15086180/"],
+["Culture","« La Vie qui chante » au Théâtre perché avec Agnès De Marco","L'Yonne Républicaine · nov.","https://www.lyonne.fr/brienon-sur-armancon-89210/loisirs/brienon-sur-armancon-la-vie-qui-chante-au-theatre-perche-avec-agnes-de-marco-ce-dimanche_15087233/"],
+["Loisirs","Phénigma propose « Survivre au loup-garou », un jeu immersif à l'ancien camping","L'Yonne Républicaine · nov.","https://www.lyonne.fr/brienon-sur-armancon-89210/loisirs/phenigma-propose-survivre-au-loup-garou-a-brienon-sur-armancon-un-jeu-immersif-a-l-ancien-camping_15080752/"]];
+/* ACTUS-FIN */
+document.getElementById('maj').textContent="Mis à jour le "+MAJ+" · liens vers les articles d'origine";
+document.getElementById('news').innerHTML=NEWS.map(n=>`<a class="n" href="${esc(n[3])}"><span class="k">${esc(n[0])}</span><h3>${esc(n[1])}</h3><span class="src">${esc(n[2])}</span></a>`).join('');
+
+let d=0,m=0;
+try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t).value;d=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(g('weekday'));m=+g('hour')*60+ +g('minute')}catch(e){const n=new Date();d=(n.getDay()+6)%7;m=n.getHours()*60+n.getMinutes()}
+document.getElementById('hours').innerHTML=H.map((h,i)=>`<tr${i===d?' class="today"':''}><td>${h[0]}${i===d?' (aujourd’hui)':''}</td><td>${h[1]} – ${h[2]}</td></tr>`).join('');
+const t=H[d],dot=document.getElementById('dot'),st=document.getElementById('stxt');
+if(d>=0){if(m>=t[3]&&m<t[4]){dot.className='dot on';st.textContent='Ouvert maintenant, jusqu’à '+t[2]}else{dot.className='dot off';const nx=m<t[3]?t:H[(d+1)%7];st.textContent='Fermé, ouvre '+(m<t[3]?'aujourd’hui':nx[0].toLowerCase())+' à '+nx[1]}}
+}
+</script>
+</body>
+</html>
