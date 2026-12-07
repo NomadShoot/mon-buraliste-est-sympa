@@ -75,6 +75,7 @@ nav a:hover,nav a:focus-visible{text-decoration:underline;text-underline-offset:
 .shop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
 .tee{max-width:340px;margin:0 auto;width:100%}
 .prix{list-style:none;padding:0;margin:0 0 20px;border-top:1px solid var(--line)}.prix li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.prix b{white-space:nowrap;color:var(--or)}
+#myShop{min-height:60vh}#myShop>a{display:block;padding:40px 16px;text-align:center;font-weight:700}
 .todo{background:#fff3c4;color:#4a2a00;border:2px dashed var(--or);border-radius:12px;padding:18px 20px}
 .todo h3{margin-bottom:8px}
 .todo ul{margin:0;padding-left:20px}
@@ -166,11 +167,22 @@ footer p{margin:4px 0}
         <li><span>Casquette</span><b>17,90 €</b></li>
         <li><span>Mug, sac en tissu</span><b>14,90 €</b></li>
       </ul>
-      <div class="btns"><a class="btn" href="boutique.html">Voir la boutique</a></div>
+      <div class="btns"><a class="btn" href="#produits">Voir les produits</a></div>
       <p style="font-size:14px;color:var(--soft)">Commande en ligne, livraison à domicile. Fabrication et envoi par Spreadshop.</p>
     </div>
   </div>
 </section>
+
+<section class="band" id="produits">
+  <div class="in">
+    <h2>Nos produits</h2>
+    <div id="myShop"><a href="https://monburalisteestsympa.myspreadshop.fr">Voir tous les produits de la boutique</a></div>
+  </div>
+</section>
+<script>
+var spread_shop_config = { shopName: 'monburalisteestsympa', locale: 'fr_FR', prefix: 'https://monburalisteestsympa.myspreadshop.fr', baseId: 'myShop' };
+</script>
+<script src="https://monburalisteestsympa.myspreadshop.fr/shopfiles/shopclient/shopclient.nocache.js"></script>
 
 <footer class="band">
   <div class="in">
