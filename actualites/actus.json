@@ -1,6 +1,14 @@
 {
- "mis_a_jour": "2026-12-10T14:39+00:00",
+ "mis_a_jour": "2026-12-11T07:42+00:00",
  "actus": [
+  {
+   "rubrique": "Alentours",
+   "titre": "Saint-Florentin : l'ESF natation décroche 13 médailles d'or aux Départementaux de l'Yonne à Avallon",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-11",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNQ3ZXbVFGTV9kTXNNaTliZzdpcFgwRkNpQW9wX09sbVFDQk5qVVVnN2JBN2YtUFhSMTIzOWlPalpOM1h5WFpGbzUxR3FuRjljYjZVSGdhREtZWlBXTjVSSGRHTDJRYkVFdTdyNGFsMUJLemo0aGRaVkVOS1RGYmZtN0lBMjl2eTZzTTdwWnVsaU1wWlJIdlBfSFd5UUxDYVlQR3hmRUVmd1FiaXkyMUtFa0FiTjMzMlJPcnBwRUgzRUpEaTR2RlJ4TE9hUTJQanRtbk5waHowNUtzQ3Fwc0NvUHhGS1hkb3Y4Tzh0VEpXLW1jNVRx?oc=5"
+  },
   {
    "rubrique": "Culture",
    "titre": "Le pôle culturel de Brienon-sur-Armançon diversifie ses activités : ateliers, spectacles et plus encore",
@@ -42,14 +50,6 @@
    "lien": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxOUmlBNkczSEFNWUdaVC1mUDFnOWhWYmZIV2xjUjk2M3o4WW9YejZmZjZWeFNLZFRXNnFVMGV2aHBWVDZ3bEdsMFNqRERBV21uZ3IzLURTUGpBVWRSUjlHX1hyT3A3UUVFTXpGOEVzQW5pMG1aOGs5N0lVdENtdGNJNEhRXzZwcDR3a2N3X0cwcUNXdFdPbk1YbDVGWWVyWG9SV2s2bURsU0szUDBkbkFvRGxkcG5aUlB5Qi1ETWRueWFGbFFfZnRoaXhiaE52OXJ1ZUctUTFPOVV1YnNwa2RfVmFVNHk4c2p3UUZxdVY0ckt5RWRpWXJDVQ?oc=5"
   },
   {
-   "rubrique": "Alentours",
-   "titre": "Saint-Florentin : les pompiers prévoient plus de 900 interventions, une hausse de 10 %",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-09",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxNNUp3eUpOSmk2TUs2SDVVWktacDR3bllIOFVocmxBZlJBbzBXS1BCZGlCZGxtMktSdGpKM3Y2UTdCdzBiTndyaHJlTUI0b0paU2lrUXQ4d2l2b21meE1teF94WlRiNHh1SU5TcHQ1dmxJbjg4OEtDbEtsRk5GRDFKQ0pBY0prbThGRU1ZSFBFOExjSHNmN0pxY3V2VFlQT1VHZF9kVEVndTRkOVpQSjlpWFJFeTluWFNwZXNjcXZzU2QxU2R6ZFJydzJObXBWWGRWeVdlU0F6U0pfWjJvTHJN?oc=5"
-  },
-  {
    "rubrique": "Vie locale",
    "titre": "Saint-Florentin (89) : élection présidentielle 2027 - mesinfos",
    "source": "mesinfos",
@@ -59,11 +59,11 @@
   },
   {
    "rubrique": "Alentours",
-   "titre": "« Ce n’est pas l’alpha et l’oméga d’une enquête, mais c’est très intéressant » : le nombre de caméras va encore augmenter à Migennes",
+   "titre": "Claudine Vanhove élue présidente de l'Amitié germinoise à Germigny",
    "source": "L'Yonne Républicaine",
    "date": "2026-12-07",
    "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMiigJBVV95cUxNdDdZanVJN09peU9aQjlFZ2RGWTFCR3QyLWhCQVp0ajFKYUZoVDlYelhfcWdWZ3hrMl9xTUhTeEhGd2ZTcjBhVm1wc1lZbGY5ZUs2UEstX3dZY1FqT1loRXl3SFdteW5sdFdqV0FhWENQclhyZV9GMVY0UjVRUDdVSEF5RFBicXBuZHdtdUJzamFLeWVtWmRlOWFHTnRkZFVOZGpoUHBnNVJudHBaQnAzYnBTcWlkTk5CX0xpOFBBTkFtSWt4Nnp0NE9yVzBpOVdaSi0tQl83QzUzd2gwRGtLcTREOTJBNEJPdTFBZnJmNUlxV3dCLVpaa1FkY3dzZ29EVzl5U1F2ZlB2UQ?oc=5"
+   "lien": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPM2FKNjMzb042cTRVZ1BBWGR5TnRqYUE2cjA5a2pfTHIzX210dnpBUXBMRFVLSFBKejJmcnFCQWE5amNENG1WUnI0bkU0NEFiLW1BWVBOckdHcFVremMwM0E4dGI5LW9QVU43REx3dG9wRG5UUzF1S3psQ2JBSlVFWVd2VUJjTWNTOWc2ZVdRTjVVSUduQk1iMllBYWdweVR4SGZ5V0RQWmNLYkQ4bWtQUXdQekJKWEtTblRHSjNMYzBJUQ?oc=5"
   },
   {
    "rubrique": "Brienon",
