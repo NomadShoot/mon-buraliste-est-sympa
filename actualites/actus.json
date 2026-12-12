@@ -1,13 +1,13 @@
 {
- "mis_a_jour": "2026-12-12T02:39+00:00",
+ "mis_a_jour": "2026-12-12T18:38+00:00",
  "actus": [
   {
-   "rubrique": "Alentours",
-   "titre": "Cabaret L'Escale - Migennes",
-   "source": "jds.fr",
-   "date": "2026-12-11",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPbXFjTjdSd0Exa1U2N3ZiTks3R0FCS2dMYk5xbmhnMkY2REtCeUZGYy1falFFY0FUdEhxbGVqckRsQWxOSzlvNmxQZC1BcjlvSnQ5QXBGNnhnYXN5NVhEbkc1alc4d3hPXzdndWlHSzRzT2dqR1NidmU3d2VZLXc4YnVnWkcwZw?oc=5"
+   "rubrique": "Brienon",
+   "titre": "Les Tigers de la Sentinelle à Brienon-sur-Armançon : journée festive avec matchs et animations",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-12",
+   "zone": "brienon",
+   "lien": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxPS3piakNBX0syMUkzbkMzQlZBdFVySnI5YWRENGt2UWFpcFkyRVZDXzQybzhKcjE2c2xfc3N0X2h0N3lrMkRFbFNGckVGNFRTWkJYb2IzV3pnMzY1cDRZMkRIdW1uRC1fQmZ1SnNiV2JZaWlPR3M0ekIwWi1yOVdMSF9JUXl0ZkdPMEY1TkRHdklzOUVRU2hkM3BJeF9DMjlNOTJzam5xWUxuUm4yX09aeXFEb2tfc05Rb1VWVUpTWmctb2o0dWttNURYUDJUQXZyRnRQQ0R3QmVKaXB6MzgzRkdIUGtxUVRHZTh6Zm44WndBRndM?oc=5"
   },
   {
    "rubrique": "Alentours",
@@ -24,14 +24,6 @@
    "date": "2026-12-11",
    "zone": "alentours",
    "lien": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNQ3ZXbVFGTV9kTXNNaTliZzdpcFgwRkNpQW9wX09sbVFDQk5qVVVnN2JBN2YtUFhSMTIzOWlPalpOM1h5WFpGbzUxR3FuRjljYjZVSGdhREtZWlBXTjVSSGRHTDJRYkVFdTdyNGFsMUJLemo0aGRaVkVOS1RGYmZtN0lBMjl2eTZzTTdwWnVsaU1wWlJIdlBfSFd5UUxDYVlQR3hmRUVmd1FiaXkyMUtFa0FiTjMzMlJPcnBwRUgzRUpEaTR2RlJ4TE9hUTJQanRtbk5waHowNUtzQ3Fwc0NvUHhGS1hkb3Y4Tzh0VEpXLW1jNVRx?oc=5"
-  },
-  {
-   "rubrique": "Fêtes",
-   "titre": "Marché de Noël à Germigny : produits locaux, animations et feu d'artifice au programme",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-11",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOM0t6MnVUN2lJSWNPWTU0VHhkMEhyelh6dWF4MHc0S0RlNE9CYzByUzM1WTBmQXZFWkVLdU9JRzVFVnl5LW9TWF9sUkhIOXVxYkJFSG1Ya1ZIeGE5MEFWbENnMFJ4UTVOUnJTdHZ6NmRXeDdrY1hwa21aMjJ6dkRVLWhhdFVTMnFmUmR6MmQwa042dEg4M1NBdXhRajR5QkNnQUZHeDhjc2xfamtCZF9Hbk1zTlhtZWVCOC04MmgtcXg1OW1nanRqRXRQQ1ExZVduclo2Wg?oc=5"
   },
   {
    "rubrique": "Culture",
@@ -51,11 +43,27 @@
   },
   {
    "rubrique": "Vie locale",
+   "titre": "Champlost (89210) - Résultats de l'élection présidentielle 2027",
+   "source": "Le Figaro",
+   "date": "2026-12-09",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQRVN2OFQzbmM2OFZKbUE5RkU0bnRKYVgwOEtyaS1QSzI5bjBQTXRWWXN3bnV1NUY4VWg0M2sxb3kycGJEVmFnOW03eUduVmJadG5WeFNINVpiUmFtZWZmVlcwWnpFSGRXZnVTZmpNbVBTQ3I4WHBacXdyTlVYbzJ2UmtoRnVNTU1Tb1RDLVlCMlBhaXA4c3kyeE00WVVkVFN2QzVITHZWMFlJMmpjcHR3?oc=5"
+  },
+  {
+   "rubrique": "Vie locale",
    "titre": "Brienon-sur-Armançon (89210) - Résultats de l'élection présidentielle 2027",
    "source": "Le Figaro",
    "date": "2026-12-09",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPdmJTS1I4LVBmR3Vyc1libTFTeXhIdnczQXA4N1U5S21GYnFhay05RUlnbmF2dkJZN2taMTR4X0N0NGE5UDBROWxHVWp6YjdhLTFQRFNPbjlFcGVkelNmbTlKQjhnLWh6ZHFJMnRYNnUwYnpCa1VHblFPdVVkU094Uy1CU2E2YmNBcnhlRlVrLUcwTlV6NzVxSURtT0dMOHBsNUlRN3NNVXN4aWJFSDVrUzFPaXRnVTJ4c2pNaEtB?oc=5"
+  },
+  {
+   "rubrique": "Vie locale",
+   "titre": "Germigny (89600) - Résultats de l'élection présidentielle 2027",
+   "source": "Le Figaro",
+   "date": "2026-12-09",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOdlZBNFhJWGwtalRBNHZlLWZiWHd6MVFIOVJ6YTRpY21ZTlA0Q25Sc2l5djU1WlE0T3RlMmtWUE5BSzMyWllZbGQyaWVkZGFLYUloemRYdHNTRmdfeEVfSW9JUDkyTmdWNEhTRFlRdFhoeFRVYnRZTHJrOHRwWmNJbGZHamlRTk9TT3h3MmRJdTZUNDNPM3hRdDNSQ1ZOSDltME56U1UzVU5STG43Znc?oc=5"
   },
   {
    "rubrique": "Sport",
@@ -88,14 +96,6 @@
    "date": "2026-12-01",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQZU5xOHU1UmxEd1hROHlOcGdlMTFBWTZhS3lqMEE2VGpvTG1uM3Fpdkt6Z0p2c2xlOGR0VGlRSGJYR3laVUdDTEdXd25XVkFObmhDYUtrdmphaVpCU01FaVp0eGE2cUJJaF8yMUZoSEVRWnBjYUwxbDZSM2xMZFgzeHVDdkgzYnNDQ1NQNmhFaTBjNTkxU19QOGx4QVhCNFZmNWRYT2xEYWQzVnJDY01XeEQ4QUpJUDlhRXZCcmFJaXplZHViUjlF?oc=5"
-  },
-  {
-   "rubrique": "Culture",
-   "titre": "Brienon-sur-Armançon : \"La Vie qui chante\" au Théâtre perché avec Agnès De Marco ce dimanche",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-11-20",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxOZjg5WTNqODZlY2hxakhFdUVhYlZZWDNKMVlVazJnTjNMdktqRFFhZ2E1RF9UbXlGYnBzVUhNNjJXQnZJTnhzMDNqYTZfdVl3Ymd0cGluSGxFeDhrakdNeVk1V3poYjVLMGJKZFJycWlfYkM3dVdwZG5yRXdWZlB0eE4xSWRub2JhLVJLVW9mUXVtQnZfb1hsaVVXa0l6bC1mNnpUMHlSd2hxQmlrR1pmWU1wZHduU3VyaDN3ZWY5ektpVXZuUXZUaHkwbU1jRERDdUtVZlI5eHlxR3R4VjVJbEsza19NdTY3U1lJ?oc=5"
   }
  ]
 }
