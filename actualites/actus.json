@@ -1,6 +1,22 @@
 {
- "mis_a_jour": "2026-12-11T07:42+00:00",
+ "mis_a_jour": "2026-12-12T02:39+00:00",
  "actus": [
+  {
+   "rubrique": "Alentours",
+   "titre": "Cabaret L'Escale - Migennes",
+   "source": "jds.fr",
+   "date": "2026-12-11",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPbXFjTjdSd0Exa1U2N3ZiTks3R0FCS2dMYk5xbmhnMkY2REtCeUZGYy1falFFY0FUdEhxbGVqckRsQWxOSzlvNmxQZC1BcjlvSnQ5QXBGNnhnYXN5NVhEbkc1alc4d3hPXzdndWlHSzRzT2dqR1NidmU3d2VZLXc4YnVnWkcwZw?oc=5"
+  },
+  {
+   "rubrique": "Alentours",
+   "titre": "Maison à vendre à Joigny ou Migennes : plan inondation de l’Yonne, enquête close le 7 décembre 2026 et ruissellement, que vérifier avant d’ acheter",
+   "source": "Reda KOHEN",
+   "date": "2026-12-11",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxOZzFnd3VIVGNkc2tHQm1HeXhIbE1WeFFISnZFVTAyVG9LZTIxanV4VjhFWk9FWU1mQXMzRVM1eTBleTJqcFRsa0h4SUl1Y1E0T0FTSWVfVmo2SjByVzJ1c0ZNMUxNY3Z6b25iTURmenE3c24zekdNaXQ4TVh4QkRNYUNQR21JbVRNN1Vla2NzLWdZNUd4UVRhWGZ3b2tGTi1idzZVTHlRaVQzOUVvR1NDRVRadGdVSVhHaHpBdUVKbzZyM29OdU9NUHVtR0k4czI2THVNbV91MUNsTnM?oc=5"
+  },
   {
    "rubrique": "Alentours",
    "titre": "Saint-Florentin : l'ESF natation décroche 13 médailles d'or aux Départementaux de l'Yonne à Avallon",
@@ -8,6 +24,14 @@
    "date": "2026-12-11",
    "zone": "alentours",
    "lien": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNQ3ZXbVFGTV9kTXNNaTliZzdpcFgwRkNpQW9wX09sbVFDQk5qVVVnN2JBN2YtUFhSMTIzOWlPalpOM1h5WFpGbzUxR3FuRjljYjZVSGdhREtZWlBXTjVSSGRHTDJRYkVFdTdyNGFsMUJLemo0aGRaVkVOS1RGYmZtN0lBMjl2eTZzTTdwWnVsaU1wWlJIdlBfSFd5UUxDYVlQR3hmRUVmd1FiaXkyMUtFa0FiTjMzMlJPcnBwRUgzRUpEaTR2RlJ4TE9hUTJQanRtbk5waHowNUtzQ3Fwc0NvUHhGS1hkb3Y4Tzh0VEpXLW1jNVRx?oc=5"
+  },
+  {
+   "rubrique": "Fêtes",
+   "titre": "Marché de Noël à Germigny : produits locaux, animations et feu d'artifice au programme",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-11",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOM0t6MnVUN2lJSWNPWTU0VHhkMEhyelh6dWF4MHc0S0RlNE9CYzByUzM1WTBmQXZFWkVLdU9JRzVFVnl5LW9TWF9sUkhIOXVxYkJFSG1Ya1ZIeGE5MEFWbENnMFJ4UTVOUnJTdHZ6NmRXeDdrY1hwa21aMjJ6dkRVLWhhdFVTMnFmUmR6MmQwa042dEg4M1NBdXhRajR5QkNnQUZHeDhjc2xfamtCZF9Hbk1zTlhtZWVCOC04MmgtcXg1OW1nanRqRXRQQ1ExZVduclo2Wg?oc=5"
   },
   {
    "rubrique": "Culture",
@@ -27,14 +51,6 @@
   },
   {
    "rubrique": "Vie locale",
-   "titre": "Champlost (89210) - Résultats de l'élection présidentielle 2027",
-   "source": "Le Figaro",
-   "date": "2026-12-09",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQRVN2OFQzbmM2OFZKbUE5RkU0bnRKYVgwOEtyaS1QSzI5bjBQTXRWWXN3bnV1NUY4VWg0M2sxb3kycGJEVmFnOW03eUduVmJadG5WeFNINVpiUmFtZWZmVlcwWnpFSGRXZnVTZmpNbVBTQ3I4WHBacXdyTlVYbzJ2UmtoRnVNTU1Tb1RDLVlCMlBhaXA4c3kyeE00WVVkVFN2QzVITHZWMFlJMmpjcHR3?oc=5"
-  },
-  {
-   "rubrique": "Vie locale",
    "titre": "Brienon-sur-Armançon (89210) - Résultats de l'élection présidentielle 2027",
    "source": "Le Figaro",
    "date": "2026-12-09",
@@ -50,28 +66,20 @@
    "lien": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxOUmlBNkczSEFNWUdaVC1mUDFnOWhWYmZIV2xjUjk2M3o4WW9YejZmZjZWeFNLZFRXNnFVMGV2aHBWVDZ3bEdsMFNqRERBV21uZ3IzLURTUGpBVWRSUjlHX1hyT3A3UUVFTXpGOEVzQW5pMG1aOGs5N0lVdENtdGNJNEhRXzZwcDR3a2N3X0cwcUNXdFdPbk1YbDVGWWVyWG9SV2s2bURsU0szUDBkbkFvRGxkcG5aUlB5Qi1ETWRueWFGbFFfZnRoaXhiaE52OXJ1ZUctUTFPOVV1YnNwa2RfVmFVNHk4c2p3UUZxdVY0ckt5RWRpWXJDVQ?oc=5"
   },
   {
-   "rubrique": "Vie locale",
-   "titre": "Saint-Florentin (89) : élection présidentielle 2027 - mesinfos",
-   "source": "mesinfos",
-   "date": "2026-12-07",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMigwFBVV95cUxQYUx2aGJkLVY0aFpHUFpQZFpsTTl3Qk42N1RnMFg5cGl6RTFaR3l5Ym1ZRnVNbEtITFBmdVhCZElteXJYZGh3QzRITGpFSVU2TTVybEVGVTNxcjhOME8yaW1lZVo5SWNFRE42Y2g1SmhvLWZXVWJuRHNleTFuVWNtdkwxOA?oc=5"
-  },
-  {
-   "rubrique": "Alentours",
-   "titre": "Claudine Vanhove élue présidente de l'Amitié germinoise à Germigny",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-07",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPM2FKNjMzb042cTRVZ1BBWGR5TnRqYUE2cjA5a2pfTHIzX210dnpBUXBMRFVLSFBKejJmcnFCQWE5amNENG1WUnI0bkU0NEFiLW1BWVBOckdHcFVremMwM0E4dGI5LW9QVU43REx3dG9wRG5UUzF1S3psQ2JBSlVFWVd2VUJjTWNTOWc2ZVdRTjVVSUduQk1iMllBYWdweVR4SGZ5V0RQWmNLYkQ4bWtQUXdQekJKWEtTblRHSjNMYzBJUQ?oc=5"
-  },
-  {
    "rubrique": "Brienon",
    "titre": "Brienon rend hommage à Pierre Louki, disparu en décembre 2006",
    "source": "L'Yonne Républicaine",
    "date": "2026-12-05",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPSkwtZXNYR0pRWjRNM1ljWlctdWRJdVNWb3pPNmhSMnBSTmV0OFRlN3Z1SzBDVGlIeWVXNFZOb2JUS3g5d21XcWo3ZS05eWtpekRON3hydmFWYWxBbjVEbU9OVVhqU1BaVVMwVERtSHlZWVdKa0p6SnUwQ0h2NnNPOGNTNFR1aXZtVHBaNWFVZ25GUzF2U09meXZlU1BxZjhZdjFwempqWl9kMzM2b3oza1VNVFVrY2Z2VC1xME1ySXRiTkND?oc=5"
+  },
+  {
+   "rubrique": "Sport",
+   "titre": "Basket à Brienon-sur-Armançon : les Tigers dominent le championnat Pré-régionale avec une victoire 103 à 43",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-03",
+   "zone": "brienon",
+   "lien": "https://news.google.com/rss/articles/CBMihgJBVV95cUxOQ2w4TXpYTFo5NzhxWWtFdXRQQVpETng5aVlWdEJGTlE0WURRMlRtLXZiRnZQam80ZjdBVlM3dDlYYV95OC1pS1JBdEJvR2QxQlpWMnR5aVJmX2tyR01RSEhpQ2pKdWhVZ2JBNUpIa3VRekVUUDdXNW5LbzlNNlJlbmJ2OGJ3dnRGZjRGbkRKLThDT1BON1NxVWFaYkxDUllYV0U0eUo4TFR5Q0JjRHd3N2I4Zk5IQkVxb0YxS0YzR0NNeDI5UFpRR0IzZzVmSkN5bnk0UHl3bXgzc3RuRUNkM1dvbjJGejV5MkdCb2tIZ3dISDc1eFhUSUZmS0NrTjl4VXBmdlpn?oc=5"
   },
   {
    "rubrique": "Sport",
@@ -88,14 +96,6 @@
    "date": "2026-11-20",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxOZjg5WTNqODZlY2hxakhFdUVhYlZZWDNKMVlVazJnTjNMdktqRFFhZ2E1RF9UbXlGYnBzVUhNNjJXQnZJTnhzMDNqYTZfdVl3Ymd0cGluSGxFeDhrakdNeVk1V3poYjVLMGJKZFJycWlfYkM3dVdwZG5yRXdWZlB0eE4xSWRub2JhLVJLVW9mUXVtQnZfb1hsaVVXa0l6bC1mNnpUMHlSd2hxQmlrR1pmWU1wZHduU3VyaDN3ZWY5ektpVXZuUXZUaHkwbU1jRERDdUtVZlI5eHlxR3R4VjVJbEsza19NdTY3U1lJ?oc=5"
-  },
-  {
-   "rubrique": "Fêtes",
-   "titre": "La Foire de la Sainte-Catherine revient à Brienon-sur-Armançon avec plus de 80 exposants et animations variées",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-11-19",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMiiAJBVV95cUxPLXpURzJxYXZEZzlKd3VwS0J2TUtTN3ZyMTMybU5nMmp2TEY4QTcya1lmemlQaDJBa0JSTFpHM0VFUVYwU1BRWEFuMFdaT1ZhNHc4dlVZZTBPRGdwSzBndERxSnBIbWxSOGZTODNKd0c0RFIyblk4ZHR4cUIxdzVzV3JfbGdscGc3VEQ5OFJvY0hGRGxBNlN1cnIxS3pGMmI5TC1qT3NpeTFhb0lUQnRPcUUybzNDNDJYYmpaVjNBYkladmFLR0t3d3NwQVVMU2NPNDlzc3ZTSXdVRHowRlUzUlZJaHdkNG1VR1JLYkJoeUMzbHEyNTVhS09BaUJhZDczXzE5bTByWXg?oc=5"
   }
  ]
 }
