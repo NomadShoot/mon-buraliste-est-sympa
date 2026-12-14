@@ -1,6 +1,22 @@
 {
- "mis_a_jour": "2026-12-14T01:11+00:00",
+ "mis_a_jour": "2026-12-14T19:45+00:00",
  "actus": [
+  {
+   "rubrique": "Vie locale",
+   "titre": "Saint-Florentin : une péniche labellisée \"bateau diIntérêt patrimonial\"",
+   "source": "ici.fr",
+   "date": "2026-12-14",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxOWFd2QldrNWJpTDZyYmxyVmxfQndoQ3gzN3RTUFFOWTZNYkNUbVlYVzc2VHhSbEd4MWlDcldNQ25PRzJyTmhHdkdhVy1ZZFFmeDM2QzBCUmtVczRyeFNyOWRtWlZueWxHQVZraU9hYUFjLWFVVDE2VFpEMFVBLU55NUtYVnBYQ3VWNkx6bTZMVVNkNzQ2YVI1SzA4eTRuRFZlLVE0MFpaNGhHejZCSlhuQ1BhLTlDWC1zWV92aG0tVGQ4c1NtRmJwLVFYQTFqVzJxWGJlM1MtQQ?oc=5"
+  },
+  {
+   "rubrique": "Fêtes",
+   "titre": "Marché de Noël à Venizy : artisans, ateliers pour enfants et feu d'artifice à la Maison de la culture",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-14",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNMlBPaW1nUUpyT3EwWEp0SXd6Skl0eG5Ha2NhM3g4bHh6REdVMFI1aDBkdS1rcnFjWF94NHNyeW5KV0NrNnM2eGpkTHBmTW10NmZNM01TTnV0MS05anhQOFE1Vl9xMWdGUGVwSjZxaG5BalJ6Ty1qRjNlX09hRHVCWFdyYjBISlJTOVdHbWZxMHRjMzNxeGs1MWhZcUtjemVmd1NUWEtNNFVmcVN4QVBWblA1cV81djlqOEpSeFVtM29DSVUxMUFZMkUxTnBJWjNZMFFhZmNLckFTZ3JOODVGdWNOY1dxQQ?oc=5"
+  },
   {
    "rubrique": "Sport",
    "titre": "Nevers : 18 médailles pour les jeunes judokas au championnat bi-départemental de judo à Migennes",
@@ -34,22 +50,6 @@
    "lien": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxPS3piakNBX0syMUkzbkMzQlZBdFVySnI5YWRENGt2UWFpcFkyRVZDXzQybzhKcjE2c2xfc3N0X2h0N3lrMkRFbFNGckVGNFRTWkJYb2IzV3pnMzY1cDRZMkRIdW1uRC1fQmZ1SnNiV2JZaWlPR3M0ekIwWi1yOVdMSF9JUXl0ZkdPMEY1TkRHdklzOUVRU2hkM3BJeF9DMjlNOTJzam5xWUxuUm4yX09aeXFEb2tfc05Rb1VWVUpTWmctb2o0dWttNURYUDJUQXZyRnRQQ0R3QmVKaXB6MzgzRkdIUGtxUVRHZTh6Zm44WndBRndM?oc=5"
   },
   {
-   "rubrique": "Alentours",
-   "titre": "Maison à vendre à Joigny ou Migennes : plan inondation de l’Yonne, enquête close le 7 décembre 2026 et ruissellement, que vérifier avant d’ acheter",
-   "source": "Reda KOHEN",
-   "date": "2026-12-11",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxOZzFnd3VIVGNkc2tHQm1HeXhIbE1WeFFISnZFVTAyVG9LZTIxanV4VjhFWk9FWU1mQXMzRVM1eTBleTJqcFRsa0h4SUl1Y1E0T0FTSWVfVmo2SjByVzJ1c0ZNMUxNY3Z6b25iTURmenE3c24zekdNaXQ4TVh4QkRNYUNQR21JbVRNN1Vla2NzLWdZNUd4UVRhWGZ3b2tGTi1idzZVTHlRaVQzOUVvR1NDRVRadGdVSVhHaHpBdUVKbzZyM29OdU9NUHVtR0k4czI2THVNbV91MUNsTnM?oc=5"
-  },
-  {
-   "rubrique": "Alentours",
-   "titre": "Saint-Florentin : l'ESF natation décroche 13 médailles d'or aux Départementaux de l'Yonne à Avallon",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-11",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNQ3ZXbVFGTV9kTXNNaTliZzdpcFgwRkNpQW9wX09sbVFDQk5qVVVnN2JBN2YtUFhSMTIzOWlPalpOM1h5WFpGbzUxR3FuRjljYjZVSGdhREtZWlBXTjVSSGRHTDJRYkVFdTdyNGFsMUJLemo0aGRaVkVOS1RGYmZtN0lBMjl2eTZzTTdwWnVsaU1wWlJIdlBfSFd5UUxDYVlQR3hmRUVmd1FiaXkyMUtFa0FiTjMzMlJPcnBwRUgzRUpEaTR2RlJ4TE9hUTJQanRtbk5waHowNUtzQ3Fwc0NvUHhGS1hkb3Y4Tzh0VEpXLW1jNVRx?oc=5"
-  },
-  {
    "rubrique": "Culture",
    "titre": "Le pôle culturel de Brienon-sur-Armançon diversifie ses activités : ateliers, spectacles et plus encore",
    "source": "L'Yonne Républicaine",
@@ -74,14 +74,6 @@
    "lien": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxOUmlBNkczSEFNWUdaVC1mUDFnOWhWYmZIV2xjUjk2M3o4WW9YejZmZjZWeFNLZFRXNnFVMGV2aHBWVDZ3bEdsMFNqRERBV21uZ3IzLURTUGpBVWRSUjlHX1hyT3A3UUVFTXpGOEVzQW5pMG1aOGs5N0lVdENtdGNJNEhRXzZwcDR3a2N3X0cwcUNXdFdPbk1YbDVGWWVyWG9SV2s2bURsU0szUDBkbkFvRGxkcG5aUlB5Qi1ETWRueWFGbFFfZnRoaXhiaE52OXJ1ZUctUTFPOVV1YnNwa2RfVmFVNHk4c2p3UUZxdVY0ckt5RWRpWXJDVQ?oc=5"
   },
   {
-   "rubrique": "Brienon",
-   "titre": "Brienon rend hommage à Pierre Louki, disparu en décembre 2006",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-05",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPSkwtZXNYR0pRWjRNM1ljWlctdWRJdVNWb3pPNmhSMnBSTmV0OFRlN3Z1SzBDVGlIeWVXNFZOb2JUS3g5d21XcWo3ZS05eWtpekRON3hydmFWYWxBbjVEbU9OVVhqU1BaVVMwVERtSHlZWVdKa0p6SnUwQ0h2NnNPOGNTNFR1aXZtVHBaNWFVZ25GUzF2U09meXZlU1BxZjhZdjFwempqWl9kMzM2b3oza1VNVFVrY2Z2VC1xME1ySXRiTkND?oc=5"
-  },
-  {
    "rubrique": "Sport",
    "titre": "Basket à Brienon-sur-Armançon : les Tigers dominent le championnat Pré-régionale avec une victoire 103 à 43",
    "source": "L'Yonne Républicaine",
@@ -96,6 +88,14 @@
    "date": "2026-12-01",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQZU5xOHU1UmxEd1hROHlOcGdlMTFBWTZhS3lqMEE2VGpvTG1uM3Fpdkt6Z0p2c2xlOGR0VGlRSGJYR3laVUdDTEdXd25XVkFObmhDYUtrdmphaVpCU01FaVp0eGE2cUJJaF8yMUZoSEVRWnBjYUwxbDZSM2xMZFgzeHVDdkgzYnNDQ1NQNmhFaTBjNTkxU19QOGx4QVhCNFZmNWRYT2xEYWQzVnJDY01XeEQ4QUpJUDlhRXZCcmFJaXplZHViUjlF?oc=5"
+  },
+  {
+   "rubrique": "Fêtes",
+   "titre": "Brienon-sur-Armançon : le comité des fêtes cherche des bénévoles pour ses événements 2027",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-11-30",
+   "zone": "brienon",
+   "lien": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxPY1VUbW13THMxR1RnTlRxTTZid0RnMm5GaDF5cDZpNlR0ZHE0NlFNemt6ZHo4UmZLdDE0YWpNaVpmcU5IQnctVC1XdkMwaGtJLXF0SjgyVGZ6R2Z2YnpYTHlPaHpnMkw4djhpODlqeUZ0TkIzbkgwOGtiRTU2MXQtdFhpb1N4MldlZHJBZHdrYXAtbzdhUmJmVm1QWUxuMm5ZTlFuY1hZWVRmcHp4OFlTZnh3RURGYWRsTF9WNmNDX3R6VVEybWNCUGFVNFBNVkxTLWduLVFva2NvcHRPb2RvTUI3bzVZQ29nc3N4SWp3?oc=5"
   }
  ]
 }
