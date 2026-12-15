@@ -1,6 +1,22 @@
 {
- "mis_a_jour": "2026-12-14T19:45+00:00",
+ "mis_a_jour": "2026-12-15T15:31+00:00",
  "actus": [
+  {
+   "rubrique": "Vie locale",
+   "titre": "Migennes : le collège Jacques-Prévert atteint le niveau 3 du label E3D pour son engagement durable",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-15",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOUlp1ZDBsNnRkR0NGRGUyZXByYlNDQmJrYlBVbHAya2tna0lob2lTVGxiTnlZYkd6X0JxbzJHQjN5dWhUTlZwVWhFZHpTOGRCMmtYbDhFMW4zQlNBZzJITExlUzFPVm1naUZMeHk2SHIycUlXODR2NVFhQVlfeE5FemdGTFhDcGtrd0k3eVpaenE3Q1lBUi0td0gydFg2U1VLVllaWjlwZ2Z4dXo3WXEzWThHajhaUDJqQ21JU1ExTUJEbjJabktDbVZINGEtcURodFdJVWhVYzk3UnNNNlI0TlJ3Q2JwT1FLdVE?oc=5"
+  },
+  {
+   "rubrique": "Culture",
+   "titre": "Venizy célèbre 200 ans de son corps de pompiers avec une exposition de matériel ancien",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-15",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxONUJTM05DSVB4Q1ZSRW1XNUctSWN0TzItQ2hQY0IyN1luVTFDckxjTnBNVGFQMjVIWUd6cUhwWG45eV91T3ZjeDZkczZnekE3bVprX2w1X3lwTTV3S0pMcEwtQzE1WklsYjhiTmE5VjBZMkx5eXhjeFFRNDBmaTE1U2I0NlVDaGpBMERha0t6MU5ZY1loOGdzY2hHbjM3ZkIwM2FRZFFRRHhOS25GV3JaTUJQQnJHZzhiOUtTSWEzR2RuU1JKRFRZeWVjeDFzZ2VnZVpHb0lB?oc=5"
+  },
   {
    "rubrique": "Vie locale",
    "titre": "Saint-Florentin : une péniche labellisée \"bateau diIntérêt patrimonial\"",
@@ -24,22 +40,6 @@
    "date": "2026-12-13",
    "zone": "alentours",
    "lien": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNaF9XbGhpRTV4QXVNMHFacjNEb3ZuTENnUVNPdG1jMmE1SzN1X19HMVZnVDJrTEJFWkZzb3NIaV95cmF6U3FydGY0c2dTTGtheXVsckQzakJPLTZkcDd1V3JwS3dLMElTdEFUY3NnTy1TTWNmYXE2QVdoRG9vLTJJT0NSOXlXa1BlZFhRR05WRE1yNV94Rkkwb3VOd2pwOEhxZWwwcVV5SlNsMU9qMFMwQWlMOGw3YWI2MmRlQlBFbnNxVVVERWRodVpIcUUyTkhPQ05hWnFNbUEwem9PVU9Tc2pObw?oc=5"
-  },
-  {
-   "rubrique": "Vie locale",
-   "titre": "Migennes (89400) - Résultats de l'élection présidentielle 2027",
-   "source": "Le Figaro",
-   "date": "2026-12-12",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNYVdwckp6bi1oS3R6Ry1SRkNwM0ZuRnhEMC1yZ2c3eDYtVS12c0pORG15NlFqbjUzcDFaY09CcFZFdEs2UDRqTXNNNUctcmRRMnZ0S2dXLUJqekczRzFUbGpQZVF6TUVGQXFpcWpTSExjbG94QkRzRUZYYVZsMEM2UDZVLTY5U0JBdVEyZF9mZURZSC1HejdWdFhwMTdDTEFUYVJfSlBKNVNZamZVd0E?oc=5"
-  },
-  {
-   "rubrique": "Alentours",
-   "titre": "« On n'en sort pas indemne » : le soldat du feu Laurent Pron prend sa retraite après 35 ans de service à Saint-Florentin",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-12",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMiiwJBVV95cUxNcWNPd0hPZWVySUNnMEtGaDRyYjlBd29zVHJYQ2FKcnZlOWdoNlp3clVjcy1VcGh1Q25mazQ2QWozYXRTczNfX1FNZUxObjZuYUV6aFg5cTFTaGN5MWhPOFhNU1gtTTNZQ0U1cVEybjNVOXpXTXlxYXM3c0U0MzZlaWZaZXEzUGdDNmNCVUo5ajllTFVBekFRZTZRbzhVbENiYWx1cG5FRUpyTGRyR1NFNWJ1YVNNbzI0S0pSNWxkYi13MkNGV0xfRFY2a0p2NTJlOHp3bDFvbFUzLXdXTmpaaHpvT3ZQN2ttaVhWYktHLW9qWnRFczMzVnhHWE1DZnRiX2pQTk9fVDhJYlU?oc=5"
   },
   {
    "rubrique": "Brienon",
@@ -90,12 +90,12 @@
    "lien": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQZU5xOHU1UmxEd1hROHlOcGdlMTFBWTZhS3lqMEE2VGpvTG1uM3Fpdkt6Z0p2c2xlOGR0VGlRSGJYR3laVUdDTEdXd25XVkFObmhDYUtrdmphaVpCU01FaVp0eGE2cUJJaF8yMUZoSEVRWnBjYUwxbDZSM2xMZFgzeHVDdkgzYnNDQ1NQNmhFaTBjNTkxU19QOGx4QVhCNFZmNWRYT2xEYWQzVnJDY01XeEQ4QUpJUDlhRXZCcmFJaXplZHViUjlF?oc=5"
   },
   {
-   "rubrique": "Fêtes",
-   "titre": "Brienon-sur-Armançon : le comité des fêtes cherche des bénévoles pour ses événements 2027",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-11-30",
+   "rubrique": "Vie locale",
+   "titre": "Brienon-sur-Armançon (89) : Résultats municipales 2026 - M. Eric COURSIMAULT en tête du 2nd tour",
+   "source": "mesinfos",
+   "date": "2026-12-01",
    "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxPY1VUbW13THMxR1RnTlRxTTZid0RnMm5GaDF5cDZpNlR0ZHE0NlFNemt6ZHo4UmZLdDE0YWpNaVpmcU5IQnctVC1XdkMwaGtJLXF0SjgyVGZ6R2Z2YnpYTHlPaHpnMkw4djhpODlqeUZ0TkIzbkgwOGtiRTU2MXQtdFhpb1N4MldlZHJBZHdrYXAtbzdhUmJmVm1QWUxuMm5ZTlFuY1hZWVRmcHp4OFlTZnh3RURGYWRsTF9WNmNDX3R6VVEybWNCUGFVNFBNVkxTLWduLVFva2NvcHRPb2RvTUI3bzVZQ29nc3N4SWp3?oc=5"
+   "lien": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNR2tXSlFpaS1iZ1R0bE5vRUVzM3ozTWx4cU5Ibk5yZkpjcFo5aGpJT2tpZXNfdGNWdFZRZU4wQVJlQkFDNkUyVmVQdGw2ZXJOR2FGQUJJdmo4clFocG5GY3ZMaThGWHNmTHRjZzFmekNzbzBYVWdJR2RPQV9ib1BMNUl5SFFPUQ?oc=5"
   }
  ]
 }
