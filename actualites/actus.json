@@ -1,6 +1,14 @@
 {
- "mis_a_jour": "2026-12-16T08:44+00:00",
+ "mis_a_jour": "2026-12-16T19:32+00:00",
  "actus": [
+  {
+   "rubrique": "Vie locale",
+   "titre": "TIR-A-L'ARC - Le Brienonnais Florian Thiriot en tête de la sélection française pour les championnats d’Europe",
+   "source": "L'independant de L'yonne",
+   "date": "2026-12-16",
+   "zone": "brienon",
+   "lien": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOX2s4QzZaUjN1MjVRYWFBeThLbWdFODBSbHlNUE1MdXN4a0ZZS195NVYwUUFRelpfNGtTNXRuRFR0Z3V0ZVZLbG83bUdPczdKcVVFSF91aWF4aGNKcmFjdzF5Nk1Mc2FHX0VRakUyejBsNnMwRWo5VHZocGhwRVpVR2ZzVW5VSS12R0VmUXMwVmptYnNFbjZlT1Z5TXhuOTdTSVdZREhPSzgyZzBraUh4Um5LOWNWakdDS0l4SWlZbnJZaHN5MU1USEI2b2tyMUhKMWdLZQ?oc=5"
+  },
   {
    "rubrique": "Fêtes",
    "titre": "Saint-Florentin : 45 enfants participent à la corrida de Noël du YAC ESF malgré une faible affluence aux autres activités",
@@ -26,16 +34,8 @@
    "lien": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxPRTExWWNid2RfOGxUb005NkUxYUp5X0M5aHNBQ3pWTWRZWlBZZHlyRWVKT0M3U2pDRjVTaWF0NWRidkMtX0V0WGUwNjhfSUVpMzVRaXlzWlRnM2hvLU9wVjVydlNVNTFNeUxycndPSHhjdG1aU0hNWF82RVBsekRQY1RfNFZSbDhfYzByNERPaWwtNm9vVm1JaWxhMUIyM2gyUXQ0cHZQYTZnTERHeV9MQktmUlY3X2tYNGYxTFpraEdTcmgwNS1NZzlnZ0hMTXJTSzJoNW9HcXMzbEoya0VwRjJWZi05UQ?oc=5"
   },
   {
-   "rubrique": "Culture",
-   "titre": "Venizy célèbre 200 ans de son corps de pompiers avec une exposition de matériel ancien",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-15",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxONUJTM05DSVB4Q1ZSRW1XNUctSWN0TzItQ2hQY0IyN1luVTFDckxjTnBNVGFQMjVIWUd6cUhwWG45eV91T3ZjeDZkczZnekE3bVprX2w1X3lwTTV3S0pMcEwtQzE1WklsYjhiTmE5VjBZMkx5eXhjeFFRNDBmaTE1U2I0NlVDaGpBMERha0t6MU5ZY1loOGdzY2hHbjM3ZkIwM2FRZFFRRHhOS25GV3JaTUJQQnJHZzhiOUtTSWEzR2RuU1JKRFRZeWVjeDFzZ2VnZVpHb0lB?oc=5"
-  },
-  {
    "rubrique": "Vie locale",
-   "titre": "Saint-Florentin : une péniche labellisée \"bateau diIntérêt patrimonial\"",
+   "titre": "Saint-Florentin : une péniche labellisée \"bateau d'intérêt patrimonial\"",
    "source": "ici.fr",
    "date": "2026-12-14",
    "zone": "alentours",
@@ -56,6 +56,14 @@
    "date": "2026-12-13",
    "zone": "alentours",
    "lien": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNaF9XbGhpRTV4QXVNMHFacjNEb3ZuTENnUVNPdG1jMmE1SzN1X19HMVZnVDJrTEJFWkZzb3NIaV95cmF6U3FydGY0c2dTTGtheXVsckQzakJPLTZkcDd1V3JwS3dLMElTdEFUY3NnTy1TTWNmYXE2QVdoRG9vLTJJT0NSOXlXa1BlZFhRR05WRE1yNV94Rkkwb3VOd2pwOEhxZWwwcVV5SlNsMU9qMFMwQWlMOGw3YWI2MmRlQlBFbnNxVVVERWRodVpIcUUyTkhPQ05hWnFNbUEwem9PVU9Tc2pObw?oc=5"
+  },
+  {
+   "rubrique": "Vie locale",
+   "titre": "Saint-Florentin (89600) - Résultats de l'élection présidentielle 2027",
+   "source": "Le Figaro",
+   "date": "2026-12-12",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPN2hZRkxhYkpzdS1FQWkwdjRHX1pMYUF5SGtKVEQtcC1wTlNkYlk2bGFoTkR3bDlLZzZTcDlKVTJhbFcwT2dWd1pWTzdGRkUwdUpYUVBnNnhDMl8zZnpGVlBHQ1NRdG1YeTFFckU0V1FFMmloUmZxcVRfZWMwRUctLTc2VTA1NXAzalEwaTBObWV4bXBZdE1nQzVtbm9rS1h5VnVDTGxwVnFHSmxqaXc2RTc1R3hrUEE?oc=5"
   },
   {
    "rubrique": "Brienon",
@@ -88,14 +96,6 @@
    "date": "2026-12-09",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxOUmlBNkczSEFNWUdaVC1mUDFnOWhWYmZIV2xjUjk2M3o4WW9YejZmZjZWeFNLZFRXNnFVMGV2aHBWVDZ3bEdsMFNqRERBV21uZ3IzLURTUGpBVWRSUjlHX1hyT3A3UUVFTXpGOEVzQW5pMG1aOGs5N0lVdENtdGNJNEhRXzZwcDR3a2N3X0cwcUNXdFdPbk1YbDVGWWVyWG9SV2s2bURsU0szUDBkbkFvRGxkcG5aUlB5Qi1ETWRueWFGbFFfZnRoaXhiaE52OXJ1ZUctUTFPOVV1YnNwa2RfVmFVNHk4c2p3UUZxdVY0ckt5RWRpWXJDVQ?oc=5"
-  },
-  {
-   "rubrique": "Sport",
-   "titre": "TIR-A-L'ARC - Les archers brienonnais brillent à Meursault et les regards se tournent vers Brienon",
-   "source": "L'independant de L'yonne",
-   "date": "2026-12-01",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQZU5xOHU1UmxEd1hROHlOcGdlMTFBWTZhS3lqMEE2VGpvTG1uM3Fpdkt6Z0p2c2xlOGR0VGlRSGJYR3laVUdDTEdXd25XVkFObmhDYUtrdmphaVpCU01FaVp0eGE2cUJJaF8yMUZoSEVRWnBjYUwxbDZSM2xMZFgzeHVDdkgzYnNDQ1NQNmhFaTBjNTkxU19QOGx4QVhCNFZmNWRYT2xEYWQzVnJDY01XeEQ4QUpJUDlhRXZCcmFJaXplZHViUjlF?oc=5"
   }
  ]
 }
