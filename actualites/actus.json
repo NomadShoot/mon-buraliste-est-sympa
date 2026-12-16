@@ -1,13 +1,29 @@
 {
- "mis_a_jour": "2026-12-15T15:31+00:00",
+ "mis_a_jour": "2026-12-16T08:44+00:00",
  "actus": [
   {
-   "rubrique": "Vie locale",
-   "titre": "Migennes : le collège Jacques-Prévert atteint le niveau 3 du label E3D pour son engagement durable",
+   "rubrique": "Fêtes",
+   "titre": "Saint-Florentin : 45 enfants participent à la corrida de Noël du YAC ESF malgré une faible affluence aux autres activités",
    "source": "L'Yonne Républicaine",
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOUlp1ZDBsNnRkR0NGRGUyZXByYlNDQmJrYlBVbHAya2tna0lob2lTVGxiTnlZYkd6X0JxbzJHQjN5dWhUTlZwVWhFZHpTOGRCMmtYbDhFMW4zQlNBZzJITExlUzFPVm1naUZMeHk2SHIycUlXODR2NVFhQVlfeE5FemdGTFhDcGtrd0k3eVpaenE3Q1lBUi0td0gydFg2U1VLVllaWjlwZ2Z4dXo3WXEzWThHajhaUDJqQ21JU1ExTUJEbjJabktDbVZINGEtcURodFdJVWhVYzk3UnNNNlI0TlJ3Q2JwT1FLdVE?oc=5"
+   "lien": "https://news.google.com/rss/articles/CBMijgJBVV95cUxNaGJ4VFBiTWhTeWJMeExaVGhyQVhhenZnMFlkYXhjenBQQm1MZmMzRlQzcDNfd3dtajNvd19iYkszcDJVNzFjQUFfaUEyS3JPSVZabjlCTUxnWkdmQm4zOEgyal9CbDYxemtoSkMtQ1p5Z2l6aVE4aEVzZ2Q4M1ZTaV9XSGRXdU9zSWF4YWJnOXhvRVFod3Jib29uSlRWZUFoS2ptbTdxYlBzbEdLck5LaHBoMGhLeHQwaEFZVVBaVUV6UDRhRFVTTnpNbTNYSy1RQVI4YlVuM2s2QWdmNm13VWI5WVB1TEtrZFJPd1dsRGlJZEhiZHU5cnFfZEdzazZCaE9PSlBYZFJyVndkUHc?oc=5"
+  },
+  {
+   "rubrique": "Sport",
+   "titre": "Basket à Brienon-sur-Armançon : succès de l'opération JAP avec les jeunes Tigers au gymnase Jean-Viltard",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-16",
+   "zone": "brienon",
+   "lien": "https://news.google.com/rss/articles/CBMiggJBVV95cUxNM0Y0dllYS2RjZjJ2WGtyY1g4LXJRYWN2WFpGQU5BNG85QXdiSUFtYmZxSzJjY3BZejJNSlJwT0ZpTVpuSEQtNlVrc1ZkUGQxWEVramtyS1YwRU51TVV6YlN1ZUFjNDc1aC16LUZJU1BCQm1WUUpvMnRVR0s4TjljYWpIY0pfTE5jSjZwYklVdXYwNzR3RW4yVWJ4SzFVdHZNWVZUYzVMaDhCX0x0ajZzaWhJXzN6TEZXbVR2S2tTUWJVdFlfcWE2dHRmVHp3Z1Z3aVJKODc3OEZJQUxSeUlpNUhDeGNwbkREY3EzZHBFNXdpLS1RQ0lCMlBWYzZjcHE4Q3c?oc=5"
+  },
+  {
+   "rubrique": "Brienon",
+   "titre": "Répétition publique de \"Nutriscore Z\" par la compagnie Bouscule à Brienon-sur-Armançon",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-16",
+   "zone": "brienon",
+   "lien": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxPRTExWWNid2RfOGxUb005NkUxYUp5X0M5aHNBQ3pWTWRZWlBZZHlyRWVKT0M3U2pDRjVTaWF0NWRidkMtX0V0WGUwNjhfSUVpMzVRaXlzWlRnM2hvLU9wVjVydlNVNTFNeUxycndPSHhjdG1aU0hNWF82RVBsekRQY1RfNFZSbDhfYzByNERPaWwtNm9vVm1JaWxhMUIyM2gyUXQ0cHZQYTZnTERHeV9MQktmUlY3X2tYNGYxTFpraEdTcmgwNS1NZzlnZ0hMTXJTSzJoNW9HcXMzbEoya0VwRjJWZi05UQ?oc=5"
   },
   {
    "rubrique": "Culture",
@@ -75,27 +91,11 @@
   },
   {
    "rubrique": "Sport",
-   "titre": "Basket à Brienon-sur-Armançon : les Tigers dominent le championnat Pré-régionale avec une victoire 103 à 43",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-03",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMihgJBVV95cUxOQ2w4TXpYTFo5NzhxWWtFdXRQQVpETng5aVlWdEJGTlE0WURRMlRtLXZiRnZQam80ZjdBVlM3dDlYYV95OC1pS1JBdEJvR2QxQlpWMnR5aVJmX2tyR01RSEhpQ2pKdWhVZ2JBNUpIa3VRekVUUDdXNW5LbzlNNlJlbmJ2OGJ3dnRGZjRGbkRKLThDT1BON1NxVWFaYkxDUllYV0U0eUo4TFR5Q0JjRHd3N2I4Zk5IQkVxb0YxS0YzR0NNeDI5UFpRR0IzZzVmSkN5bnk0UHl3bXgzc3RuRUNkM1dvbjJGejV5MkdCb2tIZ3dISDc1eFhUSUZmS0NrTjl4VXBmdlpn?oc=5"
-  },
-  {
-   "rubrique": "Sport",
    "titre": "TIR-A-L'ARC - Les archers brienonnais brillent à Meursault et les regards se tournent vers Brienon",
    "source": "L'independant de L'yonne",
    "date": "2026-12-01",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQZU5xOHU1UmxEd1hROHlOcGdlMTFBWTZhS3lqMEE2VGpvTG1uM3Fpdkt6Z0p2c2xlOGR0VGlRSGJYR3laVUdDTEdXd25XVkFObmhDYUtrdmphaVpCU01FaVp0eGE2cUJJaF8yMUZoSEVRWnBjYUwxbDZSM2xMZFgzeHVDdkgzYnNDQ1NQNmhFaTBjNTkxU19QOGx4QVhCNFZmNWRYT2xEYWQzVnJDY01XeEQ4QUpJUDlhRXZCcmFJaXplZHViUjlF?oc=5"
-  },
-  {
-   "rubrique": "Vie locale",
-   "titre": "Brienon-sur-Armançon (89) : Résultats municipales 2026 - M. Eric COURSIMAULT en tête du 2nd tour",
-   "source": "mesinfos",
-   "date": "2026-12-01",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNR2tXSlFpaS1iZ1R0bE5vRUVzM3ozTWx4cU5Ibk5yZkpjcFo5aGpJT2tpZXNfdGNWdFZRZU4wQVJlQkFDNkUyVmVQdGw2ZXJOR2FGQUJJdmo4clFocG5GY3ZMaThGWHNmTHRjZzFmekNzbzBYVWdJR2RPQV9ib1BMNUl5SFFPUQ?oc=5"
   }
  ]
 }
