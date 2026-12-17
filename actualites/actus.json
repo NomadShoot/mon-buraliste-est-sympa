@@ -1,6 +1,14 @@
 {
- "mis_a_jour": "2026-12-17T01:50+00:00",
+ "mis_a_jour": "2026-12-17T10:12+00:00",
  "actus": [
+  {
+   "rubrique": "Brienon",
+   "titre": "Bal costumé à Brienon-sur-Armançon : une soirée dédiée à la culture pop et au cosplay",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-17",
+   "zone": "brienon",
+   "lien": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxORE9CM1ZfZ1VKSXR0UTY1RWgzME56amNGX1E5bjdSYW5YeV85clN0aGNRU3VFSFV3ZGdkcGpVMXpiMDJOOHIyWVJ3UjVMWnFaRmpvVmNnWndpd25MbnY4cVpYSmF6N2JubV9LeWM3cHNWckFnSXpjbXFGeDc3VVRmd1pMNThGcWNQTldEZ0c5Q2tnZjZ2RDc4Y0JaZDVPSEZ0RzdPWEJEVEt0REJmUnRzYks1ZE5GX3RyRUJlemt2MDE5T1h5WVpoTHFMZkYxdzdQa2J0LTJtbW9iMWdzcDAtdml4SXM?oc=5"
+  },
   {
    "rubrique": "Alentours",
    "titre": "Fibre à Migennes (89400) : couverture, opérateurs et offres (T3 2026)",
@@ -11,27 +19,19 @@
   },
   {
    "rubrique": "Alentours",
-   "titre": "Nuit de calvaire pour les passagers du TER Paris-Bercy-Laroche-Migennes",
+   "titre": "Pas de lumière, pas d'électricité, une nuit de calvaire pour les passagers du TER Paris-Bercy-Laroche-Migennes",
    "source": "ici.fr",
    "date": "2026-12-16",
    "zone": "alentours",
    "lien": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQZDU0cG1DRDJSbW9xNkRseUR2QlQ5Y28xb0U5U3VFUGJ5SHR5QzhMb3lDaVFXMGxZekY1ZWYxRW9CSzNKUktTZ0pJVG9CbHVyLVhVTFF3Z2hwTFZQQmxjTzBRQ09UV0I0dXRQbjRhazhoNHBHcTAwTjNwNlQyQ0FtTldkMUZVLXpZVkZ1aFdjNnhjNmc0enZwUU5jTXc2WHBSUjRBaEswNmo1ekpEX0VTVnBHX3hVX2IxdTVRcEQtaEVDT2NIOVEzbFNPS3BwSnlkR3kzX05uNA?oc=5"
   },
   {
-   "rubrique": "Vie locale",
-   "titre": "TIR-A-L'ARC - Le Brienonnais Florian Thiriot en tête de la sélection française pour les championnats d’Europe",
-   "source": "L'independant de L'yonne",
-   "date": "2026-12-16",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOX2s4QzZaUjN1MjVRYWFBeThLbWdFODBSbHlNUE1MdXN4a0ZZS195NVYwUUFRelpfNGtTNXRuRFR0Z3V0ZVZLbG83bUdPczdKcVVFSF91aWF4aGNKcmFjdzF5Nk1Mc2FHX0VRakUyejBsNnMwRWo5VHZocGhwRVpVR2ZzVW5VSS12R0VmUXMwVmptYnNFbjZlT1Z5TXhuOTdTSVdZREhPSzgyZzBraUh4Um5LOWNWakdDS0l4SWlZbnJZaHN5MU1USEI2b2tyMUhKMWdLZQ?oc=5"
-  },
-  {
-   "rubrique": "Fêtes",
-   "titre": "Saint-Florentin : 45 enfants participent à la corrida de Noël du YAC ESF malgré une faible affluence aux autres activités",
+   "rubrique": "Alentours",
+   "titre": "Sans lumière ni chauffage, en file indienne sur les rails… La nuit de galère des voyageurs de la ligne Paris - Laroche-Migennes",
    "source": "L'Yonne Républicaine",
    "date": "2026-12-16",
    "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMijgJBVV95cUxNaGJ4VFBiTWhTeWJMeExaVGhyQVhhenZnMFlkYXhjenBQQm1MZmMzRlQzcDNfd3dtajNvd19iYkszcDJVNzFjQUFfaUEyS3JPSVZabjlCTUxnWkdmQm4zOEgyal9CbDYxemtoSkMtQ1p5Z2l6aVE4aEVzZ2Q4M1ZTaV9XSGRXdU9zSWF4YWJnOXhvRVFod3Jib29uSlRWZUFoS2ptbTdxYlBzbEdLck5LaHBoMGhLeHQwaEFZVVBaVUV6UDRhRFVTTnpNbTNYSy1RQVI4YlVuM2s2QWdmNm13VWI5WVB1TEtrZFJPd1dsRGlJZEhiZHU5cnFfZEdzazZCaE9PSlBYZFJyVndkUHc?oc=5"
+   "lien": "https://news.google.com/rss/articles/CBMijgJBVV95cUxNUHh1LXRMZkJTaUlmX2ZtQXM0MnRsWmpmT3N1Zi1hTzNzMnpPVjBPRXlnLVpCN1ZtYk5xaElZRVBEcktnSGgzQjJobFk5QndrQUgtelNHeUJuZ0dodlIzSm9GVGdHQjg4bnF1LTJ4T2VLX0VhbWpRSU5sOHZPamRfZWxueVM3SllYSXM1M1phXzhvQ1lUZ3NaRDZDeFdacXdpNVhoZ21qbGNhNERjQVNzWUdnRnpwYm9TWkJaSHRWU203SENxaFZNaWVzTEplSGhLN1VBVDlNLW5EdkVZZlFHUVV5R2Nxc3NYZ0RNSG5KMjIxS1NfYXN2N0lfZGxVM2swRzBnbVhvWGlPbGQtYkE?oc=5"
   },
   {
    "rubrique": "Sport",
