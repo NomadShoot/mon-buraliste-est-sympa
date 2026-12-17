@@ -1,5 +1,5 @@
 {
- "mis_a_jour": "2026-12-17T10:12+00:00",
+ "mis_a_jour": "2026-12-17T17:58+00:00",
  "actus": [
   {
    "rubrique": "Brienon",
@@ -8,14 +8,6 @@
    "date": "2026-12-17",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxORE9CM1ZfZ1VKSXR0UTY1RWgzME56amNGX1E5bjdSYW5YeV85clN0aGNRU3VFSFV3ZGdkcGpVMXpiMDJOOHIyWVJ3UjVMWnFaRmpvVmNnWndpd25MbnY4cVpYSmF6N2JubV9LeWM3cHNWckFnSXpjbXFGeDc3VVRmd1pMNThGcWNQTldEZ0c5Q2tnZjZ2RDc4Y0JaZDVPSEZ0RzdPWEJEVEt0REJmUnRzYks1ZE5GX3RyRUJlemt2MDE5T1h5WVpoTHFMZkYxdzdQa2J0LTJtbW9iMWdzcDAtdml4SXM?oc=5"
-  },
-  {
-   "rubrique": "Alentours",
-   "titre": "Fibre à Migennes (89400) : couverture, opérateurs et offres (T3 2026)",
-   "source": "MonPetitForfait",
-   "date": "2026-12-16",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPR2VXNWtSZjA0cE1iNElrVUw3Q2dpRFAxd3BtMXlnaUlVdmxwNHF5ZXBGV2pRUjY2MkNwRW5wbjl3eE9Sb3NZeUhYRk4wMGNLUjZnQm54ZWgwZ3EtaXFKTkxLUktYdW1NUkpmb2RxdXhIUEVlMmR6d0ZpM085MXNyeElzUElhbHJzejE0UVJCN0g?oc=5"
   },
   {
    "rubrique": "Alentours",
@@ -66,6 +58,14 @@
    "lien": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNMlBPaW1nUUpyT3EwWEp0SXd6Skl0eG5Ha2NhM3g4bHh6REdVMFI1aDBkdS1rcnFjWF94NHNyeW5KV0NrNnM2eGpkTHBmTW10NmZNM01TTnV0MS05anhQOFE1Vl9xMWdGUGVwSjZxaG5BalJ6Ty1qRjNlX09hRHVCWFdyYjBISlJTOVdHbWZxMHRjMzNxeGs1MWhZcUtjemVmd1NUWEtNNFVmcVN4QVBWblA1cV81djlqOEpSeFVtM29DSVUxMUFZMkUxTnBJWjNZMFFhZmNLckFTZ3JOODVGdWNOY1dxQQ?oc=5"
   },
   {
+   "rubrique": "Sport",
+   "titre": "Nevers : 18 médailles pour les jeunes judokas au championnat bi-départemental de judo à Migennes",
+   "source": "Le Journal du Centre",
+   "date": "2026-12-13",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNaF9XbGhpRTV4QXVNMHFacjNEb3ZuTENnUVNPdG1jMmE1SzN1X19HMVZnVDJrTEJFWkZzb3NIaV95cmF6U3FydGY0c2dTTGtheXVsckQzakJPLTZkcDd1V3JwS3dLMElTdEFUY3NnTy1TTWNmYXE2QVdoRG9vLTJJT0NSOXlXa1BlZFhRR05WRE1yNV94Rkkwb3VOd2pwOEhxZWwwcVV5SlNsMU9qMFMwQWlMOGw3YWI2MmRlQlBFbnNxVVVERWRodVpIcUUyTkhPQ05hWnFNbUEwem9PVU9Tc2pObw?oc=5"
+  },
+  {
    "rubrique": "Brienon",
    "titre": "Les Tigers de la Sentinelle à Brienon-sur-Armançon : journée festive avec matchs et animations",
    "source": "L'Yonne Républicaine",
@@ -91,11 +91,11 @@
   },
   {
    "rubrique": "Sport",
-   "titre": "Concours de tir à l'arc à Brienon-sur-Armançon : 75 participants et des performances prometteuses",
+   "titre": "Basket à Brienon-sur-Armançon : les Tigers dominent le championnat Pré-régionale avec une victoire 103 à 43",
    "source": "L'Yonne Républicaine",
-   "date": "2026-12-09",
+   "date": "2026-12-03",
    "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxOUmlBNkczSEFNWUdaVC1mUDFnOWhWYmZIV2xjUjk2M3o4WW9YejZmZjZWeFNLZFRXNnFVMGV2aHBWVDZ3bEdsMFNqRERBV21uZ3IzLURTUGpBVWRSUjlHX1hyT3A3UUVFTXpGOEVzQW5pMG1aOGs5N0lVdENtdGNJNEhRXzZwcDR3a2N3X0cwcUNXdFdPbk1YbDVGWWVyWG9SV2s2bURsU0szUDBkbkFvRGxkcG5aUlB5Qi1ETWRueWFGbFFfZnRoaXhiaE52OXJ1ZUctUTFPOVV1YnNwa2RfVmFVNHk4c2p3UUZxdVY0ckt5RWRpWXJDVQ?oc=5"
+   "lien": "https://news.google.com/rss/articles/CBMihgJBVV95cUxOQ2w4TXpYTFo5NzhxWWtFdXRQQVpETng5aVlWdEJGTlE0WURRMlRtLXZiRnZQam80ZjdBVlM3dDlYYV95OC1pS1JBdEJvR2QxQlpWMnR5aVJmX2tyR01RSEhpQ2pKdWhVZ2JBNUpIa3VRekVUUDdXNW5LbzlNNlJlbmJ2OGJ3dnRGZjRGbkRKLThDT1BON1NxVWFaYkxDUllYV0U0eUo4TFR5Q0JjRHd3N2I4Zk5IQkVxb0YxS0YzR0NNeDI5UFpRR0IzZzVmSkN5bnk0UHl3bXgzc3RuRUNkM1dvbjJGejV5MkdCb2tIZ3dISDc1eFhUSUZmS0NrTjl4VXBmdlpn?oc=5"
   }
  ]
 }
