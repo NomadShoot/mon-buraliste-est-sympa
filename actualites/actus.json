@@ -1,5 +1,5 @@
 {
- "mis_a_jour": "2026-12-18T13:06+00:00",
+ "mis_a_jour": "2026-12-18T19:53+00:00",
  "actus": [
   {
    "rubrique": "Fêtes",
@@ -26,12 +26,52 @@
    "lien": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxORE9CM1ZfZ1VKSXR0UTY1RWgzME56amNGX1E5bjdSYW5YeV85clN0aGNRU3VFSFV3ZGdkcGpVMXpiMDJOOHIyWVJ3UjVMWnFaRmpvVmNnWndpd25MbnY4cVpYSmF6N2JubV9LeWM3cHNWckFnSXpjbXFGeDc3VVRmd1pMNThGcWNQTldEZ0c5Q2tnZjZ2RDc4Y0JaZDVPSEZ0RzdPWEJEVEt0REJmUnRzYks1ZE5GX3RyRUJlemt2MDE5T1h5WVpoTHFMZkYxdzdQa2J0LTJtbW9iMWdzcDAtdml4SXM?oc=5"
   },
   {
+   "rubrique": "Alentours",
+   "titre": "Pas de lumière, pas d'électricité, une nuit de calvaire pour les passagers du TER Paris-Bercy-Laroche-Migennes",
+   "source": "ici.fr",
+   "date": "2026-12-16",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQZDU0cG1DRDJSbW9xNkRseUR2QlQ5Y28xb0U5U3VFUGJ5SHR5QzhMb3lDaVFXMGxZekY1ZWYxRW9CSzNKUktTZ0pJVG9CbHVyLVhVTFF3Z2hwTFZQQmxjTzBRQ09UV0I0dXRQbjRhazhoNHBHcTAwTjNwNlQyQ0FtTldkMUZVLXpZVkZ1aFdjNnhjNmc0enZwUU5jTXc2WHBSUjRBaEswNmo1ekpEX0VTVnBHX3hVX2IxdTVRcEQtaEVDT2NIOVEzbFNPS3BwSnlkR3kzX05uNA?oc=5"
+  },
+  {
+   "rubrique": "Alentours",
+   "titre": "Sans lumière ni chauffage, en file indienne sur les rails… La nuit de galère des voyageurs de la ligne Paris - Laroche-Migennes",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-16",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMijgJBVV95cUxNUHh1LXRMZkJTaUlmX2ZtQXM0MnRsWmpmT3N1Zi1hTzNzMnpPVjBPRXlnLVpCN1ZtYk5xaElZRVBEcktnSGgzQjJobFk5QndrQUgtelNHeUJuZ0dodlIzSm9GVGdHQjg4bnF1LTJ4T2VLX0VhbWpRSU5sOHZPamRfZWxueVM3SllYSXM1M1phXzhvQ1lUZ3NaRDZDeFdacXdpNVhoZ21qbGNhNERjQVNzWUdnRnpwYm9TWkJaSHRWU203SENxaFZNaWVzTEplSGhLN1VBVDlNLW5EdkVZZlFHUVV5R2Nxc3NYZ0RNSG5KMjIxS1NfYXN2N0lfZGxVM2swRzBnbVhvWGlPbGQtYkE?oc=5"
+  },
+  {
+   "rubrique": "Fêtes",
+   "titre": "Saint-Florentin : 45 enfants participent à la corrida de Noël du YAC ESF malgré une faible affluence aux autres activités",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-16",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMijgJBVV95cUxNaGJ4VFBiTWhTeWJMeExaVGhyQVhhenZnMFlkYXhjenBQQm1MZmMzRlQzcDNfd3dtajNvd19iYkszcDJVNzFjQUFfaUEyS3JPSVZabjlCTUxnWkdmQm4zOEgyal9CbDYxemtoSkMtQ1p5Z2l6aVE4aEVzZ2Q4M1ZTaV9XSGRXdU9zSWF4YWJnOXhvRVFod3Jib29uSlRWZUFoS2ptbTdxYlBzbEdLck5LaHBoMGhLeHQwaEFZVVBaVUV6UDRhRFVTTnpNbTNYSy1RQVI4YlVuM2s2QWdmNm13VWI5WVB1TEtrZFJPd1dsRGlJZEhiZHU5cnFfZEdzazZCaE9PSlBYZFJyVndkUHc?oc=5"
+  },
+  {
    "rubrique": "Sport",
    "titre": "Basket à Brienon-sur-Armançon : succès de l'opération JAP avec les jeunes Tigers au gymnase Jean-Viltard",
    "source": "L'Yonne Républicaine",
    "date": "2026-12-16",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMiggJBVV95cUxNM0Y0dllYS2RjZjJ2WGtyY1g4LXJRYWN2WFpGQU5BNG85QXdiSUFtYmZxSzJjY3BZejJNSlJwT0ZpTVpuSEQtNlVrc1ZkUGQxWEVramtyS1YwRU51TVV6YlN1ZUFjNDc1aC16LUZJU1BCQm1WUUpvMnRVR0s4TjljYWpIY0pfTE5jSjZwYklVdXYwNzR3RW4yVWJ4SzFVdHZNWVZUYzVMaDhCX0x0ajZzaWhJXzN6TEZXbVR2S2tTUWJVdFlfcWE2dHRmVHp3Z1Z3aVJKODc3OEZJQUxSeUlpNUhDeGNwbkREY3EzZHBFNXdpLS1RQ0lCMlBWYzZjcHE4Q3c?oc=5"
+  },
+  {
+   "rubrique": "Vie locale",
+   "titre": "Migennes : le collège Jacques-Prévert atteint le niveau 3 du label E3D pour son engagement durable",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-15",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOUlp1ZDBsNnRkR0NGRGUyZXByYlNDQmJrYlBVbHAya2tna0lob2lTVGxiTnlZYkd6X0JxbzJHQjN5dWhUTlZwVWhFZHpTOGRCMmtYbDhFMW4zQlNBZzJITExlUzFPVm1naUZMeHk2SHIycUlXODR2NVFhQVlfeE5FemdGTFhDcGtrd0k3eVpaenE3Q1lBUi0td0gydFg2U1VLVllaWjlwZ2Z4dXo3WXEzWThHajhaUDJqQ21JU1ExTUJEbjJabktDbVZINGEtcURodFdJVWhVYzk3UnNNNlI0TlJ3Q2JwT1FLdVE?oc=5"
+  },
+  {
+   "rubrique": "Vie locale",
+   "titre": "Saint-Florentin : une péniche labellisée \"bateau d'intérêt patrimonial\"",
+   "source": "ici.fr",
+   "date": "2026-12-14",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxOWFd2QldrNWJpTDZyYmxyVmxfQndoQ3gzN3RTUFFOWTZNYkNUbVlYVzc2VHhSbEd4MWlDcldNQ25PRzJyTmhHdkdhVy1ZZFFmeDM2QzBCUmtVczRyeFNyOWRtWlZueWxHQVZraU9hYUFjLWFVVDE2VFpEMFVBLU55NUtYVnBYQ3VWNkx6bTZMVVNkNzQ2YVI1SzA4eTRuRFZlLVE0MFpaNGhHejZCSlhuQ1BhLTlDWC1zWV92aG0tVGQ4c1NtRmJwLVFYQTFqVzJxWGJlM1MtQQ?oc=5"
   },
   {
    "rubrique": "Brienon",
@@ -56,46 +96,6 @@
    "date": "2026-12-09",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPdmJTS1I4LVBmR3Vyc1libTFTeXhIdnczQXA4N1U5S21GYnFhay05RUlnbmF2dkJZN2taMTR4X0N0NGE5UDBROWxHVWp6YjdhLTFQRFNPbjlFcGVkelNmbTlKQjhnLWh6ZHFJMnRYNnUwYnpCa1VHblFPdVVkU094Uy1CU2E2YmNBcnhlRlVrLUcwTlV6NzVxSURtT0dMOHBsNUlRN3NNVXN4aWJFSDVrUzFPaXRnVTJ4c2pNaEtB?oc=5"
-  },
-  {
-   "rubrique": "Culture",
-   "titre": "Hommage à Pierre Louki : Claire Elzière au Théâtre perché de Brienon-sur-Armançon",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-03",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPVGNUeTBGSTB3OU1ienBlTXdwYWRoaTJFMnZUS2p6WVBFZ2NZRi04WU1jTERXMmdVNEtmaHRGMElmblJnaFF1QWxadFFNdkpoVDhwMzdVYmtlQzc4emowOWlReXBLUXJrVjhLTHdnZXZ2WFdlaXpNSFlBbU9YN2RnMUh2NEk0SlcxaExoYUF0Ql9lb2Q0c1NBbjZvbWw0dEtqYXBrd2g4RFVqVUZhcnp4RE5kZW9OSTdFVXpHQW91NUEycEFWYmlhaFREcWozU3FXVnRPWFc5d0NxalhNakVZ?oc=5"
-  },
-  {
-   "rubrique": "Sport",
-   "titre": "Basket à Brienon-sur-Armançon : les Tigers dominent le championnat Pré-régionale avec une victoire 103 à 43",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-03",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMihgJBVV95cUxOQ2w4TXpYTFo5NzhxWWtFdXRQQVpETng5aVlWdEJGTlE0WURRMlRtLXZiRnZQam80ZjdBVlM3dDlYYV95OC1pS1JBdEJvR2QxQlpWMnR5aVJmX2tyR01RSEhpQ2pKdWhVZ2JBNUpIa3VRekVUUDdXNW5LbzlNNlJlbmJ2OGJ3dnRGZjRGbkRKLThDT1BON1NxVWFaYkxDUllYV0U0eUo4TFR5Q0JjRHd3N2I4Zk5IQkVxb0YxS0YzR0NNeDI5UFpRR0IzZzVmSkN5bnk0UHl3bXgzc3RuRUNkM1dvbjJGejV5MkdCb2tIZ3dISDc1eFhUSUZmS0NrTjl4VXBmdlpn?oc=5"
-  },
-  {
-   "rubrique": "Sport",
-   "titre": "TIR-A-L'ARC - Les archers brienonnais brillent à Meursault et les regards se tournent vers Brienon",
-   "source": "L'independant de L'yonne",
-   "date": "2026-12-01",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQZU5xOHU1UmxEd1hROHlOcGdlMTFBWTZhS3lqMEE2VGpvTG1uM3Fpdkt6Z0p2c2xlOGR0VGlRSGJYR3laVUdDTEdXd25XVkFObmhDYUtrdmphaVpCU01FaVp0eGE2cUJJaF8yMUZoSEVRWnBjYUwxbDZSM2xMZFgzeHVDdkgzYnNDQ1NQNmhFaTBjNTkxU19QOGx4QVhCNFZmNWRYT2xEYWQzVnJDY01XeEQ4QUpJUDlhRXZCcmFJaXplZHViUjlF?oc=5"
-  },
-  {
-   "rubrique": "Vie locale",
-   "titre": "Brienon-sur-Armançon (89) : Résultats municipales 2026 - M. Eric COURSIMAULT en tête du 2nd tour",
-   "source": "mesinfos",
-   "date": "2026-12-01",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNR2tXSlFpaS1iZ1R0bE5vRUVzM3ozTWx4cU5Ibk5yZkpjcFo5aGpJT2tpZXNfdGNWdFZRZU4wQVJlQkFDNkUyVmVQdGw2ZXJOR2FGQUJJdmo4clFocG5GY3ZMaThGWHNmTHRjZzFmekNzbzBYVWdJR2RPQV9ib1BMNUl5SFFPUQ?oc=5"
-  },
-  {
-   "rubrique": "Fêtes",
-   "titre": "Brienon-sur-Armançon : marché de Noël et Téléthon avec défis et spectacles pour tous",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-01",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxOa0VFRHZNRTNURkNpVUVNcFNWVDR6VkhsSFRTUFlSaGxKcjB6WE5JeDlESEc0TTNRR2J6RV9EckZPNDV2ZWpIZHJxSEMzY0lSWF9NOENPcXozZFhETVZqektMTy1xS283a1VWTkJ5NlZyQlNfdTR2SDMzbzNOR3lteFBQVzBfeTFjRUVORjNzc0xlMFFpRjFxMnN5YmhUeVk1R1Bvb2QzV3czcHppZTRrUmY1ZkR6YVo5SUhJdzZMYkNlUlp4QUhnTHI4WllXbmhfZlFvYkVEMjg4anNybEhvR1U2SQ?oc=5"
   }
  ]
 }
