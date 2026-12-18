@@ -1,6 +1,14 @@
 {
- "mis_a_jour": "2026-12-17T22:19+00:00",
+ "mis_a_jour": "2026-12-18T05:40+00:00",
  "actus": [
+  {
+   "rubrique": "Brienon",
+   "titre": "Brienon-sur-Armançon : les producteurs locaux confrontés à une année marquée par la sécheresse et la canicule",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-18",
+   "zone": "brienon",
+   "lien": "https://news.google.com/rss/articles/CBMiiAJBVV95cUxQNWY2cVlQU1NZZ0xqXzEtZUFOUWVsYlh2bG1ySDRBa2Q0VXdUb2ZDYzllb3NxcVpWRXJFeGFQbHJ4dk1iMXExS1RnbjJhS0Y3TTdMSVpaRjljNWlGX3Y3MTVKc3d1RmxVQllVTkRlZTBvcEVoRzEyMUt4U2FQazVUVEhyOEdSMEJjaHNTbll2ZW5CNFpESjBMSEwxMmswV3ZxV2ZRU1YzRDV5SGM2X2JsUUl1RXg2WjZRQ0RVdkhlWG5WRXRxMGh3SHd5SVZGclBUelV1czNLY0s4Nm0yOTBSVkdTYVVqWmMwTks5WU5aR1I2REtBWUtBSDl1VVJ1SHdZOGJhWmVLLWI?oc=5"
+  },
   {
    "rubrique": "Alentours",
    "titre": "Alcoolisés lors d’une intervention, deux pompiers de Migennes n’ont pas été en capacité de prendre en charge une victime",
@@ -51,19 +59,19 @@
   },
   {
    "rubrique": "Vie locale",
+   "titre": "Migennes : le collège Jacques-Prévert atteint le niveau 3 du label E3D pour son engagement durable",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-15",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOUlp1ZDBsNnRkR0NGRGUyZXByYlNDQmJrYlBVbHAya2tna0lob2lTVGxiTnlZYkd6X0JxbzJHQjN5dWhUTlZwVWhFZHpTOGRCMmtYbDhFMW4zQlNBZzJITExlUzFPVm1naUZMeHk2SHIycUlXODR2NVFhQVlfeE5FemdGTFhDcGtrd0k3eVpaenE3Q1lBUi0td0gydFg2U1VLVllaWjlwZ2Z4dXo3WXEzWThHajhaUDJqQ21JU1ExTUJEbjJabktDbVZINGEtcURodFdJVWhVYzk3UnNNNlI0TlJ3Q2JwT1FLdVE?oc=5"
+  },
+  {
+   "rubrique": "Vie locale",
    "titre": "Saint-Florentin : une péniche labellisée \"bateau d'intérêt patrimonial\"",
    "source": "ici.fr",
    "date": "2026-12-14",
    "zone": "alentours",
    "lien": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxOWFd2QldrNWJpTDZyYmxyVmxfQndoQ3gzN3RTUFFOWTZNYkNUbVlYVzc2VHhSbEd4MWlDcldNQ25PRzJyTmhHdkdhVy1ZZFFmeDM2QzBCUmtVczRyeFNyOWRtWlZueWxHQVZraU9hYUFjLWFVVDE2VFpEMFVBLU55NUtYVnBYQ3VWNkx6bTZMVVNkNzQ2YVI1SzA4eTRuRFZlLVE0MFpaNGhHejZCSlhuQ1BhLTlDWC1zWV92aG0tVGQ4c1NtRmJwLVFYQTFqVzJxWGJlM1MtQQ?oc=5"
-  },
-  {
-   "rubrique": "Fêtes",
-   "titre": "Marché de Noël à Venizy : artisans, ateliers pour enfants et feu d'artifice à la Maison de la culture",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-14",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNMlBPaW1nUUpyT3EwWEp0SXd6Skl0eG5Ha2NhM3g4bHh6REdVMFI1aDBkdS1rcnFjWF94NHNyeW5KV0NrNnM2eGpkTHBmTW10NmZNM01TTnV0MS05anhQOFE1Vl9xMWdGUGVwSjZxaG5BalJ6Ty1qRjNlX09hRHVCWFdyYjBISlJTOVdHbWZxMHRjMzNxeGs1MWhZcUtjemVmd1NUWEtNNFVmcVN4QVBWblA1cV81djlqOEpSeFVtM29DSVUxMUFZMkUxTnBJWjNZMFFhZmNLckFTZ3JOODVGdWNOY1dxQQ?oc=5"
   },
   {
    "rubrique": "Brienon",
@@ -88,14 +96,6 @@
    "date": "2026-12-09",
    "zone": "brienon",
    "lien": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPdmJTS1I4LVBmR3Vyc1libTFTeXhIdnczQXA4N1U5S21GYnFhay05RUlnbmF2dkJZN2taMTR4X0N0NGE5UDBROWxHVWp6YjdhLTFQRFNPbjlFcGVkelNmbTlKQjhnLWh6ZHFJMnRYNnUwYnpCa1VHblFPdVVkU094Uy1CU2E2YmNBcnhlRlVrLUcwTlV6NzVxSURtT0dMOHBsNUlRN3NNVXN4aWJFSDVrUzFPaXRnVTJ4c2pNaEtB?oc=5"
-  },
-  {
-   "rubrique": "Sport",
-   "titre": "Basket à Brienon-sur-Armançon : les Tigers dominent le championnat Pré-régionale avec une victoire 103 à 43",
-   "source": "L'Yonne Républicaine",
-   "date": "2026-12-03",
-   "zone": "brienon",
-   "lien": "https://news.google.com/rss/articles/CBMihgJBVV95cUxOQ2w4TXpYTFo5NzhxWWtFdXRQQVpETng5aVlWdEJGTlE0WURRMlRtLXZiRnZQam80ZjdBVlM3dDlYYV95OC1pS1JBdEJvR2QxQlpWMnR5aVJmX2tyR01RSEhpQ2pKdWhVZ2JBNUpIa3VRekVUUDdXNW5LbzlNNlJlbmJ2OGJ3dnRGZjRGbkRKLThDT1BON1NxVWFaYkxDUllYV0U0eUo4TFR5Q0JjRHd3N2I4Zk5IQkVxb0YxS0YzR0NNeDI5UFpRR0IzZzVmSkN5bnk0UHl3bXgzc3RuRUNkM1dvbjJGejV5MkdCb2tIZ3dISDc1eFhUSUZmS0NrTjl4VXBmdlpn?oc=5"
   }
  ]
 }
