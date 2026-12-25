@@ -200,7 +200,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 document.getElementById('svc').innerHTML=SV.map(s=>`<div class="s"><svg viewBox="0 0 32 32" aria-hidden="true">${IC[s[2]]}</svg><div><b>${esc(s[0])}${s[3]?' <span class="tag">'+esc(s[3])+'</span>':''}</b><span>${esc(s[1])}</span></div></div>`).join('');
 
 /* ACTUS-DEBUT : liste remplacée à chaque mise à jour */
-const MAJ="25 décembre 2026 à 11 h 53";
+const MAJ="25 décembre 2026 à 19 h 52";
 const NEWS=[
 ["Fêtes", "Noël aux Restos du cœur de Brienon-sur-Armançon : un après-midi festif pour les familles", "L'Yonne Républicaine · 24 déc.", "https://news.google.com/rss/articles/CBMi6wFBVV95cUxQUTk3dUxVT1BKQ25NS1pYU2hreklvQVZwMGdzZWcxS1lTeDEwSUR3ZmlyME1wUW9GS2gxQW1sX2xGanhBR1lkbF8wZnhuZWZGai1hc2g0dDRZVGhDUXR3LS1WYkdoSmFKS0duTzdwQ3NOdTlyOXJuMlluMG52X01xTFl6Z3VEcmtwcmFBYjUxOXZNRVIwVHo3Umd5MjRuZGFaelh5Z0lCejFfSENXVTI0dG9oT3dhVU1lc1ZtRENHSzVzZE13M0xlS2lMeFlObVdEMTVHRFJDWllLM2M5UzRWOFloZUpGbXh6SXhZ?oc=5"],
 ["Vie locale", "Germigny (89) : élection présidentielle 2027", "mesinfos · 21 déc.", "https://news.google.com/rss/articles/CBMiekFVX3lxTE5WSUViX2RlRjQ1YUJkRDFnV29VNC1oZ1JoTGQwNmd5R3FaOEp3WTJzdExTSE12TTNxSEUyY2VpMU85RnN5RFA5YmdwbjFrTkstQzBySm1fQTdhVVMxWmZ4czhfR0pIREJwTnE2Tl95bEFQYXdjRjY5NkF3?oc=5"],
