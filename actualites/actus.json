@@ -1,6 +1,22 @@
 {
- "mis_a_jour": "2026-12-25T18:52+00:00",
+ "mis_a_jour": "2026-12-26T10:23+00:00",
  "actus": [
+  {
+   "rubrique": "Fêtes",
+   "titre": "Saint-Florentin : séance découverte de tennis de table avec le Père Noël pour les enfants",
+   "source": "L'Yonne Républicaine",
+   "date": "2026-12-26",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxPakVJYWVFU19pWFpvMjhEYjBJNzJrRXc0SzZLc2MtQVl5YTlMVlRxVWpLdEx4TXlDQkpBc1RiMXpwY3FqRXlRT1B5TnA4Z2dkZ1NqbnVQVktXdi0waGNBSWhmYzF6amFQczh5RlE1R0stOFFzeER5WUFqZS1oS2IyVU52blJNYjhvQ0xOemMzTkRUZk9ZSWNUTnVFTnBlV1Rtd19WQkVJMkRIMmpuc21LR25nQlo2bzBEanhGQUlobW1XTVE2VEUzMnZQckxIRVl4VkR4SGNlNFZsVmVBd1RUNFZmWQ?oc=5"
+  },
+  {
+   "rubrique": "Économie",
+   "titre": "Consultation des entreprises pour le regroupement des écoles Paul-Bert et Paul-Verlaine à Migennes",
+   "source": "jds.fr",
+   "date": "2026-12-26",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPNlJkQmZqTE9uc3RMOEhZQUVZRUhkb2I4NWVYbXZjblhyLVRRRHR0MkFXUWdNdzR5cVNoWHZrOHR2aHJrWHgzNEJUYnJJczlyYnhMbGNvOUIyeWc5ZlhvN2NwU2g5TkNvMy1JNVdxNExHWWViQTNDV3g4QllWbHJQWHVFZEpBTHhuU2tOVzUySVlMd1QtUExTeGNTSTBqVE9WUjhjR2cyX1A5LXBBak9sN0pnRUxpSXNsVmd1bHVESVpINDFlTmh1emhMbE4?oc=5"
+  },
   {
    "rubrique": "Fêtes",
    "titre": "Noël aux Restos du cœur de Brienon-sur-Armançon : un après-midi festif pour les familles",
@@ -19,35 +35,19 @@
   },
   {
    "rubrique": "Vie locale",
+   "titre": "Chailley (89) : élection présidentielle 2027",
+   "source": "mesinfos",
+   "date": "2026-12-20",
+   "zone": "alentours",
+   "lien": "https://news.google.com/rss/articles/CBMiekFVX3lxTE4wZkFsWHFHZkkzQ0VoZFBmWHdKUXFCYzl0QTdqV1EwMW55UVVUZVNtUDZ1azdSMy1LV1h4dDBGRXY1ZTFYdWJrRk9OUkpzRjRYMEExTkI0Ri00em5rVjN3Nld5amJnd2NLRVA1LWRtSW9vTERWY2VZVUtn?oc=5"
+  },
+  {
+   "rubrique": "Vie locale",
    "titre": "Esnon (89) : élection présidentielle 2027",
    "source": "mesinfos",
    "date": "2026-12-20",
    "zone": "alentours",
    "lien": "https://news.google.com/rss/articles/CBMidkFVX3lxTE92ekFXY29sR3lyb014ZFBvM3dvaW9jSUdKaWo4OUxKQkk3ZHYxTHl2ZEdRcFV3amYzdzJyZlpUM2k3ZGphMzhjMWg4VVBSV1NzVlI2MWV0b1pweHFEWmtpeWtJTjRraXMxRkNFRElVNzAyZGpGalE?oc=5"
-  },
-  {
-   "rubrique": "Vie locale",
-   "titre": "Champlost (89) : élection présidentielle 2027",
-   "source": "mesinfos",
-   "date": "2026-12-20",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMie0FVX3lxTE8yN3VUYlJQU1ZIRjRYWkUyVXd0SlhmUHIydFp5bkdmMUItd3kwVWFjYkdCalNWcUZKdXBBSlVUUkFxYjhKaFBQcDFNU2JZS0Flem01eXJBS2RqOG9WakRjMnl6MTF2cXhMQUVFMmR4eFZKeTV2QktuSkdGOA?oc=5"
-  },
-  {
-   "rubrique": "Vie locale",
-   "titre": "Ormoy (89) : élection présidentielle 2027",
-   "source": "mesinfos",
-   "date": "2026-12-20",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMidkFVX3lxTE16MjVrSjA2OTNmTnV4WER3S2hnaURWOGhZWDhpYk42X0tDdjVDSTVaYlpmZnktR1F5dmlQcm1yRmRZVDdpdGt4TmtrV0xTVFlmOUtxeDlkNGEycEYwczhNc2VLS2hZWHNGOWExTHN1V19aUTJkRGc?oc=5"
-  },
-  {
-   "rubrique": "Vie locale",
-   "titre": "Bellechaume (89) : élection présidentielle 2027",
-   "source": "mesinfos",
-   "date": "2026-12-20",
-   "zone": "alentours",
-   "lien": "https://news.google.com/rss/articles/CBMifkFVX3lxTE9NTVRpUmE5TWtiVUNadEloN21PaG01LWxBRU05NUdkN0ZiNmtHSUpWS3l5SVNJNHR1a3A3LWNZZTlwMTJUaW1HbTlhUnA5ZjNiSFJYb1JsTXFSWVplc0Z3OEdDYjA5Yld2Z1Y1VjZwMGhqTDl5a0xiRXB1SWdrdw?oc=5"
   },
   {
    "rubrique": "Vie locale",
