@@ -19,6 +19,8 @@ Aucune bibliothèque à installer (Python 3.9+).
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -59,14 +61,30 @@ MOIS_LONGS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
               "août", "septembre", "octobre", "novembre", "décembre"]
 MAX_ACTUS = 12      # sur la page
 MAX_ALENTOURS = 5   # au plus, pour que Brienon reste en tête
+ATTENTES = (30, 60, 120)          # secondes entre deux essais si Google refuse
+ALERTE_APRES = timedelta(hours=24)  # sans mise à jour depuis ce délai : échec signalé
+
+
+def telecharger(req):
+    """Lit l'adresse ; réessaie si la panne est passagère (429, 5xx, réseau)."""
+    for attente in (*ATTENTES, None):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except OSError as e:  # HTTPError, URLError et délai dépassé en font partie
+            definitif = (isinstance(e, urllib.error.HTTPError)
+                         and e.code != 429 and e.code < 500)
+            if definitif or attente is None:
+                raise
+            print(f"  {e} : nouvel essai dans {attente} s", file=sys.stderr)
+            time.sleep(attente)
 
 
 def lire_flux(requete):
     url = ("https://news.google.com/rss/search?q=" + urllib.parse.quote(requete)
            + "&hl=fr&gl=FR&ceid=FR:fr")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (actus locales)"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        racine = ET.fromstring(r.read())
+    racine = ET.fromstring(telecharger(req))
     for item in racine.iter("item"):
         titre = (item.findtext("title") or "").strip()
         source = (item.findtext("source") or "").strip()
@@ -118,10 +136,23 @@ def collecter():
     return choix
 
 
+def mise_a_jour_recente():
+    """Vrai si la dernière mise à jour réussie date de moins de ALERTE_APRES."""
+    try:
+        derniere = json.loads((ICI / "actus.json").read_text("utf-8"))["mis_a_jour"]
+        return datetime.now(timezone.utc) - datetime.fromisoformat(derniere) < ALERTE_APRES
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def main():
     actus = collecter()
     if not actus:
         print("Aucune actualité récupérée : fichiers laissés tels quels.", file=sys.stderr)
+        if mise_a_jour_recente():  # panne passagère : le prochain passage rattrapera
+            print("::warning::Actualités non mises à jour cette fois-ci, "
+                  "nouvel essai au prochain passage.")
+            return 0
         return 1
     maintenant = datetime.now(timezone.utc)
     sortie = {
