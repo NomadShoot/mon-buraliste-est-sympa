@@ -39,6 +39,9 @@ Deux recherches :
   que le titre, la source et un lien vers l'article d'origine, ce que font
   beaucoup de sites locaux, mais ce n'est pas un accord officiel.
 - Les liens passent par news.google.com puis renvoient vers l'article.
+- Google refuse parfois la demande (erreurs 429 ou 503). Le script réessaie après
+  30, 60 puis 120 secondes. Si rien ne passe, la page garde ses actualités et
+  GitHub n'envoie un mail d'échec que si la dernière mise à jour date de plus de 24 h.
 
 ## Mise en route (GitHub Pages, gratuit)
 1. Créer un dépôt contenant `index.html`, `logo.webp`, le dossier `actualites/`
