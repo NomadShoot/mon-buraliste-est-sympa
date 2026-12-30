@@ -96,7 +96,7 @@ label.ch{padding-right:13px}label.ch::after{display:none}
 .seg button{min-height:42px;min-width:48px;padding:0 13px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1.5px var(--line);background:var(--card);font-weight:700}
 .seg button[aria-pressed=true]{background:var(--jeu);box-shadow:none;color:#fff}
 .seg.egal{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;max-width:460px;background:var(--card);box-shadow:var(--ombre);border-radius:16px;padding:5px;gap:4px}.seg.egal button{box-shadow:none;padding:0 6px}
-input[type=text],input[type=date],textarea,select{width:100%;min-height:44px;border:1.5px solid #d9cabb;border-radius:12px;background:#fff;padding:8px 11px;font-size:15px}
+input[type=text],input[type=password],input[type=date],textarea,select{width:100%;min-height:44px;border:1.5px solid #d9cabb;border-radius:12px;background:#fff;padding:8px 11px;font-size:15px}
 input::placeholder,textarea::placeholder{color:#8a766e}
 select{appearance:none;-webkit-appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a85d0c' stroke-width='2.500' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center/20px no-repeat;text-overflow:ellipsis}
 textarea{resize:vertical;line-height:1.5}
@@ -323,7 +323,7 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
 .mq .gros,.affi,.marches strong,.ligne strong,.chiffres dd,.cri .num,.podium div b{font-family:"Work Sans",system-ui,sans-serif;font-weight:600;letter-spacing:-.02em}
 /* téléphone : tout tient dans la largeur, écritures fines ; les champs restent à 16 px, sinon l'iPhone zoome */
 @media(max-width:640px){
- input[type=text],input[type=date],textarea,select,.noms input{font-size:16px}
+ input[type=text],input[type=password],input[type=date],textarea,select,.noms input{font-size:16px}
  .barre{position:sticky;min-height:0;padding-block:5px}body[data-r=''] .barre{min-height:46px}.marque{font-size:16px;gap:9px}.marque img{width:38px;height:38px;margin:0}.barre nav a{min-height:40px;font-size:14px;border:0}
  main{padding-top:16px;padding-bottom:calc(76px + env(safe-area-inset-bottom));gap:14px}
  .tetiere{margin-top:-16px;padding-block:6px 14px;gap:11px;border-radius:0 0 20px 20px}.tetiere h1{font-size:25px}.tetiere .sur{font-size:13px}.th{gap:11px}

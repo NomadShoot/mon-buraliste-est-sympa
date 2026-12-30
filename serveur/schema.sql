@@ -4,3 +4,7 @@ CREATE INDEX IF NOT EXISTS entrees_seq ON entrees (lieu, seq);
 CREATE TABLE IF NOT EXISTS essais (ip TEXT PRIMARY KEY, fen INTEGER NOT NULL, n INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS acces (ref TEXT NOT NULL, hash TEXT NOT NULL, cree INTEGER NOT NULL, PRIMARY KEY (ref, hash));
 CREATE TABLE IF NOT EXISTS carte (id TEXT PRIMARY KEY, insee TEXT NOT NULL, commune TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL);
+-- Monjbar : le mot de passe du patron (empreinte) et les appareils connectés avec lui.
+-- Mot de passe oublié : effacer la ligne de secrets et celles de patrons pour 'lbar', puis mettre dans espaces.hash l'empreinte d'une nouvelle clé. Le lien #/lieu/bar/<clé> demande alors un nouveau mot de passe.
+CREATE TABLE IF NOT EXISTS secrets (ref TEXT PRIMARY KEY, hash TEXT NOT NULL, maj INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS patrons (ref TEXT NOT NULL, hash TEXT NOT NULL, cree INTEGER NOT NULL, PRIMARY KEY (ref, hash));

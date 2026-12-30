@@ -163,7 +163,10 @@ let enCours = null, encore = false, mt = 0;
 const bientot = () => { clearTimeout(mt); mt = setTimeout(() => synchro().catch(() => {}), 1200); };
 function synchro() { if (enCours) { encore = true; return enCours; } enCours = tout().finally(() => { enCours = null; if (encore) { encore = false; bientot(); } }); return enCours; }
 async function tout() { for (const l of lieux()) if (l.cle) await unLieu(l.id); }
-async function unLieu(id) {
+/* Le serveur ne reconnaît plus cet appareil (mot de passe changé, appareil déconnecté) : on oublie la clé et ce qui venait du serveur, on garde ce qui n'est pas encore envoyé. */
+function fermerBar() { const b = base(), l = b.lieux.bar, E = b.e.bar || {}; for (const k in E) if (!E[k].sale) delete E[k]; b.e.bar = E; b.lieux.bar = { id: 'bar', nom: l.nom, seq: 0 }; poserBase(b); prevenir(); }
+async function unLieu(id) { const l = lieu(id); try { await envoyer(id); } catch (e) { const m = lieu(id); if (id === 'bar' && e.statut === 403 && l && m && l.cle === m.cle) fermerBar(); throw e; } }
+async function envoyer(id) {
   let recu = false;
   for (let i = 0; i < 60; i++) {
     let b = base(); const l = b.lieux[id]; if (!l || !l.cle) return;
@@ -174,7 +177,7 @@ async function unLieu(id) {
     env.forEach(e => { const x = E[e.g + '|' + e.id]; if (x && x.maj === e.maj) delete x.sale; });
     r.entrees.forEach(e => { const k = e.g + '|' + e.id, x = E[k]; if (/^[jr]$/.test(e.g) && /^[a-z0-9]{2,40}$/i.test(e.id) && (!x || e.maj > x.maj)) { E[k] = { maj: e.maj, data: assainir(e.g, e.data) }; recu = true; } });
     if (m.nom === l.nom) { delete m.renomme; if (r.nom && r.nom !== m.nom) { m.nom = r.nom; recu = true; } }
-    m.seq = r.seq; m.code = r.code; m.role = r.master ? 'master' : 'invite'; if (r.commune) m.commune = r.commune; else delete m.commune; poserBase(b);
+    m.seq = r.seq; m.code = r.code; m.role = r.master ? 'master' : 'invite'; if (r.master && id === 'bar') { if (m.mdp !== r.mdp || m.appareils !== r.appareils) recu = true; m.mdp = r.mdp; m.appareils = r.appareils; } if (r.commune) m.commune = r.commune; else delete m.commune; poserBase(b);
     if (!r.suite && !Object.values(E).some(x => x.sale)) break;
   }
   if (recu) prevenir();
@@ -185,6 +188,23 @@ async function activer(id, cle) {
   const r = await appel('/l/' + id + '/sync', 'POST', { depuis: 0, entrees: [] }, cle);
   const b = base(); b.lieux[id] = { ...(b.lieux[id] || { id }), nom: String(r.nom).slice(0, 60), cle, code: r.code, role: r.master ? 'master' : 'invite', seq: 0 }; b.e[id] = b.e[id] || {}; b.dernier = id; poserBase(b); await unLieu(id); return lieu(id);
 }
+/* ---------- le patron de Monjbar : un mot de passe, une clé par appareil ----------
+   Le mot de passe ne quitte pas le téléphone : 600 000 tours de PBKDF2 en font un secret, et le serveur n'en garde que l'empreinte. */
+async function enSecret(mdp) {
+  if (!racine.crypto || !crypto.subtle) throw new Error('Ce navigateur est trop ancien pour cette page.');
+  const t = new TextEncoder(), k = await crypto.subtle.importKey('raw', t.encode(mdp.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t.encode('concours-monjaux|lbar'), iterations: 600000 }, k, 256))].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function entrerPatron(mdp) { const cle = alea(40); await appel('/l/bar/entrer', 'POST', { secret: await enSecret(mdp) }, cle); return activer('bar', cle); }
+async function choisirMdp(mdp, ancien) {
+  const neuve = alea(40), secret = await enSecret(mdp), a = ancien ? { ancien: await enSecret(ancien) } : {};
+  if (enCours) await enCours.catch(() => {}); await appel('/l/bar/motdepasse', 'POST', { secret, neuve, ...a }, lieu('bar').cle); return activer('bar', neuve);
+}
+async function seulAppareil() { await appel('/l/bar/seul', 'POST', {}, lieu('bar').cle); await unLieu('bar'); }
+async function sortirPatron() { const E = entrees('bar'); if (Object.values(E).some(x => x.sale)) await unLieu('bar'); await appel('/l/bar/sortir', 'POST', {}, lieu('bar').cle); fermerBar(); }
+/* Un mot de passe trop facile à deviner, ou null s'il convient */
+const faible = m => (m.length < 10 ? 'Il faut au moins 10 caractères.' : new Set(m.toLowerCase()).size < 5 || /^(\D{0,12}(monj|brienon|buraliste|tabac|azerty|qwerty|motdepasse|password|pelicoin)[a-z]*[\W\d_]*)$/i.test(plat(m)) || /^[\d\s.\-/]+$/.test(m) ? 'Trop facile à deviner. Prenez trois mots sans rapport entre eux.' : null);
+
 async function nouveauCode(id) { const l = lieu(id), r = await appel('/l/' + id + '/code', 'POST', {}, l.cle), b = base(); b.lieux[id].code = r.code; poserBase(b); return r.code; }
 
 /* ---------- carte : la commune seulement, choisie à la main ---------- */
@@ -250,5 +270,5 @@ document.addEventListener('keydown', e => { if (!sug || e.target !== sug.i) retu
 window.addEventListener('scroll', fermer, true);
 const qr = t => { const q = racine.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); };
 
-racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, poserRecompense, reunir, effacer, connus, synchro, enLigne, activer, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
+racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, poserRecompense, reunir, effacer, connus, synchro, enLigne, activer, entrerPatron, choisirMdp, seulAppareil, sortirPatron, faible, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
 })(this);

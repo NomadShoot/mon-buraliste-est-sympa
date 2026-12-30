@@ -1,7 +1,8 @@
 /* Serveur des concours : suivi en direct et tableaux des lieux (Cloudflare Worker + D1).
    Chacun peut publier un concours ou un lieu : le premier envoi fixe sa clé, dont on ne garde que l'empreinte.
    Lire demande le code d'invitation. Écrire demande la clé, qui reste chez le master.
-   Au bar, un téléphone sur place reçoit un accès d'invité : il ajoute des résultats, et ne modifie que les siens. */
+   Au bar, un téléphone sur place reçoit un accès d'invité : il ajoute des résultats, et ne modifie que les siens.
+   Le patron gère Monjbar avec un mot de passe. Une fois choisi, seuls les appareils connectés avec lui ont les droits : l'ancien lien ne vaut plus rien. */
 const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ORIGINES = ['https://monburalisteestsympa.fr', 'https://www.monburalisteestsympa.fr'];
 const JOUR = 86400000, BAR = [47.9897971, 3.6163151];
@@ -30,11 +31,55 @@ async function compteur(req, db, quoi, max) {
   return () => db.batch([db.prepare('DELETE FROM essais WHERE fen < ?').bind(f), db.prepare('INSERT INTO essais (ip, fen, n) VALUES (?, ?, 1) ON CONFLICT (ip) DO UPDATE SET n = n + 1').bind(ip, f)]);
 }
 
+/* Essais de mot de passe : comptés avant de vérifier, par adresse (10 minutes) et en tout (la journée). Un bon mot de passe rend son essai. */
+async function essayer(req, db) {
+  const f = Math.floor(Date.now() / 600000), j = Math.floor(Date.now() / JOUR), ip = 'm' + (await empreinte((req.headers.get('CF-Connecting-IP') || '') + '|' + f)).slice(0, 24), K = [[ip, f, 8], ['mj' + j, (j + 1) * 144, 100]];
+  const plus = db.prepare('INSERT INTO essais (ip, fen, n) VALUES (?, ?, 1) ON CONFLICT (ip) DO UPDATE SET n = n + 1 RETURNING n'), moins = db.prepare('UPDATE essais SET n = n - 1 WHERE ip = ?');
+  for (const [k, fen, max] of K) if ((await plus.bind(k, fen).first()).n > max) throw new Refus(429, k === ip ? 'Trop d’essais. Attendez dix minutes.' : 'Trop d’essais aujourd’hui. Les appareils déjà connectés marchent toujours.');
+  return () => db.batch(K.map(([k]) => moins.bind(k)));
+}
+const cleOk = x => typeof x === 'string' && /^[A-Za-z0-9_-]{20,100}$/.test(x), secretOk = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);
+const garder = 'INSERT INTO patrons (ref, hash, cree) VALUES (?, ?, ?) ON CONFLICT DO NOTHING';
+/* Le mot de passe est déjà transformé par 600 000 tours sur l'appareil : on n'en garde que l'empreinte. */
+const enSecret = s => empreinte('lbar|' + s);
+async function entrer(req, db) {
+  const d = await corps(req, 500), h = await cle(req); if (!secretOk(d.secret)) throw new Refus(400, 'Mot de passe illisible.');
+  const rendre = await essayer(req, db), s = await db.prepare("SELECT hash FROM secrets WHERE ref = 'lbar'").first();
+  if (!s) { await rendre(); throw new Refus(409, 'Aucun mot de passe n’est encore choisi. Ouvrez d’abord le lien de gestion.'); }
+  if (s.hash !== await enSecret(d.secret)) throw new Refus(403, 'Ce n’est pas le bon mot de passe.');
+  await rendre();
+  /* même requête que la vérification : si le mot de passe vient de changer, l'appareil n'entre pas */
+  const x = await db.prepare("INSERT INTO patrons (ref, hash, cree) SELECT 'lbar', ?1, ?2 WHERE EXISTS (SELECT 1 FROM secrets WHERE ref = 'lbar' AND hash = ?3) ON CONFLICT DO UPDATE SET cree = excluded.cree RETURNING hash").bind(h, Date.now(), s.hash).first();
+  if (!x) throw new Refus(403, 'Ce n’est pas le bon mot de passe.');
+  return { ok: true };
+}
+/* Premier choix (avec le lien de gestion) ou changement (avec l'ancien mot de passe). Tous les autres appareils sont déconnectés. */
+async function motDePasse(req, db) {
+  const d = await corps(req, 1000), e = await espace(req, db, 'l', 'bar'); if (!secretOk(d.secret) || !cleOk(d.neuve)) throw new Refus(400, 'Mot de passe illisible.');
+  const n = Date.now(), neuf = await enSecret(d.secret), s = await db.prepare("SELECT hash FROM secrets WHERE ref = 'lbar'").first(); let ok;
+  if (s) {
+    const rendre = await essayer(req, db); if (!secretOk(d.ancien) || s.hash !== await enSecret(d.ancien)) throw new Refus(403, 'L’ancien mot de passe n’est pas le bon.');
+    await rendre(); ok = await db.prepare("UPDATE secrets SET hash = ?, maj = ? WHERE ref = 'lbar' AND hash = ? RETURNING ref").bind(neuf, n, s.hash).first();
+  } else ok = await db.prepare("INSERT INTO secrets (ref, hash, maj) VALUES ('lbar', ?, ?) ON CONFLICT DO NOTHING RETURNING ref").bind(neuf, n).first();
+  if (!ok) throw new Refus(409, 'Le mot de passe vient d’être changé sur un autre appareil.');
+  await db.batch([db.prepare("DELETE FROM patrons WHERE ref = 'lbar'"), db.prepare("DELETE FROM acces WHERE ref = 'lbar' AND hash = ?").bind(e.h), db.prepare(garder).bind('lbar', await empreinte(d.neuve), n)]);
+  return { ok: true };
+}
+async function deconnecter(req, db, tous) {
+  const e = await espace(req, db, 'l', 'bar');
+  await db.prepare("DELETE FROM patrons WHERE ref = 'lbar' AND hash " + (tous ? '<>' : '=') + ' ?').bind(e.h).run(); return { ok: true };
+}
+/* Vrai si cette empreinte donne les droits du patron sur Monjbar */
+async function patron(db, h, ancien) {
+  const x = await db.prepare("SELECT EXISTS (SELECT 1 FROM secrets WHERE ref = 'lbar') AS s, EXISTS (SELECT 1 FROM patrons WHERE ref = 'lbar' AND hash = ?) AS p").bind(h).first();
+  return x.s ? !!x.p : ancien === h;
+}
+
 /* Renvoie l'espace si la clé est la bonne, le crée s'il n'existe pas encore. */
 async function espace(req, db, g, id, data, invite) {
   const h = await cle(req), ref = g + id, e = await db.prepare('SELECT code, hash, maj FROM espaces WHERE ref = ?').bind(ref).first();
   if (e) {
-    if (e.hash === h) return { ref, code: e.code, maj: e.maj, h, master: true };
+    if (ref === 'lbar' ? await patron(db, h, e.hash) : e.hash === h) return { ref, code: e.code, maj: e.maj, h, master: true };
     if (invite && await db.prepare('SELECT 1 FROM acces WHERE ref = ? AND hash = ?').bind(ref, h).first()) return { ref, code: e.code, maj: e.maj, h, master: false };
     throw new Refus(403, 'Seul le master peut modifier.');
   }
@@ -70,7 +115,8 @@ async function synchroniser(req, db, id) {
   if (q.length) await db.batch(q);
   const { results } = await db.prepare('SELECT g, id, maj, seq, data FROM entrees WHERE lieu = ? AND seq > ? ORDER BY seq LIMIT 500').bind(id, depuis).all();
   const n = await db.prepare('SELECT data, (SELECT commune FROM carte WHERE id = ?1) AS commune FROM espaces WHERE ref = ?2').bind(id, l.ref).first();
-  return { code: l.code, master: l.master, nom: JSON.parse(n.data).nom, commune: n.commune, entrees: results.map(lire), seq: results.length ? results[results.length - 1].seq : depuis, suite: results.length === 500 };
+  const mdp = id === 'bar' && l.master ? await db.prepare("SELECT (SELECT COUNT(*) FROM secrets WHERE ref = 'lbar') AS s, (SELECT COUNT(*) FROM patrons WHERE ref = 'lbar') AS p").first() : null;
+  return { ...(mdp ? { mdp: !!mdp.s, appareils: mdp.p } : {}), code: l.code, master: l.master, nom: JSON.parse(n.data).nom, commune: n.commune, entrees: results.map(lire), seq: results.length ? results[results.length - 1].seq : depuis, suite: results.length === 500 };
 }
 async function accesBar(req, db) {
   const d = await corps(req, 500), h = await cle(req), rad = Math.PI / 180;
@@ -92,7 +138,7 @@ async function surCarte(req, db, id) {
 }
 /* Le lieu lui-même peut se retirer, et le patron du bar peut retirer n'importe quel lieu. */
 async function horsCarte(req, db, id) {
-  const h = await cle(req), e = await db.prepare("SELECT 1 FROM espaces WHERE hash = ? AND ref IN (?, 'lbar')").bind(h, 'l' + id).first(); if (!e) throw new Refus(403, 'Seul le master peut modifier.');
+  const h = await cle(req), e = id !== 'bar' && await db.prepare('SELECT 1 FROM espaces WHERE hash = ? AND ref = ?').bind(h, 'l' + id).first(), b = e || await db.prepare("SELECT hash FROM espaces WHERE ref = 'lbar'").first(); if (!e && !(b && await patron(db, h, b.hash))) throw new Refus(403, 'Seul le master peut modifier.');
   await db.prepare('DELETE FROM carte WHERE id = ?').bind(id).run(); return { ok: true };
 }
 async function carte(db) {
@@ -131,6 +177,9 @@ export default {
           await db.batch([db.prepare('DELETE FROM espaces WHERE ref = ?').bind(e.ref), ...(a === 'l' ? [db.prepare('DELETE FROM entrees WHERE lieu = ?').bind(b), db.prepare('DELETE FROM carte WHERE id = ?').bind(b)] : [])]); return rep({ ok: true });
         }
         if (m === 'POST' && a === 'l' && b === 'bar' && c === 'acces') return rep(await accesBar(req, db));
+        if (m === 'POST' && a === 'l' && b === 'bar' && c === 'entrer') return rep(await entrer(req, db));
+        if (m === 'POST' && a === 'l' && b === 'bar' && c === 'motdepasse') return rep(await motDePasse(req, db));
+        if (m === 'POST' && a === 'l' && b === 'bar' && (c === 'seul' || c === 'sortir')) return rep(await deconnecter(req, db, c === 'seul'));
         if (m === 'POST' && a === 'l' && c === 'sync') return rep(await synchroniser(req, db, b));
         if (m === 'PUT' && a === 'l' && c === 'carte') return rep(await surCarte(req, db, b));
         if (m === 'DELETE' && a === 'l' && c === 'carte') return rep(await horsCarte(req, db, b));
