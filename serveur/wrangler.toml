@@ -1,0 +1,9 @@
+name = "concours-monjaux"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "concours-monjaux"
+database_id = "c1c5431e-9bf9-4f5e-832c-2a1c57f8a716"

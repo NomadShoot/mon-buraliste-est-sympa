@@ -46,3 +46,7 @@ dialog{border:1px solid var(--line);border-radius:18px;background:#4a0906;color:
 .jt{width:46px;height:46px;border-radius:50%;border:6px dashed #fff;display:grid;place-items:center;font:700 14px/1 var(--ch);color:#fff;flex:none}
 @media(max-width:860px){#t-horloge{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.temps{font-size:min(31vw,30vh)}.temps.long{font-size:21vw}.blindes{font-size:min(14vw,11vh)}.cmd{display:grid;grid-template-columns:1fr 1fr;width:100%}.cmd .go{grid-column:1/-1;order:-1;min-height:60px}.plein{display:none}.ongl button{padding:0 11px}}
 @media(max-width:520px){.mains li{grid-template-columns:minmax(0,1fr)}.barre h1{white-space:normal;font-size:20px}}
+
+/* noms proposés */
+.sug{position:fixed;z-index:40;list-style:none;margin:0;padding:4px;background:#fff;color:#2b0a07;border:2px solid #a85d0c;border-radius:12px;box-shadow:0 10px 30px rgba(40,5,0,.3);max-width:calc(100vw - 16px)}
+.sug li{padding:8px 12px;border-radius:8px;cursor:pointer;min-height:48px;display:grid;align-content:center;line-height:1.25}.sug li span{font-size:14px;color:#6e4a3e}.sug li:hover,.sug li[aria-selected=true]{background:#fde9ac}

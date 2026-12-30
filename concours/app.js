@@ -1,6 +1,6 @@
-/* Écrans de l'appli concours. Tout est enregistré sur l'appareil (localStorage). */
+/* Écrans de l'appli concours. Tout est enregistré sur l'appareil (localStorage) ; bar.js s'occupe des joueurs, des lieux et du réseau. */
 (function () {
-const M = window.Moteur, J = window.Jeux, esc = window.Marque.esc;
+const M = window.Moteur, J = window.Jeux, esc = window.Marque.esc, B = window.Bar;
 const $ = s => document.querySelector(s), vue = $('#vue'), dlg = $('#dlg');
 const plur = (n, s, p) => n + ' ' + (n > 1 ? p || s + 's' : s);
 const min2 = n => String(n).padStart(2, '0');
@@ -20,7 +20,7 @@ const PRE = 'monjaux-concours:';
 let vus = {}, annul = [], refus = false;
 function lireTout() { const L = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { L.push(JSON.parse(localStorage.getItem(k))); } catch (e) {} } } catch (e) {} return L.sort((a, b) => b.cree - a.cree); }
 function lire(id) { try { const s = localStorage.getItem(PRE + id); if (s) return JSON.parse(s); } catch (e) {} return vus[id] || null; }
-function garder(c) { vus[c.id] = c; try { localStorage.setItem(PRE + c.id, JSON.stringify(c)); } catch (e) { if (!refus) { refus = true; toast('Enregistrement impossible sur cet appareil. Gardez cette page ouverte.'); } } }
+function garder(c) { vus[c.id] = c; try { localStorage.setItem(PRE + c.id, JSON.stringify(c)); } catch (e) { if (!refus) { refus = true; toast('Enregistrement impossible sur cet appareil. Gardez cette page ouverte.'); } } B.noterConcours(c); B.modifie(c.id); }
 /* Toute modification passe par ici : on garde l'état précédent pour pouvoir annuler. */
 function changer(c, f, msg) {
   const avant = JSON.stringify(c);
@@ -76,19 +76,21 @@ function vAccueil() {
   vue.innerHTML = `
   <section class="accueil"><div><h1>On fait un concours ?</h1><p>Choisissez les jeux, tapez les noms, lancez le tirage. L’appli s’occupe des matchs, des scores et du classement.</p><a class="b pri xl" href="#/nouveau">Créer un concours</a></div><img src="../logo.webp" alt="" width="240" height="228"></section>
   ${L.length ? `<section class="pile"><h2>Vos concours</h2><ul class="liste">${L.map(c => { const f = c.epreuves.every(e => M.etape(c, e) === 'fini'), l = c.epreuves.some(e => e.lance); return `<li><a class="conc" href="#/c/${esc(c.id)}"><b>${esc(c.nom)}</b><span class="soft">${esc(c.epreuves.map(M.nomEpreuve).join(' + '))}, ${plur(M.actifs(c).length, gens(c))}</span><span class="puce ${l && !f ? 'vert' : ''} pousse">${f ? 'Terminé' : l ? 'En cours' : 'Inscriptions'}</span></a></li>`; }).join('')}</ul></section>` : ''}
-  <section class="pile"><h2>Compter une partie</h2><p class="soft">Sans concours, juste pour marquer les points.</p><div class="jeux">
+  <section class="deux"><form class="carte pile" data-f="suivre"><h2>Suivre un concours</h2><p class="soft">Tapez le code donné par le master.</p><div class="ajout"><input type="text" class="code" id="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Code du concours"><button class="b pri">Suivre</button></div></form>
+  <a class="carte pile lien-carte" href="#/tableau"><h2>Le tableau des joueurs</h2><p class="soft">Victoires, séries et concours gagnés, pour chaque lieu.</p><span class="b">Voir le tableau</span></a></section>
+  <section class="pile"><h2>Compter une partie</h2><p class="soft">Sans concours. Avec les noms, la victoire compte dans le tableau.</p><div class="jeux">
     ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}/${v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
     <a class="jeu" style="--jeu:#7a0104" href="poker.html">${ico('poker')}<b>Poker</b><span>Horloge, blindes et tables</span></a></div></section>
   <section class="rang"><button class="b" data-a="importer">Ouvrir une sauvegarde</button><a class="b" href="#/regles">Lire les règles</a><input type="file" id="fic" accept=".json,application/json" hidden></section>
-  <p class="soft petit">Vos concours restent enregistrés sur cet appareil. Rien n’est envoyé sur internet.</p>`;
+  <p class="soft petit">Vos concours restent sur cet appareil. Ils ne vont sur internet que si vous invitez des gens à les suivre, ou si le tableau du lieu est en ligne. Un prénom ou un surnom suffit.</p>`;
 }
 
 /* ---------- création ---------- */
 let D = null;
-const neuf = () => { const c = M.nouveauConcours(''); c.nom = ''; return { n: 1, c, tirage: false, seuls: [], simul: false, touche: {}, err: '' }; };
+const neuf = () => { const c = M.nouveauConcours(''); c.nom = ''; c.lieu = B.dernier(); return { n: 1, c, tirage: false, seuls: [], simul: false, touche: {}, err: '', nb: 0, prop: '' }; };
 const seule = c => c.taille === 1;
 function conseil(i) { const e = D.c.epreuves[i]; Object.assign(e.p, M.conseiller(D.c, e, Math.max(2, M.actifs(D.c).length))); }
-function tailleAuto() { const d = D.c.epreuves.filter(e => e.p.format !== 'place'); D.c.taille = Math.max(1, ...d.map(e => e.taille)); }
+function tailleAuto() { const d = D.c.epreuves.filter(e => e.p.format !== 'place'); poserTaille(Math.max(1, ...d.map(e => e.taille))); }
 function vNouveau() {
   if (!D) D = neuf();
   const c = D.c, tete = `<div class="pile"><h1>Nouveau concours</h1><ol class="etapes">${['Les jeux', 'Les inscrits', 'La formule'].map((t, i) => `<li class="${D.n === i + 1 ? 'on' : D.n > i + 1 ? 'fait' : ''}">${t}</li>`).join('')}</ol></div>`;
@@ -98,21 +100,59 @@ function vNouveau() {
     ${c.epreuves.length > 1 ? `<p class="carte"><b>Concours jumelé.</b> Les mêmes ${M.estTournante(c) ? 'joueurs font' : 'équipes font'} les ${c.epreuves.length} épreuves, et l’appli additionne tout.</p>` : ''}
     ${c.epreuves.map((e, i) => `<section class="pile" style="--jeu:${couleur(e)}"><div class="rang"><h2>${esc(J.JEUX[e.jeu].nom)}, quelle variante ?</h2>${c.epreuves.length > 1 ? `<button class="b lien pousse" data-a="oter" data-x="${i}">Retirer</button>` : ''}</div><div class="choix">${Object.entries(J.JEUX[e.jeu].variantes).map(([k, v]) => `<button class="ch" data-a="variante" data-i="${i}" data-x="${k}" aria-pressed="${e.variante === k}"><b>${esc(v.nom)}</b><span>${esc(v.aide)}</span></button>`).join('')}</div>${c.epreuves.findLastIndex(x => x.jeu === e.jeu) === i ? `<div><button class="b lien" data-a="doubler" data-x="${e.jeu}">Ajouter une autre épreuve : ${esc(J.JEUX[e.jeu].nom.toLowerCase())}</button></div>` : ''}</section>`).join('')}` + pied('Continuer');
   } else if (D.n === 2) {
-    const L = D.tirage ? D.seuls : c.participants, qui = D.tirage || M.estTournante(c) || seule(c) ? 'joueur' : 'équipe';
-    const modes = seule(c) ? '' : `<div class="choix">${[['equipes', 'Les équipes sont déjà faites', 'Vous tapez le nom de chaque équipe.'], ['tirage', 'Tirer les équipes au sort', 'Vous tapez les joueurs, l’appli forme les équipes.'], ['tournante', 'Changer d’équipe à chaque partie', 'La mêlée : chacun joue pour soi, avec des partenaires différents.']].map(([k, t, a]) => `<button class="ch" data-a="mode" data-x="${k}" aria-pressed="${(D.tirage ? 'tirage' : c.mode) === k}"><b>${t}</b><span>${a}</span></button>`).join('')}</div>`;
-    vue.innerHTML = tete + `<section class="pile"><h2>Qui joue ?</h2><div class="rang"><span><b>On joue</b></span><div class="seg">${[[1, 'Seul'], [2, 'À 2'], [3, 'À 3'], [4, 'À 4']].map(([n, t]) => `<button data-a="taille" data-x="${n}" aria-pressed="${c.taille === n}">${t}</button>`).join('')}</div></div>${modes}</section>
-    <section class="pile"><h2>${plur(L.length, qui)}</h2>
-      <form class="ajout" data-f="ajout"><input type="text" id="aj" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${qui === 'joueur' ? 'Prénom du joueur' : 'Nom de l’équipe, ou Paul et Léa'}" aria-label="Nom à ajouter"><button class="b pri">Ajouter</button></form>
+    const L = D.tirage ? D.seuls : c.participants, solo = D.tirage || M.estTournante(c) || seule(c), qui = solo ? 'joueur' : 'équipe', nb = combien(), props = propositions(nb), manque = Math.floor((solo ? nb : nb / c.taille) - L.length);
+    const modes = seule(c) ? '' : `<div class="choix">${[['equipes', 'Les équipes sont déjà faites', `Vous tapez les ${c.taille} noms de chaque équipe.`], ['tirage', 'Tirer les équipes au sort', 'Vous tapez les joueurs, l’appli forme les équipes.'], ['tournante', 'Changer d’équipe à chaque partie', 'La mêlée : chacun joue pour soi, avec des partenaires différents.']].map(([k, t, a]) => `<button class="ch" data-a="mode" data-x="${k}" aria-pressed="${(D.tirage ? 'tirage' : c.mode) === k}"><b>${t}</b><span>${a}</span></button>`).join('')}</div>`;
+    const ref = c.epreuves.find(e => e.p.format !== 'place'), choisie = propChoisie(props), trop = !seule(c) && nb % c.taille, plus = c.taille - nb % c.taille;
+    vue.innerHTML = tete + `<section class="pile"><h2>Qui joue ?</h2><div class="rang"><span><b>On joue</b></span><div class="seg">${[[1, 'Seul'], [2, 'À 2'], [3, 'À 3'], [4, 'À 4']].map(([n, t]) => `<button data-a="taille" data-x="${n}" aria-pressed="${c.taille === n}">${t}</button>`).join('')}</div></div></section>
+    ${ref ? `<section class="pile"><h2>Vous êtes combien ?</h2><div class="rang">${pas('id="nb"', nb || '', 0, 400, 'Nombre de joueurs')}<span>${nb > 1 ? 'joueurs' : 'joueur'}</span></div>
+      ${props.length ? `<p class="soft">L’appli organise le concours pour ${nb} joueurs. Choisissez la formule, tout reste modifiable ensuite.</p><div class="choix">${props.map((p, i) => `<button class="ch" data-a="prop" data-x="${p.cle}" aria-pressed="${p === choisie}"><b>${p.titre}</b><span>${texteProp(c, ref, p)}</span>${i ? '' : '<span class="puce">Conseillé</span>'}</button>`).join('')}</div>` : nb ? `<p class="soft">Il faut au moins ${2 * c.taille} joueurs.</p>` : ''}
+      ${trop && nb > c.taille ? `<p class="soft">Avec ${plur(plus, 'joueur')} de plus, vous pourriez faire ${(nb + plus) / c.taille} équipes fixes.</p>` : ''}</section>` : ''}
+    <section class="pile"><h2>${plur(L.length, qui)}${manque > 0 ? ` sur ${L.length + manque}` : ''}</h2>${modes}
+      ${formAjout(solo ? 1 : c.taille, 'ajout')}
       ${listeNoms(L, true)}
+      ${manque > 0 ? `<div class="rang"><button class="b" data-a="numeros" data-x="${L.length + manque}">Compléter avec ${plur(manque, 'nom')} provisoire${manque > 1 ? 's' : ''}</button></div>` : ''}
       ${D.tirage ? `<div class="rang"><button class="b" data-a="tirer" ${D.seuls.length < c.taille * 2 ? 'disabled' : ''}>${c.participants.length ? 'Refaire le tirage' : 'Tirer les équipes au sort'}</button></div>${c.participants.length ? `<div class="carte"><b>${plur(c.participants.length, 'équipe')}</b><ol>${c.participants.map(p => `<li>${esc(p.nom)}</li>`).join('')}</ol></div>` : ''}` : ''}
-      <details><summary>Aller plus vite</summary><div class="pile"><label><span class="lab">Coller une liste, un nom par ligne</span><textarea id="coller" rows="4"></textarea></label><div class="rang"><button class="b" data-a="coller">Ajouter la liste</button></div><div class="rang"><span>Ou des noms provisoires :</span>${[8, 12, 16, 24, 32].map(n => `<button class="b" data-a="numeros" data-x="${n}">${n}</button>`).join('')}</div></div></details>
+      <details><summary>Coller une liste</summary><div class="pile"><label><span class="lab">${solo ? 'Un nom par ligne' : 'Une équipe par ligne, comme Paul et Léa'}</span><textarea id="coller" rows="4"></textarea></label><div class="rang"><button class="b" data-a="coller">Ajouter la liste</button></div></div></details>
     </section>` + pied('Continuer');
   } else {
     const n = M.actifs(c).length;
-    vue.innerHTML = tete + `<section class="champs"><label><span class="lab">Nom du concours</span><input type="text" maxlength="80" data-c="nom" value="${esc(c.nom)}"></label><label><span class="lab">Date</span><input type="date" data-c="date" value="${esc(c.date)}"></label></section>
+    vue.innerHTML = tete + `<section class="champs"><label><span class="lab">Nom du concours</span><input type="text" maxlength="80" data-c="nom" value="${esc(c.nom)}"></label><label><span class="lab">Date</span><input type="date" data-c="date" value="${esc(c.date)}"></label></section>${champLieu(c)}
     ${c.epreuves.map((e, i) => { const con = M.conseiller(c, e, n).format; return `<section class="pile carte" style="--jeu:${couleur(e)}"><div class="rang"><h2>${esc(M.nomEpreuve(e))}</h2><span class="puce jeu-c">${esc(M.nomVariante(e))}</span></div><div class="choix">${formats(c, e).map(k => `<button class="ch" data-a="format" data-i="${i}" data-x="${k}" aria-pressed="${e.p.format === k}"><b>${J.FORMATS[k].nom}</b><span>${J.FORMATS[k].aide}</span>${k === con ? '<span class="puce">Conseillé</span>' : ''}</button>`).join('')}</div><div class="champs">${champsEpreuve(c, e, i, 's')}</div>${estime(c, e, n) ? `<p><b>Au programme :</b> ${estime(c, e, n)}.</p>` : ''}${reglages(c, e, i)}</section>`; }).join('')}
     ${c.epreuves.length > 1 ? `<section class="pile carte"><h2>Le jumelage</h2><div class="choix">${[['', 'Une épreuve après l’autre', 'On finit la première, puis on lance la suivante.'], ['1', 'Toutes en même temps', 'L’appli répartit les équipes entre les jeux, sans jamais appeler la même deux fois.']].map(([k, t, a]) => `<button class="ch" data-a="simul" data-x="${k}" aria-pressed="${!!k === D.simul}"><b>${t}</b><span>${a}</span></button>`).join('')}</div>${generalChamps(c)}</section>` : ''}` + pied('', `<button class="b pri xl" data-a="creer" data-x="1">Lancer le tirage</button><button class="b" data-a="creer">Enregistrer, lancer plus tard</button>`);
   }
+}
+/* Nombre de joueurs : celui qu'on a indiqué, ou les noms déjà tapés */
+const inscritsJ = () => { const c = D.c; return D.tirage ? D.seuls.length : M.estTournante(c) || seule(c) ? c.participants.length : c.participants.length * c.taille; };
+const combien = () => Math.max(D.nb, inscritsJ());
+const refProp = () => D.c.epreuves.find(e => e.p.format !== 'place' && J.JEUX[e.jeu].variantes[e.variante].format !== 'place');
+const propositions = nb => { const e = refProp(); return e ? M.proposer(D.c, e, nb) : []; };
+const propChoisie = L => { const m = L.filter(p => p.mode === D.c.mode); return m.find(p => p.cle === D.prop) || m[0]; };
+function texteProp(c, e, p) {
+  const j = J.JEUX[e.jeu], l = p.lieux > 1 ? j.lieux : j.lieu.toLowerCase();
+  return `${p.equipes && c.taille > 1 ? p.equipes + ' équipes, ' : ''}${p.lieux} ${l}, ${p.parEquipe} partie${+p.parEquipe === 1 || /1$/.test(p.parEquipe) ? '' : 's'} par ${p.equipes && c.taille > 1 ? 'équipe' : 'joueur'}, environ ${hm(p.min)}.${p.repos ? ` ${p.repos} ${p.equipes && c.taille > 1 ? 'équipe' : p.repos > 1 ? 'joueurs' : 'joueur'} au repos à chaque tour, jamais ${p.repos > 1 ? 'les mêmes' : 'le même'}.`.replace('équipe au repos à chaque tour, jamais le même', 'équipe au repos à chaque tour, jamais la même') : ''}`;
+}
+/* Ajout d'un joueur, ou d'une équipe avec le nom de chacun */
+const formAjout = (k, f) => (k === 1 ? `<form class="ajout" data-f="${f}"><input type="text" id="aj" data-joueur maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Prénom ou surnom" aria-label="Nom du joueur"><button class="b pri">Ajouter</button></form>`
+  : `<form class="carte pile" data-f="${f}"><div class="champs">${Array.from({ length: k }, (_, i) => `<label><span class="lab">Joueur ${i + 1}</span><input type="text" ${i ? '' : 'id="aj"'} data-eq="${i}" data-joueur maxlength="40" autocomplete="off" enterkeyhint="${i === k - 1 ? 'done' : 'next'}" placeholder="Prénom ou surnom"></label>`).join('')}<label><span class="lab">Nom d’équipe</span><input type="text" id="eqn" maxlength="60" autocomplete="off" placeholder="Facultatif"></label></div><div class="rang"><button class="b pri">Ajouter l’équipe</button></div></form>`);
+/* Lit le formulaire d'ajout : renvoie un inscrit, ou explique ce qui manque */
+function lireAjout() {
+  const L = [...vue.querySelectorAll('[data-eq]')]; if (!L.length) { const v = B.propre($('#aj').value); return v ? { nom: v } : null; }
+  const n = L.map(i => B.propre(i.value)).filter(Boolean), eq = $('#eqn').value.trim();
+  if (!n.length) { if (eq) return { nom: eq, membres: [] }; return null; }
+  if (new Set(n.map(B.cleNom)).size < n.length) throw new Error('Deux fois le même nom dans l’équipe. Ajoutez une initiale ou un surnom.');
+  if (n.length < L.length) throw new Error(`Il manque ${plur(L.length - n.length, 'joueur')} dans cette équipe.`);
+  return { nom: eq || n.join(' & '), membres: n };
+}
+const dejaPris = (T, c, x) => { const S = new Set(T.flatMap(p => B.membresDe(c, p).map(B.cleNom))); return (x.membres && x.membres.length ? x.membres : [x.nom]).find(n => S.has(B.cleNom(n))) || (T.some(p => B.plat(p.nom) === B.plat(x.nom)) ? x.nom : null); };
+/* Le lieu : ceux de l'appareil, et Monjbar quand on y est */
+const optLieux = id => B.possibles(id).map(l => `<option value="${esc(l.id)}" ${l.id === id ? 'selected' : ''}>${esc(l.nom)}</option>`).join('');
+function champLieu(c, attr) {
+  return `<section class="champs"><label><span class="lab">Où joue-t-on ?</span><select ${attr || 'data-lieu'}>${c.lieu && B.lieu(c.lieu) ? '' : '<option value="" selected>À choisir</option>'}${optLieux(c.lieu)}<option value="+">Ajouter un lieu…</option></select><small>Chaque lieu a son propre tableau de résultats.</small></label>
+  <div class="pile">${c.lieu === 'bar' ? '' : '<button type="button" class="b" data-a="ici">Je suis au bar : utiliser ma position</button>'}${c.participants ? `<label class="oui"><input type="checkbox" data-suivi ${c.suivi === false ? '' : 'checked'}><span>Compter dans le tableau du lieu</span></label>` : ''}</div></section>`;
+}
+function dlgLieu(apres) {
+  dlg.innerHTML = `<form class="dlg" data-f="lieu"><h2>Ajouter un lieu</h2><div class="choix">${[['Domicile de', 'Domicile de…'], ['', 'Autre lieu']].map(([v, t], i) => `<label class="ch"><span class="rang"><input type="radio" name="g" value="${v}" ${i ? '' : 'checked'}><b>${t}</b></span></label>`).join('')}</div><label><span class="lab">Nom</span><input type="text" id="ln" maxlength="40" autocomplete="off" placeholder="Karim, le boulodrome…"></label><label class="oui"><input type="checkbox" id="lp"><span>Me le proposer quand j’y suis<small class="soft" style="display:block">La position reste sur ce téléphone.</small></span></label><p class="err" id="serr"></p><button class="b pri">Ajouter</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>`;
+  dlgLieu.apres = apres; dlg.showModal(); $('#ln').focus();
 }
 const formats = (c, e) => (J.JEUX[e.jeu].variantes[e.variante].format === 'place' ? ['place'] : M.estTournante(c) && e.taille > 1 ? ['rondes', 'place'] : ['rondes', 'poules', 'elimination', 'championnat', 'place']);
 const ouverts = new Set();
@@ -124,22 +164,25 @@ function generalChamps(c) {
   return `<div class="champs"><label><span class="lab">Comment compter le général ?</span><select data-g="bareme">${[['place', 'Selon la place dans chaque épreuve'], ['victoires', 'Selon le nombre de victoires'], ['perso', 'Avec mon barème']].map(([k, t]) => `<option value="${k}" ${c.general.bareme === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${c.general.bareme === 'perso' ? `<label><span class="lab">Points du 1er, 2e, 3e…</span><input type="text" data-g="perso" maxlength="200" value="${esc(c.general.perso)}"></label>` : ''}${c.epreuves.map((e, i) => `<label><span class="lab">Coefficient ${esc(M.nomEpreuve(e))}</span>${pas(`data-ch="e.coef" data-i="${i}"`, e.coef, 0, 100, 'Coefficient')}</label>`).join('')}</div>${c.general.bareme === 'place' ? `<p class="soft petit">Avec ${plur(c.participants.length, gens(c))} : la première marque ${c.participants.length} points, la dernière 1 point.</p>` : ''}`;
 }
 function listeNoms(L, edit) {
-  return `<ol class="noms">${L.map((p, i) => `<li class="${p.out ? 'out' : ''}"><span class="n">${i + 1}</span><input type="text" maxlength="80" data-nom="${esc(p.id)}" value="${esc(p.nom)}" aria-label="Nom ${i + 1}"><button class="ic ${p.tete ? 'on' : ''}" data-a="tete" data-x="${esc(p.id)}" aria-pressed="${!!p.tete}" title="Tête de série : séparée des autres au tirage" aria-label="Tête de série">${p.tete ? '★' : '☆'}</button>${p.out ? `<button class="ic" data-a="revient" data-x="${esc(p.id)}" title="Réintégrer" aria-label="Réintégrer">↩</button>` : `<button class="ic" data-a="retirer" data-x="${esc(p.id)}" title="Retirer" aria-label="Retirer">✕</button>`}</li>`).join('')}</ol>`;
+  return `<ol class="noms">${L.map((p, i) => `<li class="${p.out ? 'out' : ''}"><span class="n">${i + 1}</span><input type="text" maxlength="80" autocomplete="off" data-nom="${esc(p.id)}" value="${esc(p.nom)}" aria-label="Nom ${i + 1}"><button class="ic ${p.tete ? 'on' : ''}" data-a="tete" data-x="${esc(p.id)}" aria-pressed="${!!p.tete}" title="Tête de série : séparée des autres au tirage" aria-label="Tête de série">${p.tete ? '★' : '☆'}</button>${p.out ? `<button class="ic" data-a="revient" data-x="${esc(p.id)}" title="Réintégrer" aria-label="Réintégrer">↩</button>` : `<button class="ic" data-a="retirer" data-x="${esc(p.id)}" title="Retirer" aria-label="Retirer">✕</button>`}</li>`).join('')}</ol>`;
 }
-const nouvPart = n => ({ id: M.uid(), nom: n.trim().slice(0, 80) });
+const nouvPart = (n, m) => ({ id: M.uid(), nom: n.trim().slice(0, 80), ...(m ? { membres: m } : {}) });
 function ajouterNoms(L) {
-  const t = D.tirage ? D.seuls : D.c.participants, deja = new Set(t.map(p => p.nom.toLowerCase())); let k = 0;
-  L.map(x => x.trim()).filter(Boolean).forEach(x => { if (deja.has(x.toLowerCase())) { k++; return; } if (t.length < 400) { t.push(nouvPart(x)); deja.add(x.toLowerCase()); } });
-  D.err = k ? 'Déjà dans la liste : ' + plur(k, 'nom') + ' ignoré' + (k > 1 ? 's' : '') + '.' : '';
+  const t = D.tirage ? D.seuls : D.c.participants, cx = D.tirage ? { mode: 'equipes', taille: 1 } : D.c, k = [];
+  L.map(x => (typeof x === 'string' ? { nom: x.trim() } : x)).filter(x => x.nom).forEach(x => {
+    if (typeof x.membres === 'undefined' && !D.tirage && !M.estTournante(D.c) && !seule(D.c)) { const m = B.couper(x.nom); if (m.length === D.c.taille) x.membres = m; }
+    const d = dejaPris(t, cx, x); if (d) k.push(d); else if (t.length < 400) t.push(nouvPart(x.nom, x.membres));
+  });
+  D.err = k.length ? 'Déjà dans la liste : ' + k.slice(0, 5).join(', ') + '. Pour une autre personne, ajoutez une initiale ou un surnom.' : '';
 }
 function tirerEquipes() {
   const t = D.c.taille, s = M.melanger(D.seuls), n = Math.floor(s.length / t), eq = Array.from({ length: n }, () => []);
   s.forEach((p, i) => eq[i % n].push(p.nom));
-  D.c.participants = eq.map(q => nouvPart(q.join(' & ')));
+  D.c.participants = eq.map(q => nouvPart(q.join(' & '), q));
 }
 
 /* ---------- concours ---------- */
-let onglet = 'matchs', epi = 0, ro = null;
+let onglet = 'matchs', epi = 0, ro = null, suivi = null;
 const courant = () => { const h = location.hash.split('/'); return ro || (h[1] === 'c' ? lire(h[2]) : null); };
 function vConcours(c) {
   if (epi !== 'g') { if (!c.epreuves[epi]) epi = 0; } else if (c.epreuves.length < 2) epi = 0;
@@ -147,9 +190,9 @@ function vConcours(c) {
   const L = e ? [['matchs', e.p.format === 'place' ? 'Résultats' : 'Matchs'], ...(e.p.format === 'place' ? [] : [['classement', 'Classement']]), ['inscrits', gens(c) === 'joueur' ? 'Joueurs' : 'Équipes'], ...(ro ? [] : [['reglages', 'Réglages']])] : [];
   if (e && !L.some(x => x[0] === onglet)) onglet = 'matchs';
   vue.innerHTML = `<div class="pile" style="--jeu:${e ? couleur(e) : '#7a0104'}">
-    <div class="rang"><div><h1>${esc(c.nom)}</h1><p class="soft">${esc(dateFr(c.date))}, ${plur(M.actifs(c).length, gens(c))}</p></div>
-    <div class="rang pousse non-imp">${ro ? '<button class="b pri" data-a="copier-ro">Garder sur cet appareil</button>' : `<a class="b" href="#/tv/${esc(c.id)}">Grand écran</a><button class="b" data-a="partager">Envoyer</button><button class="b" data-a="plus">Plus</button>`}</div></div>
-    ${ro ? '<p class="carte">Résultats envoyés par l’organisateur, à l’heure de l’envoi. Demandez-lui un nouveau lien pour voir la suite.</p>' : ''}
+    <div class="rang"><div><h1>${esc(c.nom)}</h1><p class="soft">${esc(dateFr(c.date))}, ${plur(M.actifs(c).length, gens(c))}${!ro && c.lieu && B.lieu(c.lieu) ? ', ' + esc(B.lieu(c.lieu).nom) : ''}</p></div>
+    <div class="rang pousse non-imp">${suivi ? `<a class="b" href="#/s/${suivi.code}/tv">Grand écran</a>` : ro ? '<button class="b pri" data-a="copier-ro">Garder sur cet appareil</button>' : `<a class="b" href="#/tv/${esc(c.id)}">Grand écran</a><button class="b" data-a="partager">${B.direct(c.id) ? 'Code ' + esc(B.direct(c.id).code || '…') : 'Inviter'}</button><button class="b" data-a="plus">Plus</button>`}</div></div>
+    ${suivi ? `<p class="carte direct"><span id="dirt">${direTemps()}</span> Seul le master inscrit les scores.</p>` : ro ? '<p class="carte">Résultats envoyés par l’organisateur, à l’heure de l’envoi. Demandez-lui un nouveau lien pour voir la suite.</p>' : ''}
     ${c.epreuves.length > 1 ? `<div class="ongl ep" role="tablist" aria-label="Épreuves">${c.epreuves.map((x, i) => `<button role="tab" style="--jeu:${couleur(x)}" data-a="ep" data-x="${i}" aria-selected="${epi === i}">${esc(M.nomEpreuve(x))}</button>`).join('')}<button role="tab" data-a="ep" data-x="g" aria-selected="${epi === 'g'}">Classement général</button></div>` : ''}
     ${e ? `${suite(c, e)}<div class="ongl" role="tablist">${L.map(([k, t]) => `<button role="tab" data-a="onglet" data-x="${k}" aria-selected="${onglet === k}">${t}</button>`).join('')}</div>${{ matchs: tMatchs, classement: tClassement, inscrits: tInscrits, reglages: tReglages }[onglet](c, e)}` : tGeneral(c)}
   </div>`;
@@ -158,7 +201,7 @@ function suite(c, e) {
   const s = M.etape(c, e), n = M.actifs(c).length, r = M.reste(e), dispo = e.matchs.filter(m => m.lieu).length, j = J.JEUX[e.jeu];
   const bloc = (t, d, b, x, cls) => `<section class="suite ${cls || ''}"><div><b>${t}</b><span>${d}</span></div>${b && !ro ? `<button class="b" data-a="${x || 'avancer'}">${b}</button>` : ''}</section>`;
   if (s === 'attente') return bloc(n < 2 ? 'Ajoutez les inscrits' : 'Prêt à démarrer', esc(J.FORMATS[e.p.format].nom) + (estime(c, e, n) ? ' : ' + estime(c, e, n) : '') + '.', n < 2 ? '' : e.p.format === 'place' ? 'Démarrer' : 'Lancer le tirage');
-  if (s === 'scores') return bloc(`Il reste ${plur(r, 'score')} à noter`, dispo ? `Touchez un match terminé pour noter son score. ${plur(dispo, 'match', 'matchs')} en cours.` : `Les ${gens(c)}s jouent une autre épreuve, leurs matchs arrivent ensuite.`) + chrono(e);
+  if (s === 'scores') return bloc(`Il reste ${plur(r, 'score')} à noter`, dispo ? `${ro ? '' : 'Touchez un match terminé pour noter son score. '}${plur(dispo, 'match', 'matchs')} en cours.` : `Les ${gens(c)}s jouent une autre épreuve, leurs matchs arrivent ensuite.`) + chrono(e);
   if (s === 'ronde') return bloc(`Partie ${M.rondeActuelle(e)} sur ${e.p.rondes} terminée`, 'Tous les scores sont notés.', `Tirer la partie ${M.rondeActuelle(e) + 1}`);
   if (s === 'finale') return bloc(e.p.format === 'poules' ? 'Les poules sont terminées' : 'Place aux finales', 'Les qualifiés sont connus.', 'Lancer les finales');
   if (s === 'places') return bloc('Notez les résultats', 'Indiquez la place ou le score de chacun ci-dessous.');
@@ -214,11 +257,11 @@ function tGeneral(c) {
 function tInscrits(c, e) {
   const lance = c.epreuves.some(x => x.lance);
   if (ro) return `<ol>${c.participants.map(p => `<li>${esc(p.nom)}</li>`).join('')}</ol>`;
-  return `<section class="pile"><h2>${plur(M.actifs(c).length, gens(c))}</h2>${lance ? `<p class="soft">${e.p.format === 'rondes' ? 'Un retardataire ajouté maintenant jouera à partir de la prochaine partie.' : 'Un retardataire ajouté maintenant jouera à la prochaine épreuve.'} Un forfait garde ses résultats mais n’est plus tiré au sort.</p>` : ''}<form class="ajout" data-f="inscrire"><input type="text" id="aj" maxlength="80" autocomplete="off" placeholder="Ajouter ${genre(c).un}" aria-label="Nom à ajouter"><button class="b pri">Ajouter</button></form>${listeNoms(c.participants)}</section>`;
+  return `<section class="pile"><h2>${plur(M.actifs(c).length, gens(c))}</h2>${lance ? `<p class="soft">${e.p.format === 'rondes' ? 'Un retardataire ajouté maintenant jouera à partir de la prochaine partie.' : 'Un retardataire ajouté maintenant jouera à la prochaine épreuve.'} Un forfait garde ses résultats mais n’est plus tiré au sort.</p>` : ''}${formAjout(gens(c) === 'joueur' ? 1 : c.taille, 'inscrire')}${listeNoms(c.participants)}</section>`;
 }
 function tReglages(c, e) {
   const i = c.epreuves.indexOf(e);
-  return `<section class="pile"><div class="champs"><label><span class="lab">Nom du concours</span><input type="text" maxlength="80" data-c="nom" value="${esc(c.nom)}"></label><label><span class="lab">Date</span><input type="date" data-c="date" value="${esc(c.date)}"></label></div><label><span class="lab">Les lots, affichés sur le grand écran</span><textarea data-c="lots" rows="3" maxlength="1000" placeholder="1er : un jambon">${esc(c.lots)}</textarea></label></section>
+  return `<section class="pile"><div class="champs"><label><span class="lab">Nom du concours</span><input type="text" maxlength="80" data-c="nom" value="${esc(c.nom)}"></label><label><span class="lab">Date</span><input type="date" data-c="date" value="${esc(c.date)}"></label></div>${champLieu(c)}<label><span class="lab">Les lots, affichés sur le grand écran</span><textarea data-c="lots" rows="3" maxlength="1000" placeholder="1er : un jambon">${esc(c.lots)}</textarea></label></section>
   <section class="pile carte"><h2>${esc(M.nomEpreuve(e))}</h2>${e.lance ? '<p class="soft">Le tirage est fait. Pour changer de formule, revenez en arrière depuis l’onglet Matchs.</p>' : `<div class="choix">${formats(c, e).map(k => `<button class="ch" data-a="format" data-i="${i}" data-x="${k}" aria-pressed="${e.p.format === k}"><b>${J.FORMATS[k].nom}</b><span>${J.FORMATS[k].aide}</span></button>`).join('')}</div>`}<div class="champs">${champsEpreuve(c, e, i, 's')}</div>${reglages(c, e, i)}</section>
   <section class="pile"><h2>Ajouter une épreuve</h2><p class="soft">Pour jumeler le concours avec un autre jeu, même en cours de route.</p><div class="rang">${Object.keys(J.JEUX).map(k => `<button class="b" data-a="ajout-ep" data-x="${k}">${J.JEUX[k].nom}</button>`).join('')}</div>${c.epreuves.length > 1 && !e.lance ? `<div><button class="b danger" data-a="oter-ep">Retirer « ${esc(M.nomEpreuve(e))} »</button></div>` : ''}</section>`;
 }
@@ -235,18 +278,87 @@ function vMarque(c, e, m) {
   window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: e.o, cible: e.p.cible, noms: [noms(c, m.a), noms(c, m.b)], couleur: couleur(e), f, change: x => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (y) {} f = x; },
     fini: (a, b) => { const d = lire(c.id), ed = d.epreuves.find(x => x.id === e.id); try { changer(d, () => M.scorer(d, ed, m.id, a, b, f), 'Score enregistré : ' + a + ' à ' + b); try { localStorage.removeItem(k); } catch (y) {} epi = d.epreuves.indexOf(ed); onglet = 'matchs'; location.hash = '#/c/' + c.id; } catch (x) { toast(x.message); } } });
 }
-let libre = { noms: ['Nous', 'Eux'] };
+let libre = null;
 function vLibre(jeu, v) {
   const js = Object.prototype.hasOwnProperty.call(J.JEUX, jeu) && J.JEUX[jeu]; if (!js || !Object.prototype.hasOwnProperty.call(js.variantes, v)) { location.hash = '#/'; return; }
-  const e = M.nouvelleEpreuve(jeu, v), k = 'monjaux-libre:' + jeu + v; let s = {}; try { s = JSON.parse(localStorage.getItem(k)) || {}; } catch (x) {}
-  libre = { noms: s.noms || ['Nous', 'Eux'], f: s.f || [], o: { ...e.o, ...s.o }, cible: s.cible || e.p.cible };
+  const e = M.nouvelleEpreuve(jeu, v), k = 'monjaux-libre:' + jeu + v, n = js.variantes[v].taille; let s = {}; try { s = JSON.parse(localStorage.getItem(k)) || {}; } catch (x) {}
+  const eq = i => Array.from({ length: n }, (_, m) => (s.eq && s.eq[i] && s.eq[i][m]) || '');
+  libre = { eq: [eq(0), eq(1)], f: s.f || [], o: { ...e.o, ...s.o }, cible: s.cible || e.p.cible, id: s.id || M.uid(), lieu: s.lieu && B.possibles().some(l => l.id === s.lieu) ? s.lieu : B.dernier() };
   const sauver = () => { try { localStorage.setItem(k, JSON.stringify(libre)); } catch (x) {} };
-  const feuille = () => window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: libre.o, cible: libre.cible, noms: libre.noms.map((n, i) => n || ['Nous', 'Eux'][i]), couleur: couleur(e), f: libre.f, libre: true, change: f => { libre.f = f; sauver(); } });
+  const nom = i => libre.eq[i].map(B.propre).filter(Boolean).join(' & ') || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2'])[i];
+  /* La partie finie compte tout de suite ; si on annule le dernier coup, elle ne compte plus. */
+  const compter = () => { const r = M.F[M.feuilleDe(e)](libre.f, libre.o, libre.cible), a = libre.eq[0], b = libre.eq[1], tous = [...a, ...b].map(B.propre).filter(Boolean); const deux = new Set(tous.map(B.cleNom)).size < tous.length;
+    const ok = r.fini && !deux && B.noterPartie(libre.id, libre.lieu, { nom: js.nom, t: Date.now(), jeu, variante: v, a, b, r: r.s[0] > r.s[1] ? 'a' : r.s[1] > r.s[0] ? 'b' : 'n' }); if (!r.fini) B.noter(libre.id, libre.lieu, null); if (r.fini && deux) toast('Le même nom est écrit deux fois : la partie ne compte pas dans le tableau.'); return ok; };
+  const feuille = () => window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: libre.o, cible: libre.cible, noms: [nom(0), nom(1)], couleur: couleur(e), f: libre.f, libre: true, change: f => { const vide = !f.length && libre.f.length > 1; libre.f = f; if (vide) libre.id = M.uid(); sauver(); if (!vide && compter()) toast('Partie ajoutée au tableau : ' + B.lieu(libre.lieu).nom + '.'); } });
   const ed = () => ({ ...e, o: libre.o, p: { ...e.p, cible: libre.cible } });
-  vue.innerHTML = `<div class="rang"><a class="b" href="#/">Accueil</a><h1>${esc(js.nom)}</h1></div><p class="soft">${esc(M.nomVariante(e))}. ${esc(js.variantes[v].aide)}.</p><div id="mq"></div><details class="carte"><summary>Noms et règles de la partie</summary><div class="champs"><label><span class="lab">Première équipe</span><input type="text" maxlength="40" data-l="0" value="${esc(libre.noms[0])}"></label><label><span class="lab">Deuxième équipe</span><input type="text" maxlength="40" data-l="1" value="${esc(libre.noms[1])}"></label>${jeu !== 'belote' ? champ(J.CHAMPS.find(x => x.k === 'cible'), libre.cible, 'data-ch="p.cible"', e) : ''}${champsOptions(ed(), 0)}</div></details><p><a href="#/regles/${esc(jeu)}">Lire les règles</a></p>`;
-  vue.querySelector('details').onchange = x => { const t = x.target; if (t.dataset.l) libre.noms[+t.dataset.l] = t.value; else if (t.dataset.ch) { const y = ed(); if (poserChamp(y, t)) { libre.cible = y.p.cible; libre.o = y.o; } } sauver(); feuille(); x.stopPropagation(); };
+  const champN = (i, m) => `<input type="text" data-joueur maxlength="40" autocomplete="off" data-l="${i}" data-m="${m}" value="${esc(libre.eq[i][m])}" placeholder="Joueur ${m + 1}" aria-label="Joueur ${m + 1}, ${i ? 'deuxième' : 'première'} équipe">`;
+  vue.innerHTML = `<div class="rang"><a class="b" href="#/">Accueil</a><h1>${esc(js.nom)}</h1></div><p class="soft">${esc(M.nomVariante(e))}. ${esc(js.variantes[v].aide)}.</p>
+  <section class="carte pile" id="lj"><h2>Qui joue ?</h2><div class="duel noms-l">${[0, 1].map(i => `<div>${n > 1 ? `<b>${i ? 'Équipe 2' : 'Équipe 1'}</b>` : ''}${libre.eq[i].map((_, m) => champN(i, m)).join('')}</div>`).join('')}</div><p class="soft petit">Avec les noms, la partie compte dans le tableau du lieu.</p></section>
+  <div id="mq"></div><details class="carte"><summary>Lieu et règles de la partie</summary><div class="pile">${champLieu({ lieu: libre.lieu }, 'data-ll')}<div class="champs">${jeu !== 'belote' ? champ(J.CHAMPS.find(x => x.k === 'cible'), libre.cible, 'data-ch="p.cible"', e) : ''}${champsOptions(ed(), 0)}</div></div></details><p><a href="#/regles/${esc(jeu)}">Lire les règles</a></p>`;
+  $('#lj').onchange = x => { const t = x.target; x.stopPropagation(); if (!t.dataset.l) return; libre.eq[+t.dataset.l][+t.dataset.m] = B.propre(t.value); sauver(); compter(); feuille(); };
+  vue.querySelector('details').onchange = x => { const t = x.target; x.stopPropagation(); if ('ll' in t.dataset) { if (t.value === '+') { t.value = libre.lieu; dlgLieu(id => { libre.lieu = id; sauver(); compter(); vLibre(jeu, v); }); return; } libre.lieu = t.value; B.choisir(t.value); sauver(); compter(); return; } if (t.dataset.ch) { const y = ed(); if (poserChamp(y, t)) { libre.cible = y.p.cible; libre.o = y.o; } } sauver(); feuille(); };
+  vLibre.lieu = id => { libre.lieu = id; sauver(); compter(); vLibre(jeu, v); };
   feuille();
 }
+
+/* ---------- suivre avec un code ---------- */
+const heure = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const direTemps = () => (suivi.err ? 'Connexion perdue. Derniers scores reçus à ' + heure(suivi.recu) + '.' : 'En direct. Mis à jour à ' + heure(suivi.recu) + '.');
+async function vSuivi(code, tele) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const s = suivi = { code, tele }; vue.innerHTML = '<p>Un instant…</p>';
+  try { await relever(s); } catch (e) { if (suivi !== s) return; suivi = null; vue.innerHTML = `<h1>${e.reseau ? 'Pas de connexion' : 'Code introuvable'}</h1><p>${esc(e.message)}</p><form class="ajout" data-f="suivre"><input type="text" class="code" id="code" maxlength="9" autocomplete="off" autocapitalize="characters" value="${esc(code)}" aria-label="Code"><button class="b pri">Suivre</button></form>`; return; }
+  if (suivi !== s) return;
+  s.h = setInterval(() => { if (!document.hidden) actualiser(s); }, 15000);
+}
+async function relever(s) {
+  const r = await B.voir(s.code, s.maj); if (suivi !== s) return; const premier = s.maj === undefined; s.recu = Date.now(); s.maj = r.maj; s.err = false;
+  if (!r.meme) {
+    if (r.g === 'c') { ro = M.assainir(r.data); vus[ro.id] = ro; if (premier) { epi = ro.epreuves.length > 1 ? 'g' : 0; const i = ro.epreuves.findIndex(e => e.lance && M.etape(ro, e) !== 'fini'); if (i >= 0) epi = i; onglet = 'matchs'; } }
+    else { s.lieu = { nom: r.nom, ro: true }; s.E = {}; r.entrees.forEach(e => { s.E[e.g + '|' + e.id] = { data: B.assainir(e.g, e.data) }; }); }
+    if (s.tele) { if (premier) ouvrirTV(() => (ro ? { nom: ro.nom, P: pagesTV(ro, s.code) } : pagesTableau(s.E, s.lieu.nom, s.code)), '#/s/' + s.code); else if (tv) dessineTV(); }
+    else if (!dlg.open && !(document.activeElement && document.activeElement.tagName === 'SELECT')) { const x = scrollY; if (ro) vConcours(ro); else vTableau(); scrollTo(0, premier ? 0 : x); }
+  }
+  const d = $('#dirt'); if (d) d.textContent = direTemps();
+}
+const actualiser = s => relever(s).catch(e => { if (suivi !== s) return; s.err = true; const d = $('#dirt'); if (d) d.textContent = e.statut === 404 ? 'Le master a arrêté le suivi.' : direTemps(); if (e.statut === 404) clearInterval(s.h); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && suivi && suivi.h) actualiser(suivi); });
+const adresse = code => location.origin + location.pathname + '#/s/' + code, court = () => (location.host + location.pathname).replace(/^www\.|\/$/g, '').replace(/\/index\.html$/, '');
+const blocCode = (code, url) => `<div class="codes"><div><p>Sur <b>${esc(court())}</b>, taper le code</p><p class="grand-code">${esc(code)}</p></div><div class="qr">${B.qr(url)}</div></div><input type="text" readonly value="${esc(url)}" aria-label="Lien"><div class="rang"><button class="b pri" data-a="envoyer-lien">Envoyer le lien</button><button class="b" data-a="copie-lien">Copier</button></div>`;
+
+/* ---------- le tableau d'un lieu ---------- */
+const T = { lieu: null, jeu: '', per: 'mois', tri: 'v' };
+const jeuNom = j => ({ poker: 'Poker', general: 'Concours jumelés' }[j] || (J.JEUX[j] ? J.JEUX[j].nom : j)), pc = x => Math.round(x * 100) + ' %';
+const PER = { mois: 'Ce mois-ci', avant: 'Le mois dernier', an: 'Cette année', tout: 'Depuis le début' };
+function periode(k) { const d = new Date(); return k === 'mois' ? { depuis: B.mois(d) } : k === 'avant' ? { depuis: B.mois(d, -1), jusqua: B.mois(d) } : k === 'an' ? { depuis: new Date(d.getFullYear(), 0, 1).getTime() } : {}; }
+const jeuxDe = E => { const S = new Set(); for (const k in E) if (k[0] === 'r' && E[k].data) E[k].data.parties.forEach(p => S.add(p.j)); return [...S]; };
+const etatT = () => { if (suivi) return { E: suivi.E, l: suivi.lieu, ro: true }; if (!T.lieu || !B.lieu(T.lieu)) T.lieu = B.dernier(); const l = B.lieu(T.lieu); return { E: B.entrees(T.lieu), l, ro: l.id === 'bar' && l.role !== 'master' }; };
+const rangsT = L => `<div class="tab serre"><table><thead><tr><th>Place</th><th>Joueur</th><th>Victoires</th><th class="opt">Parties</th><th class="opt">Réussite</th><th>Série</th><th class="opt">Record</th><th>Concours</th></tr></thead><tbody>${L.map(l => `<tr><td>${l.rang}</td><td><button class="nomj" data-a="fiche" data-x="${esc(l.id)}">${esc(l.nom)}</button></td><td class="fort">${l.v}</td><td class="opt">${l.j}</td><td class="opt">${pc(l.taux)}</td><td>${l.serie || '–'}</td><td class="opt">${l.record || '–'}</td><td>${l.c || '–'}</td></tr>`).join('')}</tbody></table></div>`;
+function vTableau() {
+  const { E, l, ro: lecture } = etatT(), jeux = jeuxDe(E); if (T.jeu && !jeux.includes(T.jeu)) T.jeu = '';
+  const L = B.tableau(E, { ...periode(T.per), jeu: T.jeu, tri: T.tri }), dm = B.joueurDuMois(E, new Date(), T.jeu), sel = (k, v, O, t) => `<label><span class="lab">${t}</span><select data-t="${k}">${O.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`;
+  const dehors = !suivi && l.id === 'bar' && !l.cle;
+  vue.innerHTML = `<div class="rang"><div><h1>Tableau : ${esc(l.nom)}</h1>${suivi ? `<p class="soft" id="dirt">${direTemps()}</p>` : ''}</div><div class="rang pousse non-imp">${suivi ? `<a class="b" href="#/s/${suivi.code}/tv">Grand écran</a>` : dehors ? '' : `<a class="b" href="#/tableau-tv/${esc(l.id)}">Grand écran</a><button class="b" data-a="lieu-code">Inviter</button>${lecture ? '' : '<button class="b" data-a="lieu-plus">Ce lieu</button>'}`}</div></div>
+  <section class="champs filtres non-imp">${suivi ? '' : sel('lieu', l.id, [...B.lieux().map(x => [x.id, x.nom]), ['+', 'Ajouter un lieu…']], 'Lieu')}${sel('jeu', T.jeu, [['', 'Tous les jeux'], ...jeux.map(j => [j, jeuNom(j)])], 'Jeu')}${sel('per', T.per, Object.entries(PER), 'Période')}${sel('tri', T.tri, [['v', 'Les victoires'], ['taux', 'Le pourcentage de victoires'], ['c', 'Les concours gagnés'], ['serie', 'La série en cours'], ['record', 'La plus longue série']], 'Classer selon')}</section>
+  ${dehors ? `<section class="carte pile"><h2>Monjbar, c’est au bar que ça se passe</h2><p>Ce tableau s’ouvre quand votre téléphone est au bar, ou avec son code.</p><div class="rang"><button class="b pri" data-a="ici">Je suis au bar : utiliser ma position</button></div></section>` : `${dm.length ? `<section class="suite mois"><div><span>Joueur du mois${T.jeu ? ', ' + esc(jeuNom(T.jeu).toLowerCase()) : ''}</span><b>${dm.slice(0, 3).map(x => esc(x.nom)).join(' et ')}</b><span>${plur(dm[0].v, 'victoire')} en ${plur(dm[0].j, 'partie')}</span></div></section>` : ''}
+  ${L.length ? rangsT(L) + '<p class="soft petit">Touchez un nom pour voir le détail. La série compte les victoires d’affilée ; un match nul ou une défaite l’arrête.' + (T.tri === 'taux' ? ' Il faut 5 parties pour être classé devant.' : '') + '</p>' : `<section class="carte pile"><p>${T.per === 'tout' && !T.jeu ? 'Personne pour l’instant. Le tableau se remplit tout seul avec les concours et les parties où les noms sont écrits.' : 'Aucune partie pour ce choix. Essayez une autre période ou un autre jeu.'}</p>${suivi ? '' : '<div class="rang"><a class="b pri" href="#/nouveau">Créer un concours</a></div>'}</section>`}`}`;
+}
+function fiche(id) {
+  const { E, l, ro: lecture } = etatT(), tot = B.tableau(E, {}).find(x => x.id === id); if (!tot) return;
+  const par = jeuxDe(E).map(j => [j, B.tableau(E, { jeu: j }).find(x => x.id === id)]).filter(x => x[1]), autres = B.tableau(E, {}).filter(x => x.id !== id).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  dlg.innerHTML = `<div class="dlg" data-id="${esc(id)}"><h2>${esc(tot.nom)}</h2><dl class="chiffres">${[['Victoires', tot.v], ['Parties', tot.j], ['Réussite', pc(tot.taux)], ['Série en cours', tot.serie], ['Record de série', tot.record], ['Concours gagnés', tot.c]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>
+  ${par.length ? `<ul class="parjeu">${par.map(([j, x]) => `<li><b>${esc(jeuNom(j))}</b><span>${plur(x.v, 'victoire')} en ${plur(x.j, 'partie')}${x.c ? ', ' + plur(x.c, 'concours', 'concours') : ''}</span></li>`).join('')}</ul>` : ''}
+  ${lecture ? '' : `<details><summary>Modifier ce joueur</summary><div class="pile"><label><span class="lab">Nom affiché</span><input type="text" id="fn" maxlength="40" value="${esc(tot.nom)}"></label><div class="rang"><button class="b" data-a="j-nom">Renommer</button></div>${autres.length ? `<label><span class="lab">C’est la même personne que</span><select id="fv"><option value="">Choisir</option>${autres.map(x => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('')}</select></label><div class="rang"><button class="b" data-a="j-reunir">Réunir les deux</button></div>` : ''}<div class="rang"><button class="b danger" data-a="j-effacer">Effacer ce joueur</button></div><p class="err" id="serr"></p></div></details>`}<button class="b lien" data-a="fermer">Fermer</button></div>`;
+  dlg.showModal();
+}
+function pagesTableau(E, nom, code) {
+  const P = [], page = (t, L, f) => { for (let i = 0; i < Math.min(L.length, 40); i += 20) { const q = L.slice(i, i + 20); P.push({ h: `<h2>${t}</h2><div class="g" style="--col:${q.length > 10 ? 2 : 1};--f:${q.length > 6 ? '3.3vh' : '5vh'}">${q.map(l => `<div class="l ${l.rang === 1 ? 'un' : ''}"><b>${l.rang}</b><span>${esc(l.nom)}</span><b>${f(l)}</b></div>`).join('')}</div>` }); } };
+  const v = l => plur(l.v, 'victoire') + (l.serie > 1 ? ', ' + l.serie + ' de suite' : ''), dm = B.joueurDuMois(E, new Date());
+  if (dm.length) P.push({ h: `<div class="vedette"><p>Joueur du mois</p><h2>${dm.slice(0, 3).map(x => esc(x.nom)).join(' et ')}</h2><p>${plur(dm[0].v, 'victoire')}</p></div>` });
+  page('Ce mois-ci', B.tableau(E, periode('mois')), v); jeuxDe(E).forEach(j => page(jeuNom(j) + ', cette année', B.tableau(E, { ...periode('an'), jeu: j }), v)); page('Depuis le début', B.tableau(E, {}), v);
+  if (!P.length) P.push({ h: '<h2>Le tableau est encore vide</h2>' }); if (code) P.push(pageCode(code, 'Voir le tableau sur son téléphone'));
+  return { nom: 'Tableau : ' + nom, P };
+}
+const pageCode = (code, t) => ({ h: `<h2>${t}</h2><div class="tvcode"><div class="qr">${B.qr(adresse(code))}</div><div><p>Scannez, ou allez sur</p><p><b>${esc(court())}</b></p><p>et tapez le code</p><p class="grand-code">${esc(code)}</p></div></div>` });
 
 /* ---------- règles ---------- */
 function vRegles(ouvre) {
@@ -257,13 +369,17 @@ function vRegles(ouvre) {
 /* ---------- grand écran ---------- */
 let tv = null;
 function vTV(id) {
-  const c = lire(id); if (!c) { location.hash = '#/'; return; }
+  if (!lire(id)) { location.hash = '#/'; return; }
+  ouvrirTV(() => { const c = lire(id), d = B.direct(id); return { nom: c.nom, P: pagesTV(c, d && d.code) }; }, '#/c/' + id, () => lire(id));
+}
+function ouvrirTV(pages, retour, conc) {
+  finTV();
   const d = document.createElement('div'); d.className = 'tv'; document.body.append(d); document.body.style.overflow = 'hidden';
-  tv = { d, i: 0, t: Date.now(), pause: false, id, h: setInterval(tick, 1000) };
-  function tick() { if (!tv.pause && Date.now() - tv.t > 12000) { tv.i++; tv.t = Date.now(); dessineTV(); } const ch = d.querySelector('.chr'); if (ch) { const e = lire(id).epreuves[+ch.dataset.i]; ch.textContent = chronoTxt(e); } }
+  tv = { d, i: 0, t: Date.now(), pause: false, pages, retour, conc: conc || (() => ro), h: setInterval(tick, 1000) };
+  function tick() { if (!tv.pause && Date.now() - tv.t > 12000) { tv.i++; tv.t = Date.now(); dessineTV(); } const ch = d.querySelector('.chr'); if (ch && tv.conc()) { const e = tv.conc().epreuves[+ch.dataset.i]; ch.textContent = chronoTxt(e); } }
   dessineTV(); try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { if (tv) tv.w = w; else w.release(); }).catch(() => {}); } catch (e) {}
 }
-function pagesTV(c) {
+function pagesTV(c, code) {
   const P = [], coupe = (L, n) => { const r = []; for (let i = 0; i < L.length; i += n) r.push(L.slice(i, i + n)); return r; };
   c.epreuves.forEach((e, i) => {
     if (!e.lance) return;
@@ -282,11 +398,12 @@ function pagesTV(c) {
   if (c.epreuves.length > 1 && P.length) coupe(M.general(c), 20).forEach(q => P.push({ h: `<h2>Classement général</h2><div class="g" style="--col:${q.length > 10 ? 2 : 1};--f:${q.length > 6 ? '3.3vh' : '5vh'}">${q.map(l => `<div class="l ${l.rang === 1 ? 'un' : ''}"><b>${l.rang}</b><span>${esc(nomDe(c, l.id))}</span><b>${l.total} pts</b></div>`).join('')}</div>` }));
   if (c.lots.trim()) P.push({ h: `<h2>Les lots</h2><div class="g" style="--col:1;--f:5vh">${c.lots.split('\n').filter(x => x.trim()).slice(0, 9).map(x => `<div class="l" style="grid-template-columns:minmax(0,1fr)"><span>${esc(x)}</span></div>`).join('')}</div>` });
   if (!P.length) P.push({ h: `<h2>Les inscrits</h2><div class="g" style="--col:3;--f:3.2vh">${M.actifs(c).slice(0, 42).map((p, i) => `<div class="l"><b>${i + 1}</b><span>${esc(p.nom)}</span></div>`).join('')}</div>` });
+  if (code) P.push(pageCode(code, 'Suivre sur son téléphone'));
   return P;
 }
 function dessineTV() {
-  const c = lire(tv.id); if (!c) return; const P = pagesTV(c); tv.i = (tv.i + P.length) % P.length; const p = P[tv.i], e = c.epreuves[p.i];
-  tv.d.innerHTML = `<header><img src="../logo.webp" alt=""><h1>${esc(c.nom)}</h1>${e && e.p.chrono && e.chrono ? `<span class="chr" data-i="${p.i}">${chronoTxt(e)}</span>` : ''}</header><div class="corps">${p.h}</div><footer><button data-a="tv" data-x="-1" aria-label="Page précédente">◀</button><button data-a="tv-pause">${tv.pause ? 'Reprendre' : 'Pause'}</button><button data-a="tv" data-x="1" aria-label="Page suivante">▶</button><span>${tv.i + 1} sur ${P.length}</span><button class="pousse" data-a="tv-plein">Plein écran</button><button data-a="tv-fin">Quitter</button></footer>`;
+  const { nom, P } = tv.pages(), c = tv.conc(); tv.i = (tv.i + P.length) % P.length; const p = P[tv.i], e = c && c.epreuves[p.i];
+  tv.d.innerHTML = `<header><img src="../logo.webp" alt=""><h1>${esc(nom)}</h1>${e && e.p.chrono && e.chrono ? `<span class="chr" data-i="${p.i}">${chronoTxt(e)}</span>` : ''}</header><div class="corps">${p.h}</div><footer><button data-a="tv" data-x="-1" aria-label="Page précédente">◀</button><button data-a="tv-pause">${tv.pause ? 'Reprendre' : 'Pause'}</button><button data-a="tv" data-x="1" aria-label="Page suivante">▶</button><span>${tv.i + 1} sur ${P.length}</span><button class="pousse" data-a="tv-plein">Plein écran</button><button data-a="tv-fin">Quitter</button></footer>`;
 }
 function finTV() { if (!tv) return; clearInterval(tv.h); if (tv.w) tv.w.release().catch(() => {}); tv.d.remove(); tv = null; document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 
@@ -309,12 +426,20 @@ async function vVoir(z) {
   } catch (e) { vue.innerHTML = '<h1>Ce lien ne marche pas</h1><p>Il est peut-être incomplet. Demandez à l’organisateur de le renvoyer.</p><p><a class="b" href="#/">Accueil</a></p>'; }
 }
 const texte = c => { const L = c.epreuves.length > 1 ? M.general(c) : M.classementFinal(c, c.epreuves[0]); return c.nom + '\n' + (c.epreuves.some(e => e.lance) ? L.slice(0, 10).map(l => l.rang + '. ' + nomDe(c, l.id)).join('\n') : plur(c.participants.length, gens(c)) + ' ' + genre(c).ins); };
-async function partager(c) {
-  const url = await lien(c), t = texte(c);
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: c.nom, text: t, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  dlg.innerHTML = `<div class="dlg"><h2>Envoyer les résultats</h2><p>Ce lien montre le concours tel qu’il est maintenant, avec les noms des inscrits. Renvoyez-le pour donner la suite.</p><input type="text" readonly value="${esc(url)}" aria-label="Lien"><div class="rang"><button class="b pri" data-a="copie-lien">Copier le lien</button><button class="b" data-a="copie-texte">Copier le classement</button><button class="b lien pousse" data-a="fermer">Fermer</button></div></div>`; dlg.showModal();
+function partager(c) {
+  const d = B.direct(c.id);
+  dlg.innerHTML = `<div class="dlg"><h2>Inviter à suivre</h2>${d && d.code ? `<p>Les autres voient les scores en direct sur leur téléphone. Vous êtes le master : vous seul les inscrivez.</p>${blocCode(d.code, adresse(d.code))}${d.sale ? '<p class="soft petit">Les derniers scores partiront dès que la connexion revient.</p>' : ''}<div class="rang"><button class="b" data-a="copie-texte">Copier le classement</button><button class="b danger" data-a="arreter">Arrêter le suivi</button></div>` : `<p>L’appli crée un code. Avec ce code, chacun suit les scores en direct sur son téléphone, sans rien pouvoir changer. Les noms des inscrits seront visibles par ceux qui ont le code.</p><p class="err" id="serr"></p><button class="b pri xl" data-a="inviter">Créer le code</button><div class="rang"><button class="b" data-a="copie-texte">Copier le classement</button><button class="b" data-a="fige">Envoyer une copie figée</button></div>`}<button class="b lien" data-a="fermer">Fermer</button></div>`;
+  if (!dlg.open) dlg.showModal();
 }
-async function copier(t) { try { await navigator.clipboard.writeText(t); toast('Copié.'); } catch (e) { const i = dlg.querySelector('input'); if (i) { i.focus(); i.select(); } toast('Copie bloquée, sélectionnez le lien à la main.'); } }
+async function fige(c) { const url = await lien(c); dlg.innerHTML = `<div class="dlg"><h2>Copie figée</h2><p>Ce lien montre le concours tel qu’il est maintenant. Il marche sans code, mais ne se met pas à jour.</p><input type="text" readonly value="${esc(url)}" aria-label="Lien"><div class="rang"><button class="b pri" data-a="envoyer-lien">Envoyer</button><button class="b" data-a="copie-lien">Copier</button><button class="b lien pousse" data-a="fermer">Fermer</button></div></div>`; }
+function dlgLieuCode() {
+  const l = etatT().l; dlg.innerHTML = `<div class="dlg"><h2>Inviter à voir le tableau</h2>${l.code ? `<p>Avec ce code, on voit le tableau « ${esc(l.nom)} » sans pouvoir le changer.</p>${blocCode(l.code, adresse(l.code))}` : `<p>Le tableau « ${esc(l.nom)} » n’existe que sur cet appareil. En le mettant en ligne, vous obtenez un code à donner à qui vous voulez. Les noms seront visibles par ceux qui ont le code.</p><p class="err" id="serr"></p><button class="b pri xl" data-a="lieu-ligne">Mettre en ligne</button>`}<button class="b lien" data-a="fermer">Fermer</button></div>`; if (!dlg.open) dlg.showModal();
+}
+function dlgLieuPlus() {
+  const l = etatT().l, u = l.cle && location.origin + location.pathname + '#/lieu/' + l.id + '/' + l.cle;
+  dlg.innerHTML = `<div class="dlg"><h2>${esc(l.nom)}</h2>${l.id === 'bar' ? '' : `<label><span class="lab">Nom du lieu</span><input type="text" id="ln" maxlength="60" value="${esc(l.nom)}"></label><div class="rang"><button class="b" data-a="lieu-nom">Renommer</button></div>`}${u ? `<details><summary>Gérer ce tableau depuis un autre appareil</summary><div class="pile"><p>Ce lien donne tous les droits sur le tableau. Ne le donnez qu’à une personne de confiance.</p><div class="qr">${B.qr(u)}</div><input type="text" readonly value="${esc(u)}" aria-label="Lien de gestion"><div class="rang"><button class="b" data-a="copie-lien">Copier le lien</button></div></div></details><button class="b" data-a="lieu-neuf">Changer le code d’invitation</button>` : ''}${l.id === 'bar' ? '' : '<button class="b danger" data-a="lieu-oter">Retirer ce lieu de l’appareil</button>'}<p class="err" id="serr"></p><button class="b lien" data-a="fermer">Fermer</button></div>`; dlg.showModal();
+}
+async function copier(t) { try { await navigator.clipboard.writeText(t); toast('Copié.'); } catch (e) { const i = dlg.querySelector('input[readonly]'); if (i) { i.focus(); i.select(); } toast('Copie bloquée, sélectionnez le lien à la main.'); } }
 function telecharger(c) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(alleger(c))], { type: 'application/json' })); a.download = c.nom.replace(/[^\p{L}\p{N}]+/gu, '-') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
 /* ---------- actions ---------- */
@@ -325,11 +450,12 @@ const A = {
   doubler(x) { ajouterEpreuve(D.c, x); tailleAuto(); },
   oter(x) { D.c.epreuves.splice(+x, 1); tailleAuto(); },
   variante(x, b) { const i = +b.dataset.i, v = M.nouvelleEpreuve(D.c.epreuves[i].jeu, x); D.c.epreuves[i] = v; tailleAuto(); },
-  taille(x) { const c = D.c; c.taille = +x; c.epreuves.forEach(e => { if (e.p.format !== 'place') e.taille = +x; }); if (+x === 1) { if (D.tirage) c.participants = D.seuls; D.tirage = false; c.mode = 'equipes'; } else if (D.tirage) c.participants = []; },
-  mode(x) { const c = D.c; if (x === 'tirage' && !D.tirage) { D.seuls = c.participants; c.participants = []; D.tirage = true; c.mode = 'equipes'; } else if (x !== 'tirage') { if (D.tirage) c.participants = D.seuls; D.tirage = false; c.mode = x; } },
+  prop(x) { const p = propositions(combien()).find(y => y.cle === x); D.prop = x; D.nb = combien(); if (p.mode === 'tournante') A.mode('tournante'); else if (M.estTournante(D.c)) A.mode('equipes'); },
+  taille(x) { const c = D.c; poserTaille(+x); c.epreuves.forEach(e => { if (e.p.format !== 'place') e.taille = +x; }); if (+x === 1) { if (D.tirage) c.participants = D.seuls; D.tirage = false; c.mode = 'equipes'; } else if (D.tirage) c.participants = []; },
+  mode(x) { const c = D.c, av = D.tirage ? 'tirage' : c.mode; if (av === 'equipes' && x !== av) c.participants = gensDe(c).map(n => nouvPart(n)); else if (av === 'tournante' && x === 'equipes') c.participants = enEquipes(c.participants.map(p => p.nom), c.taille); if (x === 'tirage' && !D.tirage) { D.seuls = c.participants; c.participants = []; D.tirage = true; c.mode = 'equipes'; } else if (x !== 'tirage') { if (D.tirage && x !== 'equipes') c.participants = D.seuls; D.tirage = false; c.mode = x; } },
   tirer() { tirerEquipes(); },
-  coller() { ajouterNoms($('#coller').value.split(/\n|;/)); },
-  numeros(x) { const j = D.tirage || M.estTournante(D.c) || seule(D.c), t = D.tirage ? D.seuls : D.c.participants; for (let i = t.length + 1; i <= +x; i++) t.push(nouvPart((j ? 'Joueur ' : 'Équipe ') + i)); },
+  coller() { D.nb = 0; ajouterNoms($('#coller').value.split(/\n|;/)); if (D.tirage) D.c.participants = []; },
+  numeros(x) { const j = D.tirage || M.estTournante(D.c) || seule(D.c), t = D.tirage ? D.seuls : D.c.participants; for (let i = t.length + 1; i <= +x; i++) t.push(nouvPart((j ? 'Joueur ' : 'Équipe ') + i, j ? undefined : [])); if (D.tirage) D.c.participants = []; },
   suiv() {
     const c = D.c; D.err = '';
     if (D.n === 1 && !c.epreuves.length) { D.err = 'Choisissez au moins un jeu.'; return; }
@@ -337,7 +463,8 @@ const A = {
       if (D.tirage && !c.participants.length && D.seuls.length >= c.taille * 2) tirerEquipes();
       const n = c.participants.length, m = Math.max(...c.epreuves.map(e => M.minimum(c, e)));
       if (n < m) { D.err = `Il faut au moins ${m} ${gens(c)}s. Vous pourrez encore en ajouter ensuite.`; return; }
-      c.epreuves.forEach((e, i) => { if (!D.touche[e.id]) conseil(i); if (!formats(c, e).includes(e.p.format)) conseil(i); });
+      const nj = inscritsJ(), ch = (propChoisie(propositions(nj)) || {}).cle;
+      c.epreuves.forEach((e, i) => { if (!D.touche[e.id]) { const L = e.p.format === 'place' ? [] : M.proposer(c, e, nj), p = L.find(y => y.cle === ch) || L.find(y => y.mode === c.mode); if (p) { Object.assign(e.p, p.p); } else conseil(i); } if (!formats(c, e).includes(e.p.format)) conseil(i); });
       if (!c.nom) c.nom = 'Concours ' + c.epreuves.map(e => M.nomEpreuve(e).toLowerCase()).join(' + ');
     }
     D.n++; scrollTo(0, 0);
@@ -345,7 +472,7 @@ const A = {
   prec() { D.n--; D.err = ''; scrollTo(0, 0); },
   format(x, b) { const c = courant(), t = c || D.c, e = t.epreuves[+b.dataset.i]; const f = () => { const r = M.conseiller(t, e, M.actifs(t).length); e.p.finale = 0; if (r.format === x) Object.assign(e.p, r); e.p.format = x; }; if (c) changer(c, f); else { f(); D.touche[e.id] = 1; } },
   simul(x) { D.simul = !!x; },
-  creer(x) { const c = D.c; c.nom = c.nom.trim() || 'Concours'; try { if (x) (D.simul ? c.epreuves : c.epreuves.slice(0, 1)).forEach(e => M.lancer(c, e)); } catch (e) { D.err = e.message; return; } garder(c); D = null; epi = 0; onglet = 'matchs'; annul = []; location.hash = '#/c/' + c.id; return false; },
+  creer(x) { const c = D.c; c.nom = c.nom.trim() || 'Concours'; try { if (x) (D.simul ? c.epreuves : c.epreuves.slice(0, 1)).forEach(e => M.lancer(c, e)); } catch (e) { D.err = e.message; return; } B.choisir(c.lieu); garder(c); D = null; epi = 0; onglet = 'matchs'; annul = []; location.hash = '#/c/' + c.id; return false; },
   tete(x) { const c = courant(), f = L => { const p = L.find(q => q.id === x); if (p) p.tete = !p.tete; }; if (c) changer(c, () => f(c.participants)); else f(D.tirage ? D.seuls : D.c.participants); },
   retirer(x) {
     const c = courant();
@@ -369,21 +496,38 @@ const A = {
   'ajout-ep'(x) { const c = courant(); changer(c, () => { const e = ajouterEpreuve(c, x); Object.assign(e.p, M.conseiller(c, e, M.actifs(c).length)); if (!formats(c, e).includes(e.p.format)) e.p.format = 'rondes'; }, 'Épreuve ajoutée.'); epi = c.epreuves.length - 1; },
   'oter-ep'() { const c = courant(); changer(c, () => c.epreuves.splice(epi, 1), 'Épreuve retirée.'); epi = 0; },
   partager() { partager(courant()); return false; },
-  async 'copie-lien'() { await copier(dlg.querySelector('input').value); return false; }, async 'copie-texte'() { await copier(texte(courant())); return false; },
+  fige() { return fige(courant()).then(() => false); }, async 'envoyer-lien'() { const url = dlg.querySelector('input[readonly]').value; if (navigator.share) { try { await navigator.share({ title: document.title, url }); return false; } catch (e) { if (e.name === 'AbortError') return false; } } await copier(url); return false; },
+  async inviter(x, b) { const c = courant(); b.disabled = true; try { await B.inviter(c.id); partager(c); } catch (e) { b.disabled = false; $('#serr').textContent = e.message; return false; } },
+  async arreter() { const c = courant(); dlg.close(); if (await confirmer('Arrêter le suivi ?', 'Le code ne marchera plus. Le concours reste sur cet appareil.', 'Oui, arrêter', true)) { await B.arreter(c.id); toast('Suivi arrêté.'); } },
+  async ici(x, b) { b.disabled = true; b.textContent = 'Recherche de votre position…'; try { const r = await B.situer(), h = location.hash.split('/')[1]; const l = r.lieu; if (!l) toast('Vous n’êtes pas au bar. Choisissez un lieu perso dans la liste.'); else { toast('Lieu choisi : ' + l.nom + '.'); if (h === 'marque') { vLibre.lieu(l.id); return false; } if (h === 'tableau') { T.lieu = l.id; vTableau(); return false; } const c = courant(); if (c) changer(c, () => { c.lieu = l.id; }); else if (D) D.c.lieu = l.id; } } catch (e) { toast(e.message); } if (location.hash.split('/')[1] === 'marque') { b.disabled = false; b.textContent = 'Je suis au bar : utiliser ma position'; return false; } if (/^#\/tableau/.test(location.hash)) { vTableau(); return false; } },
+  fiche(x) { fiche(x); return false; }, 'lieu-code'() { dlgLieuCode(); return false; }, 'lieu-plus'() { dlgLieuPlus(); return false; },
+  async 'lieu-ligne'(x, b) { b.disabled = true; try { await B.enLigne(T.lieu); dlgLieuCode(); } catch (e) { b.disabled = false; $('#serr').textContent = e.message; } return false; },
+  'lieu-nom'() { B.renommerLieu(T.lieu, $('#ln').value); dlg.close(); vTableau(); return false; },
+  async 'lieu-neuf'() { try { await B.nouveauCode(T.lieu); dlg.close(); dlgLieuCode(); } catch (e) { $('#serr').textContent = e.message; } return false; },
+  async 'lieu-oter'() { dlg.close(); const l = B.lieu(T.lieu); if (B.lieux().length < 3) { toast('Gardez au moins un lieu perso.'); return false; } if (await confirmer('Retirer « ' + l.nom + ' » ?', l.cle ? 'Le tableau reste en ligne pour ceux qui ont le code, mais cet appareil ne pourra plus le gérer.' : 'Son tableau de résultats sera perdu.', 'Oui, retirer', true)) { B.oublierLieu(T.lieu); T.lieu = null; } vTableau(); return false; },
+  'j-nom'() { try { B.renommer(T.lieu, dlg.firstChild.dataset.id, $('#fn').value); dlg.close(); vTableau(); } catch (e) { $('#serr').textContent = e.message; } return false; },
+  'j-reunir'() { const v = $('#fv').value; if (!v) { $('#serr').textContent = 'Choisissez l’autre joueur.'; return false; } B.reunir(T.lieu, dlg.firstChild.dataset.id, v); dlg.close(); vTableau(); return false; },
+  async 'j-effacer'() { const id = dlg.firstChild.dataset.id; dlg.close(); if (await confirmer('Effacer ce joueur ?', 'Son nom et ses résultats disparaissent du tableau. On ne peut pas revenir en arrière.', 'Oui, effacer', true)) B.effacer(T.lieu, id); vTableau(); return false; },
+  async 'copie-lien'() { await copier(dlg.querySelector('input[readonly]').value); return false; }, async 'copie-texte'() { await copier(texte(courant())); return false; },
   plus() { dlg.innerHTML = '<div class="dlg"><h2>Ce concours</h2><button class="b" data-a="imprimer">Imprimer cette page</button><button class="b" data-a="sauver">Télécharger une sauvegarde</button><button class="b" data-a="dupliquer">Refaire avec les mêmes inscrits</button><button class="b danger" data-a="supprimer">Supprimer le concours</button><button class="b lien" data-a="fermer">Fermer</button></div>'; dlg.showModal(); return false; },
   imprimer() { dlg.close(); setTimeout(() => print(), 100); return false; },
   sauver() { telecharger(courant()); dlg.close(); return false; },
   dupliquer() { const c = JSON.parse(JSON.stringify(courant())); c.id = M.uid(); c.cree = Date.now(); c.date = new Date().toISOString().slice(0, 10); c.nom += ' (nouveau)'; c.participants.forEach(p => delete p.out); c.epreuves.forEach(e => { e.lance = false; e.matchs = []; e.places = {}; e.chrono = null; }); garder(c); dlg.close(); epi = 0; location.hash = '#/c/' + c.id; return false; },
-  async supprimer() { const c = courant(); dlg.close(); if (await confirmer('Supprimer « ' + c.nom + ' » ?', 'Les scores seront perdus. Téléchargez une sauvegarde avant si vous avez un doute.', 'Oui, supprimer', true)) { try { localStorage.removeItem(PRE + c.id); } catch (e) {} delete vus[c.id]; location.hash = '#/'; } return false; },
+  async supprimer() { const c = courant(); dlg.close(); if (await confirmer('Supprimer « ' + c.nom + ' » ?', 'Les scores seront perdus, mais les victoires restent dans le tableau du lieu. Téléchargez une sauvegarde avant si vous avez un doute.', 'Oui, supprimer', true)) { if (B.direct(c.id)) B.arreter(c.id).catch(() => {}); try { localStorage.removeItem(PRE + c.id); } catch (e) {} delete vus[c.id]; location.hash = '#/'; } return false; },
   importer() { $('#fic').click(); return false; },
-  'copier-ro'() { const c = ro; ro = null; const d = lire(c.id); if (d) { c.id = M.uid(); c.nom += ' (copie)'; } garder(c); location.hash = '#/c/' + c.id; return false; },
-  tv(x) { tv.i += +x; tv.t = Date.now(); dessineTV(); return false; }, 'tv-pause'() { tv.pause = !tv.pause; dessineTV(); return false; }, 'tv-plein'() { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); return false; }, 'tv-fin'() { location.hash = '#/c/' + tv.id; return false; }
+  'copier-ro'() { const c = ro; ro = null; const d = lire(c.id); if (d) { c.id = M.uid(); c.nom += ' (copie)'; } c.suivi = false; garder(c); location.hash = '#/c/' + c.id; return false; },
+  tv(x) { tv.i += +x; tv.t = Date.now(); dessineTV(); return false; }, 'tv-pause'() { tv.pause = !tv.pause; dessineTV(); return false; }, 'tv-plein'() { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); return false; }, 'tv-fin'() { location.hash = tv.retour; return false; }
 };
 let son = null;
+const D_tir = () => !!(D && D.tirage && !courant());
+/* En changeant de façon de jouer, on garde les noms déjà tapés. */
+const gensDe = c => c.participants.flatMap(p => (p.membres ? p.membres : B.membresDe(c, p)));
+const enEquipes = (L, k) => Array.from({ length: Math.floor(L.length / k) }, (_, i) => { const q = L.slice(i * k, i * k + k); return nouvPart(q.join(' & '), k > 1 ? q : undefined); });
+function poserTaille(k) { const c = D.c; if (c.taille === k) return; if (D.tirage) c.participants = []; else if (!M.estTournante(c)) { const L = gensDe(c); c.participants = enEquipes(L, k); } c.taille = k; D.prop = ''; }
 function redessiner(garderFocus) {
   const f = garderFocus && document.activeElement, cle = f && f.dataset && (f.dataset.ch ? `[data-ch="${f.dataset.ch}"][data-i="${f.dataset.i}"]` : f.dataset.g ? `[data-g="${f.dataset.g}"]` : null);
   const h = location.hash.split('/');
-  if (h[1] === 'nouveau') vNouveau(); else if (h[1] === 'voir' && ro) vConcours(ro); else if (h[1] === 'c') { const c = lire(h[2]); if (c) vConcours(c); else location.hash = '#/'; } else if (!h[1]) vAccueil();
+  if (h[1] === 'nouveau') vNouveau(); else if ((h[1] === 'voir' || h[1] === 's') && ro) vConcours(ro); else if (h[1] === 'c') { const c = lire(h[2]); if (c) vConcours(c); else location.hash = '#/'; } else if (!h[1]) vAccueil();
   if (cle) { const n = vue.querySelector(cle); if (n) n.focus({ preventScroll: true }); }
 }
 document.addEventListener('click', async ev => {
@@ -395,18 +539,31 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('submit', ev => {
   const f = ev.target.dataset.f; if (!f) return; ev.preventDefault();
-  if (f === 'ajout') { ajouterNoms([$('#aj').value]); if (D.tirage) D.c.participants = []; vNouveau(); $('#aj').focus(); }
-  else if (f === 'inscrire') { const c = courant(), v = $('#aj').value.trim(); if (!v) return; if (c.participants.some(p => p.nom.toLowerCase() === v.toLowerCase())) { toast('Ce nom est déjà inscrit.'); return; } changer(c, () => c.participants.push(nouvPart(v))); redessiner(); $('#aj').focus(); }
+  if (f === 'suivre') { const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length !== 6) { toast('Le code a 6 lettres ou chiffres.'); return; } if (location.hash === '#/s/' + v) route(); else location.hash = '#/s/' + v; }
+  else if (f === 'lieu') { const g = ev.target.elements.g.value, n = $('#ln').value.trim(); if (!n) { $('#serr').textContent = 'Écrivez un nom.'; return; } const nom = g ? g + ' ' + n : n, fin = pos => { const id = B.ajouterLieu(nom, pos); dlg.close(); dlgLieu.apres(id); }; if (/^mon ?jbar$/i.test(n)) { $('#serr').textContent = 'Monjbar se choisit depuis le bar, avec votre position.'; return; } if ($('#lp').checked) B.situer().then(r => fin(r.pos), e => { $('#serr').textContent = e.message; $('#lp').checked = false; }); else fin(); }
+  else if (f === 'ajout' || f === 'inscrire') {
+    let x; try { x = lireAjout(); } catch (e) { toast(e.message); return; }
+    if (!x) return;
+    if (f === 'ajout') { ajouterNoms([x]); if (D.tirage) D.c.participants = []; vNouveau(); }
+    else { const c = courant(), d = dejaPris(c.participants, c, x); if (d) { toast(d + ' est déjà inscrit. Pour une autre personne, ajoutez une initiale.'); return; } changer(c, () => c.participants.push(nouvPart(x.nom, x.membres))); redessiner(); }
+    $('#aj').focus();
+  }
   else if (f === 'score') { const c = courant(), e = c.epreuves[epi], v = id => ($(id).value === '' ? NaN : Math.round(Number($(id).value))); try { changer(c, () => M.scorer(c, e, ev.target.dataset.x, v('#sa'), v('#sb')), 'Score enregistré.'); try { localStorage.removeItem(PRE.replace('concours', 'marque') + ev.target.dataset.x); } catch (y) {} dlg.close(); redessiner(); } catch (x) { $('#serr').textContent = x.message; } }
 });
+vue.addEventListener('keydown', ev => { const t = ev.target; if (ev.key !== 'Enter' || ev.defaultPrevented || !t.dataset || t.dataset.eq === undefined) return; const n = vue.querySelector(`[data-eq="${+t.dataset.eq + 1}"]`); if (n && t.value.trim()) { ev.preventDefault(); n.focus(); } });
+vue.addEventListener('joueur', ev => { const t = ev.target, n = t.dataset.eq !== undefined && vue.querySelector(`[data-eq="${+t.dataset.eq + 1}"]`); if (n) n.focus(); else if (t.form && t.form.dataset.f === 'ajout' && t.dataset.eq === undefined) t.form.requestSubmit(); });
 vue.addEventListener('change', async ev => {
   const t = ev.target, d = t.dataset, c = courant(), k = c || (D && D.c);
   if (t.id === 'fic') { try { const x = M.assainir(JSON.parse(await t.files[0].text())); if (lire(x.id)) x.id = M.uid(); garder(x); location.hash = '#/c/' + x.id; } catch (e) { toast('Ce fichier n’est pas une sauvegarde de concours.'); } return; }
   const faire = f => { if (c) changer(c, f); else f(); };
+  if (t.id === 'nb') { D.nb = Math.max(0, Math.min(400, Math.round(+t.value) || 0)); vNouveau(); return; }
+  if (d.t) { if (d.t === 'lieu' && t.value === '+') { dlgLieu(id => { T.lieu = id; vTableau(); }); t.value = T.lieu; return; } T[d.t] = t.value; if (d.t === 'lieu') B.choisir(t.value); vTableau(); return; }
+  if ('lieu' in d) { if (t.value === '+') { dlgLieu(id => { faire(() => { k.lieu = id; }); redessiner(); }); t.value = k.lieu || ''; return; } if (t.value) { faire(() => { k.lieu = t.value; }); B.choisir(t.value); } redessiner(true); return; }
+  if ('suivi' in d) { faire(() => { if (t.checked) delete k.suivi; else k.suivi = false; }); return; }
   if (d.ch) { const e = k.epreuves[+d.i]; if (d.ch === 'e.taille') t.value = Math.max(1, Math.min(4, +t.value || 1)); faire(() => { poserChamp(e, t); if (c) M.maj(c); else D.touche[e.id] = 1; }); redessiner(true); }
   else if (d.c) { faire(() => { k[d.c] = d.c === 'nom' ? t.value.trim() || 'Concours' : t.value; }); if (c) redessiner(); }
   else if (d.g) { faire(() => { k.general[d.g] = t.value; }); redessiner(true); }
-  else if (d.nom) { const L = c ? c.participants : D.tirage ? D.seuls : D.c.participants, p = L.find(x => x.id === d.nom); if (p && t.value.trim()) { faire(() => { p.nom = t.value.trim(); }); if (!c && D.tirage) D.c.participants = []; } else if (p) t.value = p.nom; }
+  else if (d.nom) { const L = c ? c.participants : D.tirage ? D.seuls : D.c.participants, p = L.find(x => x.id === d.nom); if (p && t.value.trim()) { faire(() => { const m = B.couper(t.value), cx = c || D.c; if (gens(cx) === 'équipe' && !D_tir() && m.length === cx.taille && (!p.membres || !p.membres.length || p.membres.join(' & ') === p.nom)) p.membres = m; p.nom = t.value.trim(); }); if (!c && D.tirage) D.c.participants = []; } else if (p) t.value = p.nom; }
   else if (d.place) { const e = c.epreuves[epi], v = Number(t.value); faire(() => { if (t.value === '' || !Number.isFinite(v)) delete e.places[d.place]; else e.places[d.place] = v; }); const y = [...vue.querySelectorAll('[data-place]')].map(x => x.dataset.place), sx = y.indexOf(document.activeElement && document.activeElement.dataset.place); redessiner(); if (sx >= 0) { const z = vue.querySelectorAll('[data-place]')[sx]; z.focus(); z.select(); } }
 });
 vue.addEventListener('toggle', ev => { const o = ev.target.dataset && ev.target.dataset.o; if (o) ev.target.open ? ouverts.add(o) : ouverts.delete(o); }, true);
@@ -419,16 +576,22 @@ setInterval(() => {
 }, 500);
 
 function route() {
-  finTV(); if (dlg.open) dlg.close(); ro = null; $('#toast').classList.contains('on') || 0;
+  finTV(); if (dlg.open) dlg.close(); ro = null; if (suivi) { clearInterval(suivi.h); suivi = null; } $('#toast').classList.contains('on') || 0;
   const h = location.hash.split('/'), r = h[1] || '';
   if (r === 'nouveau') vNouveau(); else if (r === 'c') { const c = lire(h[2]); if (!c) { location.hash = '#/'; return; } vConcours(c); }
-  else if (r === 'tv') vTV(h[2]); else if (r === 'regles') vRegles(h[2]); else if (r === 'marque') vLibre(h[2], h[3]); else if (r === 'voir') vVoir(h[2] || '');
+  else if (r === 'tv') vTV(h[2]); else if (r === 's') vSuivi(h[2], h[3] === 'tv'); else if (r === 'tableau') { T.lieu = h[2] || B.dernier(); vTableau(); } else if (r === 'tableau-tv') { const id = h[2]; if (!B.lieu(id)) { location.hash = '#/tableau'; return; } ouvrirTV(() => pagesTableau(B.entrees(id), B.lieu(id).nom, B.lieu(id).code), '#/tableau/' + id, () => null); } else if (r === 'lieu') vActiver(h[2], h[3]); else if (r === 'regles') vRegles(h[2]); else if (r === 'marque') vLibre(h[2], h[3]); else if (r === 'voir') vVoir(h[2] || '');
   else if (r === 'm') { const c = lire(h[2]), e = c && c.epreuves.find(x => x.id === h[3]), m = e && e.matchs.find(x => x.id === h[4]); if (m && m.a && m.b && !m.ex) vMarque(c, e, m); else { location.hash = '#/'; return; } }
   else vAccueil();
   scrollTo(0, 0);
 }
+async function vActiver(id, cle) {
+  history.replaceState(null, '', location.pathname + '#/tableau'); vue.innerHTML = '<p>Un instant…</p>';
+  try { const l = await B.activer(String(id), String(cle)); T.lieu = l.id; vTableau(); toast('Vous gérez maintenant le tableau « ' + l.nom + ' » sur cet appareil.'); } catch (e) { vue.innerHTML = `<h1>Lien d’accès refusé</h1><p>${esc(e.message)}</p><p><a class="b" href="#/">Accueil</a></p>`; }
+}
+B.ecouter(() => { if (tv) dessineTV(); else if (location.hash.startsWith('#/tableau') && !dlg.open && !/INPUT|SELECT/.test(document.activeElement.tagName)) vTableau(); });
+B.demarrer(lire);
 let avant = location.hash;
-window.addEventListener('hashchange', () => { const id = h => (/^#\/(c|m|tv)\//.test(h) ? h.split('/')[2] : ''); if (id(avant) !== id(location.hash)) { epi = 0; onglet = 'matchs'; annul = []; } avant = location.hash; route(); });
+window.addEventListener('hashchange', () => { const id = h => (/^#\/(c|m|tv|s)\//.test(h) ? h.split('/')[2] : ''); if (id(avant) !== id(location.hash)) { epi = 0; onglet = 'matchs'; annul = []; } avant = location.hash; route(); });
 route();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

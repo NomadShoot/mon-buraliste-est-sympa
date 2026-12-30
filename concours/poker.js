@@ -3,7 +3,7 @@
 const $ = i => document.getElementById(i), KEY = 'monjaux-poker-v2';
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.round(n).toLocaleString('fr-FR'), plur = (n, s) => n + ' ' + s + (n > 1 ? 's' : '');
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const B = window.Bar, uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const DEF = { nom: 'Monjbar Poker', joueurs: 10, tapis: 10000, heures: 3, duree: 20, jeton: 25, pauseTous: 4, pauseMin: 10, ante: 'none', anteDe: 4, recTapis: 10000, parTable: 9, lots: '', mise: 0, recPrix: 0, parts: '' };
 const PRE = [['Rapide', '2 h', { heures: 2, duree: 12, pauseTous: 5 }], ['Classique', '3 h', { heures: 3, duree: 20, pauseTous: 4 }], ['Long', '4 h 30', { heures: 4.5, duree: 30, pauseTous: 3 }]];
 const MIN = { joueurs: 2, tapis: 100, heures: .5, duree: 1, jeton: 1, pauseTous: 0, pauseMin: 1, anteDe: 1, recTapis: 0, parTable: 2, mise: 0, recPrix: 0 }, MAX = { joueurs: 500, tapis: 1e7, heures: 24, duree: 240, pauseTous: 50, pauseMin: 240, anteDe: 99, recTapis: 1e7, parTable: 10, mise: 1e5, recPrix: 1e5, jeton: 1e4 };
@@ -21,7 +21,7 @@ function structure(c) {
   const out = []; lv.forEach((l, i) => { out.push(l); if (c.pauseTous > 0 && (i + 1) % c.pauseTous === 0 && i < lv.length - 1) out.push({ t: 'p', d: c.pauseMin }); });
   return out;
 }
-const neuf = c => { c = { ...DEF, ...c }; const n = structure(c); return { c, n, i: 0, reste: n[0].d * 6e4, tourne: false, vifs: c.joueurs, rec: 0, joue: 0, son: true, js: [], out: [], pret: false }; };
+const neuf = c => { c = { ...DEF, ...c }; const n = structure(c); return { c, n, i: 0, reste: n[0].d * 6e4, tourne: false, vifs: c.joueurs, rec: 0, joue: 0, son: true, js: [], out: [], pret: false, id: uid(), lieu: B.dernier() }; };
 const ici = () => S.n[S.i], numero = i => S.n.slice(0, i + 1).filter(l => l.t === 'l').length;
 function virtuel() { const p = [...S.n].reverse().find(l => l.t === 'l') || { bb: 100, ante: 0 }; return { t: 'l', sb: p.bb, bb: p.bb * 2, ante: p.ante * 2, d: S.c.duree }; }
 const apres = i => S.n.slice(i + 1).find(l => l.t === 'l') || virtuel();
@@ -67,7 +67,13 @@ function dTout() {
   $('bSon').textContent = S.son ? 'Son activé' : 'Son coupé'; $('bSon').setAttribute('aria-pressed', S.son);
   dHorloge();
 }
-const change = () => { dTout(); garder(); if (T === 'joueurs') dJoueurs(); };
+/* Tournoi fini avec des noms : le vainqueur entre au tableau du lieu. Si on remet un joueur en jeu, le résultat est retiré. */
+function noter() {
+  if (!S.js.length || !S.lieu) return; const g = fini() && S.js.find(j => !j.out);
+  if (g && !S.fin) { S.fin = Date.now(); garder(); } else if (!g) S.fin = 0;
+  B.noterPartie(S.id, S.lieu, g ? { nom: S.c.nom, t: S.fin, jeu: 'poker', a: [g.nom], b: S.js.filter(j => j !== g).map(j => j.nom), r: 'a', gain: true } : null);
+}
+const change = () => { dTout(); noter(); garder(); if (T === 'joueurs') dJoueurs(); };
 function basculer() { audio(); if (fini() && !S.tourne) return; S.tourne = !S.tourne; last = Date.now(); if (S.tourne && !S.joue) annonce(); eveil(S.tourne); change(); }
 function gagne() { if (!fini()) return; S.tourne = false; eveil(false); audio(); bip(784, .3); bip(1047, .8, .3); const g = S.js.find(j => !j.out); dire('Tournoi terminé. Bravo ' + (g ? 'à ' + g.nom : 'au vainqueur')); }
 function elim(id) { if (vifs() <= 1) return; if (id) { const j = S.js.find(x => x.id === id); j.out = vifs(); } else S.vifs--; gagne(); change(); }
@@ -77,8 +83,9 @@ function dJoueurs() {
   const el = $('t-joueurs'), L = S.js.slice().sort((a, b) => (a.out || 0) - (b.out || 0) || 0), t = {}; S.js.filter(j => j.table && !j.out).forEach(j => (t[j.table] = t[j.table] || []).push(j));
   const nt = Object.keys(t).length;
   el.innerHTML = `<h2>${S.js.length ? plur(S.js.length, 'joueur') + ', ' + vifs() + ' en jeu' : 'Les joueurs'}</h2>${S.js.length ? '' : `<p class="mut">Tapez les prénoms pour tirer les tables et garder le classement. Sans noms, l’horloge compte ${S.c.joueurs} joueurs.</p>`}
-  <form class="ajout" id="fj"><input id="nj" maxlength="40" autocomplete="off" placeholder="Prénom du joueur" aria-label="Prénom du joueur"><button class="b pri">Ajouter</button></form>
-  ${S.js.length ? `<ol class="js">${L.map(j => `<li class="${j.out ? 'out' : ''}"><b>${esc(j.nom)}<small>${j.out ? j.out + 'e place' : fini() ? 'Vainqueur' : j.table ? 'Table ' + j.table + ', siège ' + j.siege : 'En jeu'}</small></b>${j.out ? `<button class="b" data-j="retour" data-id="${j.id}">Remettre</button>` : S.joue ? `<button class="b" data-j="elim" data-id="${j.id}" ${vifs() <= 1 ? 'disabled' : ''}>Éliminé</button>` : `<button class="b" data-j="oter" data-id="${j.id}" aria-label="Retirer ${esc(j.nom)}">✕</button>`}</li>`).join('')}</ol>
+  <form class="ajout" id="fj"><input id="nj" data-joueur maxlength="40" autocomplete="off" placeholder="Prénom du joueur" aria-label="Prénom du joueur"><button class="b pri">Ajouter</button></form>
+  <div class="rang"><label class="rang">Où joue-t-on ?<select id="plieu" style="width:auto;max-width:100%">${B.possibles(S.lieu).map(l => `<option value="${esc(l.id)}" ${l.id === S.lieu ? 'selected' : ''}>${esc(l.nom)}</option>`).join('')}</select></label>${S.lieu === 'bar' ? '' : '<button type="button" class="b" data-j="ici">Je suis au bar</button>'}<a href="./#/tableau">Voir le tableau</a></div>
+  ${S.js.length ? `<ol class="js">${L.map(j => `<li class="${j.out ? 'out' : ''}"><b>${esc(j.nom)}<small>${j.out ? j.out + 'e place' : fini() ? 'Vainqueur' : j.table ? 'Table ' + j.table + ', siège ' + j.siege : 'En jeu'}</small></b>${j.out ? `<button class="b" data-j="retour" data-id="${j.id}">Remettre</button>` : S.joue || S.tourne ? `<button class="b" data-j="elim" data-id="${j.id}" ${vifs() <= 1 ? 'disabled' : ''}>Éliminé</button>` : `<button class="b" data-j="oter" data-id="${j.id}" aria-label="Retirer ${esc(j.nom)}">✕</button>`}</li>`).join('')}</ol>
   <div class="bloc"><h3>Les tables</h3><div class="rang"><button class="b pri" data-j="tables">${nt ? 'Refaire le tirage des tables' : 'Tirer les tables et les sièges'}</button><span class="mut">${S.c.parTable} joueurs par table au maximum</span></div>${nt ? `<div class="tables">${Object.keys(t).map(k => `<div><b>Table ${k}</b><ol>${t[k].sort((a, b) => a.siege - b.siege).map(j => `<li value="${j.siege}">${esc(j.nom)}</li>`).join('')}</ol></div>`).join('')}</div>` : ''}${nt > 1 && Math.ceil(vifs() / S.c.parTable) < nt ? '<p>Une table peut être fermée : refaites le tirage.</p>' : ''}</div>` : ''}`;
 }
 function tables() { const v = S.js.filter(j => !j.out), n = Math.ceil(v.length / S.c.parTable); for (let i = v.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [v[i], v[k]] = [v[k], v[i]]; } v.forEach((j, i) => { j.table = i % n + 1; j.siege = Math.floor(i / n) + 1; }); }
@@ -145,9 +152,12 @@ $('bElim').onclick = () => {
 $('bSon').onclick = () => { S.son = !S.son; audio(); if (S.son) bip(1047, .2); change(); };
 $('bPlein').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
 $('bande').onclick = e => { const b = e.target.closest('[data-n]'); if (b && +b.dataset.n !== S.i) demander('Aller à ce niveau ?', () => { aller(+b.dataset.n); audio(); annonce(); change(); }); };
-$('t-joueurs').addEventListener('submit', e => { e.preventDefault(); const v = $('nj').value.trim(); if (!v) return; if (S.js.length < 500 && !S.js.some(j => j.nom.toLowerCase() === v.toLowerCase())) { S.js.push({ id: uid(), nom: v }); S.js.forEach(j => { if (j.out) j.out++; }); if (!S.joue) recalc(); change(); } $('nj').value = ''; $('nj').focus(); });
+$('t-joueurs').addEventListener('submit', e => { e.preventDefault(); const v = $('nj').value.trim(); if (!v) return; if (S.js.length < 500 && !S.js.some(j => B.cleNom(j.nom) === B.cleNom(v))) { S.js.push({ id: uid(), nom: v }); S.js.forEach(j => { if (j.out) j.out++; }); if (!S.joue) recalc(); change(); } $('nj').value = ''; $('nj').focus(); });
 $('t-joueurs').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; const id = b.dataset.id, a = b.dataset.j, j = S.js.find(x => x.id === id);
+  if (a === 'ici') { b.disabled = true; b.textContent = 'Recherche…'; B.situer().then(r => { if (r.lieu) { S.lieu = r.lieu.id; change(); } else { b.textContent = 'Vous n’êtes pas au bar'; } }, x => { b.textContent = x.message; }); return; }
   if (a === 'elim') return elim(id); if (a === 'tables') tables(); else if (a === 'oter') { S.js = S.js.filter(x => x !== j); if (!S.js.length) S.vifs = S.c.joueurs; if (!S.joue) recalc(); } else if (a === 'retour') { const p = j.out; delete j.out; S.js.forEach(x => { if (x.out && x.out < p) x.out++; }); } change(); });
+$('t-joueurs').addEventListener('change', e => { if (e.target.id === 'plieu') { S.lieu = e.target.value; B.choisir(S.lieu); change(); } });
+$('t-joueurs').addEventListener('joueur', e => e.target.form.requestSubmit());
 $('t-reglages').addEventListener('change', e => { const t = e.target; if (t.dataset.c) regler(t); else if (t.dataset.l) { const v = Math.round(parseFloat(t.value)), k = t.dataset.k; if (isFinite(v) && v >= (k === 'ante' ? 0 : 1)) { const i = +t.dataset.l; S.n[i][k] = v; if (i === S.i && k === 'd') S.reste = S.joue ? Math.min(S.reste, v * 6e4) : v * 6e4; change(); } } dReglages.o = $('tr').open; setTimeout(() => { if (T !== 'reglages') return; const a = document.activeElement, s = a && a.dataset ? (a.dataset.c ? `[data-c="${a.dataset.c}"]` : a.dataset.l ? `[data-l="${a.dataset.l}"][data-k="${a.dataset.k}"]` : null) : null; dReglages(); if (s) { const f = $('t-reglages').querySelector(s); if (f) f.focus({ preventScroll: true }); } }); });
 $('t-reglages').addEventListener('click', e => { const p = e.target.closest('[data-pre]'), s = e.target.closest('[data-sup]'), r = e.target.closest('[data-r]'); if (!p && !s && !r) return; dReglages.o = $('tr').open;
   if (p) { Object.assign(S.c, PRE[+p.dataset.pre][2]); recalc(); } else if (s) { if (S.n.length < 2) return; const i = +s.dataset.sup; S.n.splice(i, 1); if (i < S.i) S.i--; else if (i === S.i) aller(Math.min(S.i, S.n.length - 1)); }
@@ -165,7 +175,7 @@ function battre() {
   if (n - sauve > 2000) garder();
 }
 let st = null; try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-S = st && st.c && Array.isArray(st.n) && st.n.length ? { ...neuf({}), ...st, c: { ...DEF, ...st.c } } : neuf({}); S.i = Math.min(Math.max(0, S.i | 0), S.n.length - 1);
+S = st && st.c && Array.isArray(st.n) && st.n.length ? { ...neuf({}), ...st, c: { ...DEF, ...st.c } } : neuf({}); if (!B.lieu(S.lieu)) S.lieu = B.dernier(); B.demarrer(); S.i = Math.min(Math.max(0, S.i | 0), S.n.length - 1);
 dTout(); onglet(location.hash === '#aide' ? 'aide' : 'horloge'); setInterval(battre, 250);
 if (!S.pret && location.hash !== '#aide') accueil();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
