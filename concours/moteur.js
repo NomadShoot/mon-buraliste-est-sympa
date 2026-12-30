@@ -57,7 +57,7 @@ function resoudre(e) {
   for (const m of e.matchs) {
     if (m.src) for (const k of ['a', 'b']) if (m.src[k]) {
       const n = depuis(idx, m.src[k]);
-      if (!memes(n, m[k])) { m[k] = n; m.ok = false; m.sa = m.sb = null; m.ex = false; m.lieu = 0; delete m.f; }
+      if (!memes(n, m[k])) { m[k] = n; m.ok = false; m.sa = m.sb = null; m.ex = false; m.lieu = 0; delete m.f; delete m.t; }
     }
     if (m.a && m.b && (!m.a.length || !m.b.length)) { m.ex = true; m.ok = true; m.lieu = 0; }
   }
@@ -406,13 +406,13 @@ function scorer(c, e, id, sa, sb, f) {
   if ((m.ph === 'P' || m.ph === 'R') && aTableau(e) && e.p.format !== 'elimination') throw new Error('Les finales sont lancées. Revenez d’une étape pour corriger ce score.');
   if (![sa, sb].every(x => Number.isFinite(x) && x >= 0 && x <= 99999)) throw new Error('Indiquez les deux scores.');
   if (sa === sb && (!e.p.nul || m.ph === 'A' || m.ph === 'B' || m.nom)) throw new Error('Il faut un vainqueur : les deux scores sont égaux.');
-  m.sa = sa; m.sb = sb; m.ok = true; m.lieu = 0; if (f) m.f = f;
+  m.sa = sa; m.sb = sb; m.ok = true; m.lieu = 0; if (f) m.f = f; if (!m.t) m.t = Date.now();
   return maj(c);
 }
 function effacer(c, e, id) {
   const m = e.matchs.find(x => x.id === id); if (!m || m.ex) return c;
   if ((m.ph === 'P' || m.ph === 'R') && aTableau(e) && e.p.format !== 'elimination') throw new Error('Les finales sont lancées. Revenez d’une étape pour corriger ce score.');
-  m.ok = false; m.sa = m.sb = null; delete m.f;
+  m.ok = false; m.sa = m.sb = null; delete m.f; delete m.t;
   return maj(c);
 }
 /* Durée et nombre de matchs estimés */
@@ -432,6 +432,31 @@ function estimer(c, e, n) {
     const q = p.format === 'poules' ? nb * (p.typePoule === 'barrage' ? 2 : p.qualifies) : p.finale; if (q > 1) tab(Math.min(n, q), p.petite);
   }
   return { matchs: tot, min, parEquipe: par };
+}
+
+/* Façons d'organiser un concours selon le nombre de joueurs, la plus adaptée en premier. */
+function proposer(c, e, joueurs) {
+  const k = c.taille, T = Math.floor(joueurs / k), L = [];
+  if (joueurs < 2 || e.p.format === 'place') return L;
+  const ajout = (cle, mode, p, titre) => {
+    const x = JSON.parse(JSON.stringify(e)), f = { ...c, mode, epreuves: c.epreuves }, n = mode === 'tournante' ? joueurs : T;
+    Object.assign(x.p, p); x.taille = k;
+    x.p.lieux = Math.max(1, mode === 'tournante' ? taillesMelee(n, k, x.p.surnombre).length / 2 : Math.floor(T / 2));
+    const s = estimer(f, x, n), repos = mode === 'tournante' ? n - taillesMelee(n, k, x.p.surnombre).reduce((a, b) => a + b, 0) : T % 2;
+    L.push({ cle, mode, titre, p: { ...p, lieux: x.p.lieux }, equipes: mode === 'tournante' ? 0 : T, lieux: x.p.lieux, repos: p.format === 'elimination' || p.format === 'poules' ? 0 : repos, ...s });
+  };
+  const juste = joueurs % k === 0 && T >= 2;
+  const fixes = () => {
+    ajout('equipes', 'equipes', T === 2 ? { format: 'championnat', finale: 0, retour: true } : T <= 5 ? { format: 'championnat', finale: 0, retour: false } : { format: 'rondes', rondes: Math.min(T - 1, c.epreuves.length > 1 ? 3 : 4), finale: 0 }, k === 1 ? 'Tout le monde joue' : 'Équipes fixes');
+    if (T >= 8) ajout('finales', 'equipes', { format: 'rondes', rondes: 3, finale: 4 }, 'Trois parties puis les finales');
+    if (T >= 6) ajout('poules', 'equipes', { format: 'poules', typePoule: 'tous', taillePoule: T % 4 === 0 || T > 9 ? 4 : 3, qualifies: 2 }, 'Poules puis finales');
+    if (T >= 4) ajout('rapide', 'equipes', { format: 'elimination', consolante: T >= 8 }, 'Élimination directe');
+  };
+  const melee = () => ajout('melee', 'tournante', { format: 'rondes', rondes: k === 2 && joueurs === 4 ? 3 : joueurs === 5 ? 5 : joueurs === 6 ? 3 : 4, finale: 0 }, 'Partenaires qui changent');
+  if (k > 1 && joueurs >= 2 * k && !(juste && T > 2)) melee();
+  if (juste) fixes();
+  if (k > 1 && juste && T > 2) melee();
+  return L;
 }
 
 /* ---------- feuilles de marque ---------- */
@@ -511,8 +536,9 @@ function assainir(d) {
   c.id = id(d.id); c.date = /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : c.date; c.cree = num(d.cree, Date.now(), 0, 1e14);
   c.mode = d.mode === 'tournante' ? 'tournante' : 'equipes'; c.taille = num(d.taille, 2, 1, 6);
   c.lots = txt(d.lots, 1000);
+  if (/^[a-z0-9]{2,40}$/i.test(d.lieu || '')) c.lieu = d.lieu; if (d.suivi === false) c.suivi = false;
   c.general = { bareme: ['place', 'victoires', 'perso'].includes(d.general && d.general.bareme) ? d.general.bareme : 'place', perso: txt(d.general && d.general.perso, 200) };
-  c.participants = d.participants.map(p => ({ id: id(p.id), nom: txt(p.nom, 80), ...(p.tete ? { tete: true } : {}), ...(p.out ? { out: true } : {}) }));
+  c.participants = d.participants.map(p => ({ id: id(p.id), nom: txt(p.nom, 80), ...(p.tete ? { tete: true } : {}), ...(p.out ? { out: true } : {}), ...(Array.isArray(p.membres) ? { membres: p.membres.slice(0, 6).map(x => txt(x, 40)).filter(Boolean) } : {}) }));
   const connus = new Set(c.participants.map(p => p.id));
   const cote = q => (q === null || q === undefined ? null : Array.isArray(q) ? q.map(id).filter(i => connus.has(i)) : null);
   const champ = (def, v, x) => {
@@ -535,6 +561,7 @@ function assainir(d) {
       const x = { id: id(m.id), ph: ['R', 'P', 'A', 'B'].includes(m.ph) ? m.ph : 'R', tour: num(m.tour, 1, 1, 99), g: num(m.g, 0, 0, 999), a: cote(m.a), b: cote(m.b), sa: m.sa === null ? null : num(m.sa, 0, 0, 99999), sb: m.sb === null ? null : num(m.sb, 0, 0, 99999), ok: !!m.ok, ex: !!m.ex, src: src.a || src.b ? src : null, lieu: num(m.lieu, 0, 0, 999) };
       if (!x.a || !x.b) { x.ok = false; x.ex = false; }
       if (x.ex && x.a.length && x.b.length) x.ex = false;
+      if (x.ok && num(m.t, 0, 0, 1e14)) x.t = num(m.t, 0, 0, 1e14);
       if (m.petite) x.petite = true;
       if (['1er match', 'Gagnants', 'Perdants', 'Barrage'].includes(m.nom)) x.nom = m.nom;
       vus.add(x.id); return x;
@@ -545,6 +572,6 @@ function assainir(d) {
   return maj(c);
 }
 
-const M = { uid, melanger, nouvelleEpreuve, nouveauConcours, nomEpreuve, nomVariante, feuilleDe, estTournante, actifs, conseiller, gagnant, perdant, classement, classementFinal, general, poules, nomTour, nbTours, rondeActuelle, etape, minimum, lancer, avancer, reculer, scorer, effacer, estimer, maj, reste, aTableau, assainir, F, _hasard: f => { hasard = f; } };
+const M = { uid, melanger, nouvelleEpreuve, nouveauConcours, nomEpreuve, nomVariante, feuilleDe, estTournante, actifs, conseiller, gagnant, perdant, classement, classementFinal, general, poules, nomTour, nbTours, rondeActuelle, etape, minimum, lancer, avancer, reculer, scorer, effacer, estimer, proposer, maj, reste, aTableau, assainir, F, _hasard: f => { hasard = f; } };
 if (typeof module !== 'undefined') module.exports = M; else racine.Moteur = M;
 })(this);
