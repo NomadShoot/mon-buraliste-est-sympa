@@ -5,13 +5,7 @@ const $ = s => document.querySelector(s), vue = $('#vue'), dlg = $('#dlg');
 const plur = (n, s, p) => n + ' ' + (n > 1 ? p || s + 's' : s);
 const min2 = n => String(n).padStart(2, '0');
 
-const IC = {
-  petanque: '<circle cx="19" cy="31" r="14" fill="#8d99a6"/><path d="M7 26a26 26 0 0 0 24 0M6 33a28 28 0 0 0 26 0" stroke="#5b6773" stroke-width="2" fill="none"/><circle cx="37" cy="37" r="11" fill="#b9c2cb"/><path d="M28 34a20 20 0 0 0 18 0" stroke="#7d8893" stroke-width="2" fill="none"/><circle cx="39" cy="14" r="6" fill="#f0a02c"/>',
-  belote: '<rect x="6" y="9" width="24" height="34" rx="4" fill="#fff" stroke="#1d6b46" stroke-width="2.5" transform="rotate(-10 18 26)"/><rect x="21" y="9" width="24" height="34" rx="4" fill="#fff" stroke="#1d6b46" stroke-width="2.5" transform="rotate(8 33 26)"/><path d="M33 34c-8-6-9-9-9-11.500a4.500 4.500 0 0 1 9-1.500 4.500 4.500 0 0 1 9 1.500c0 2.500-1 5.500-9 11.500z" fill="#c91a1a"/>',
-  flechettes: '<circle cx="26" cy="26" r="22" fill="#2b0a07"/><circle cx="26" cy="26" r="17" fill="#fde9ac"/><circle cx="26" cy="26" r="12" fill="#1d6b46"/><circle cx="26" cy="26" r="7.500" fill="#fde9ac"/><circle cx="26" cy="26" r="4" fill="#d81e1e"/><path d="M26 26 44 8" stroke="#8d99a6" stroke-width="3"/><path d="m40 5 7 0 0 7-6 2-3-3z" fill="#e39a2d"/>',
-  autre: '<path d="M14 8h24v10a12 12 0 0 1-24 0z" fill="#e0a030"/><path d="M14 11H6c0 8 3 12 9 13M38 11h8c0 8-3 12-9 13" stroke="#e0a030" stroke-width="3.500" fill="none"/><path d="M23 30h6v7h-6zM16 37h20v7H16z" fill="#a85d0c"/>',
-  poker: '<circle cx="26" cy="26" r="22" fill="#7a0104"/><circle cx="26" cy="26" r="22" fill="none" stroke="#fde9ac" stroke-width="6" stroke-dasharray="9 8.300"/><circle cx="26" cy="26" r="14" fill="#fde9ac"/><path d="M26 16c6 6 8 8 8 11.500a4.200 4.200 0 0 1-7 2.500l1.500 5h-5l1.500-5a4.200 4.200 0 0 1-7-2.500C18 24 20 22 26 16z" fill="#2b0a07"/>'
-};
+const IC = window.Dessins;
 const ico = j => `<svg viewBox="0 0 52 52" aria-hidden="true">${IC[j]}</svg>`;
 /* Petits dessins au trait pour les boutons */
 const TR = {
@@ -107,6 +101,15 @@ const neuf = () => { const c = M.nouveauConcours(''); c.nom = ''; c.lieu = B.der
 const seule = c => c.taille === 1;
 function conseil(i) { const e = D.c.epreuves[i]; Object.assign(e.p, M.conseiller(D.c, e, Math.max(2, M.actifs(D.c).length))); }
 function tailleAuto() { const d = D.c.epreuves.filter(e => e.p.format !== 'place'); poserTaille(Math.max(1, ...d.map(e => e.taille))); }
+/* Arrivée par le bouton + : le jeu touché est déjà choisi. Les noms d'un brouillon en cours sont gardés. */
+function depart(jeu, variante) {
+  if (!D || !(D.seuls.length || D.c.participants.length)) D = neuf();
+  D.n = 1; D.err = ''; history.replaceState(null, '', '#/nouveau'); avant = location.hash;
+  if (!J.JEUX[jeu]) { D.c.epreuves = []; return; }
+  D.c.epreuves = []; const e = ajouterEpreuve(D.c, jeu);
+  if (Object.hasOwn(J.JEUX[jeu].variantes, variante)) { if (e.variante !== variante) D.c.epreuves[0] = M.nouvelleEpreuve(jeu, variante); D.n = 2; }
+  tailleAuto();
+}
 function vNouveau() {
   if (!D) D = neuf();
   const c = D.c, tete = entete('Nouveau concours', { retour: ['#/', 'Accueil'], bas: `<ol class="etapes">${['Les jeux', 'Les inscrits', 'La formule'].map((t, i) => `<li class="${D.n === i + 1 ? 'on' : D.n > i + 1 ? 'fait' : ''}" ${D.n === i + 1 ? 'aria-current="step"' : ''}><i>${D.n > i + 1 ? '✓' : i + 1}</i>${t}</li>`).join('')}</ol>` });
@@ -114,7 +117,7 @@ function vNouveau() {
   if (D.n === 1) {
     vue.innerHTML = tete + `<section class="pile"><h2>À quoi joue-t-on ?</h2><p class="soft">Un seul jeu, ou plusieurs pour un concours jumelé avec un classement général.</p><div class="jeux duo">${Object.keys(J.JEUX).map(k => `<button class="jeu" style="--jeu:${J.JEUX[k].couleur}" data-a="jeu" data-x="${k}" aria-pressed="${c.epreuves.some(e => e.jeu === k)}">${ico(k)}<b>${J.JEUX[k].nom}</b><span>${{ petanque: 'Doublette, triplette, provençal…', belote: 'Classique, coinche, à annonces…', flechettes: '301, 501, cricket, killer…', autre: 'Baby-foot, tarot, billard, quiz…' }[k]}</span></button>`).join('')}</div></section>
     ${c.epreuves.length > 1 ? `<p class="carte"><b>Concours jumelé.</b> Les mêmes ${M.estTournante(c) ? 'joueurs font' : 'équipes font'} les ${c.epreuves.length} épreuves, et l’appli additionne tout.</p>` : ''}
-    ${c.epreuves.map((e, i) => `<section class="pile" style="--jeu:${couleur(e)}"><div class="rang"><h2>${esc(J.JEUX[e.jeu].nom)}, quelle variante ?</h2>${c.epreuves.length > 1 ? `<button class="b lien pousse" data-a="oter" data-x="${i}">Retirer</button>` : ''}</div><div class="choix">${Object.entries(J.JEUX[e.jeu].variantes).map(([k, v]) => `<button class="ch" data-a="variante" data-i="${i}" data-x="${k}" aria-pressed="${e.variante === k}"><b>${esc(v.nom)}</b><span>${esc(v.aide)}</span></button>`).join('')}</div>${c.epreuves.findLastIndex(x => x.jeu === e.jeu) === i ? `<div><button class="b lien" data-a="doubler" data-x="${e.jeu}">Ajouter une autre épreuve : ${esc(J.JEUX[e.jeu].nom.toLowerCase())}</button></div>` : ''}</section>`).join('')}` + pied('Continuer');
+    ${c.epreuves.map((e, i) => `<section class="pile" ${i ? '' : 'id="variantes"'} style="--jeu:${couleur(e)}"><div class="rang"><h2>${esc(J.JEUX[e.jeu].nom)}, quelle variante ?</h2>${c.epreuves.length > 1 ? `<button class="b lien pousse" data-a="oter" data-x="${i}">Retirer</button>` : ''}</div><div class="choix">${Object.entries(J.JEUX[e.jeu].variantes).map(([k, v]) => `<button class="ch" data-a="variante" data-i="${i}" data-x="${k}" aria-pressed="${e.variante === k}"><b>${esc(v.nom)}</b><span>${esc(v.aide)}</span></button>`).join('')}</div>${c.epreuves.findLastIndex(x => x.jeu === e.jeu) === i ? `<div><button class="b lien" data-a="doubler" data-x="${e.jeu}">Ajouter une autre épreuve : ${esc(J.JEUX[e.jeu].nom.toLowerCase())}</button></div>` : ''}</section>`).join('')}` + pied('Continuer');
   } else if (D.n === 2) {
     const L = D.tirage ? D.seuls : c.participants, solo = D.tirage || M.estTournante(c) || seule(c), qui = solo ? 'joueur' : 'équipe', nb = combien(), props = propositions(nb), manque = Math.floor((solo ? nb : nb / c.taille) - L.length);
     const modes = seule(c) ? '' : `<div class="choix">${[['equipes', 'Les équipes sont déjà faites', `Vous tapez les ${c.taille} noms de chaque équipe.`], ['tirage', 'Tirer les équipes au sort', 'Vous tapez les joueurs, l’appli forme les équipes.'], ['tournante', 'Changer d’équipe à chaque partie', 'La mêlée : chacun joue pour soi, avec des partenaires différents.']].map(([k, t, a]) => `<button class="ch" data-a="mode" data-x="${k}" aria-pressed="${(D.tirage ? 'tirage' : c.mode) === k}"><b>${t}</b><span>${a}</span></button>`).join('')}</div>`;
@@ -650,7 +653,7 @@ function route() {
   finTV(); if (dlg.open) dlg.close(); ro = null; if (suivi) { clearInterval(suivi.h); suivi = null; } $('#toast').classList.contains('on') || 0;
   const h = location.hash.split('/'), r = h[1] || ''; document.body.dataset.r = r;
   document.querySelectorAll('[data-n]').forEach(a => { if ((a.dataset.n || '') === ({ carte: 'tableau', c: '', m: '', s: '', voir: '', marque: '' }[r] ?? r)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  if (r === 'nouveau') vNouveau(); else if (r === 'c') { const c = lire(h[2]); if (!c) { location.hash = '#/'; return; } vConcours(c); }
+  if (r === 'nouveau') { if (h[2]) depart(h[2], h[3]); vNouveau(); const v = h[2] && D.n === 1 && D.c.epreuves.length && $('#variantes'); if (v) { v.scrollIntoView(); return; } } else if (r === 'c') { const c = lire(h[2]); if (!c) { location.hash = '#/'; return; } vConcours(c); }
   else if (r === 'tv') vTV(h[2]); else if (r === 's') vSuivi(h[2], h[3] === 'tv'); else if (r === 'tableau') { T.lieu = h[2] || B.dernier(); vTableau(); } else if (r === 'tableau-tv') { const id = h[2]; if (!B.lieu(id)) { location.hash = '#/tableau'; return; } ouvrirTV(() => pagesTableau(B.entrees(id), B.lieu(id).nom, B.lieu(id).code), '#/tableau/' + id, () => null); } else if (r === 'carte') vCarte(); else if (r === 'lieu') vActiver(h[2], h[3]); else if (r === 'regles') vRegles(h[2]); else if (r === 'marque') vLibre(h[2], h[3]); else if (r === 'voir') vVoir(h[2] || '');
   else if (r === 'm') { const c = lire(h[2]), e = c && c.epreuves.find(x => x.id === h[3]), m = e && e.matchs.find(x => x.id === h[4]); if (m && m.a && m.b && !m.ex) vMarque(c, e, m); else { location.hash = '#/'; return; } }
   else vAccueil();
