@@ -44,6 +44,7 @@ async function mettreAJour(db, maintenant) {
   if (!avant.maj || /^(21|22|07):[0]/.test(h)) f.push('superloto', 'grandloto'); // tirages exceptionnels du Loto
   if (!f.length) return avant;
   let { jeux, erreurs } = await recuperer(avant.jeux, [...new Set(f)], maintenant);
+  await ecrireEtat(db, 'journal', { t: paris(maintenant), fichiers: [...new Set(f)], erreurs }); // dernière lecture, pour vérifier que tout va bien
   if (erreurs.length) { // en secours : le fichier du site, écrit par l'action GitHub
     console.log(erreurs.join('\n'));
     try { const s = await (await fetch(SITE + '/tirages/tirages.json', { signal: AbortSignal.timeout(10000) })).json(); for (const j in JEUX) if (s.jeux[j]) jeux = ranger(jeux, j, s.jeux[j], maintenant); } catch (e) { console.log('secours : ' + e.message); }
