@@ -48,10 +48,12 @@ function toast(t, avecAnnuler) {
   const b = $('#toast'); b.innerHTML = `<span>${esc(t)}</span>${avecAnnuler ? '<button data-a="annuler">Annuler</button>' : ''}`; b.classList.add('on');
   clearTimeout(tt); tt = setTimeout(() => b.classList.remove('on'), avecAnnuler ? 6000 : 4500);
 }
-async function confirmer(titre, texte, oui, danger) {
+/* Répond false, true, ou 'plus' si la case proposée est cochée.
+   Une autre fenêtre vient souvent d'être fermée : son événement « close » arrive après l'ouverture de celle-ci, il faut l'ignorer. */
+async function confirmer(titre, texte, oui, danger, option) {
   return new Promise(res => {
-    dlg.innerHTML = `<form method="dialog" class="dlg"><h2>${esc(titre)}</h2><p>${esc(texte)}</p><div class="rang"><button class="b ${danger ? 'danger' : 'pri'}" value="oui">${esc(oui)}</button><button class="b" value="">Non, revenir</button></div></form>`;
-    dlg.onclose = () => { dlg.onclose = null; res(dlg.returnValue === 'oui'); }; dlg.returnValue = ''; dlg.showModal();
+    dlg.innerHTML = `<form method="dialog" class="dlg"><h2>${esc(titre)}</h2><p>${esc(texte)}</p>${option ? `<label class="oui"><input type="checkbox" id="cplus"><span>${esc(option)}</span></label>` : ''}<div class="rang"><button class="b ${danger ? 'danger' : 'pri'}" value="oui">${esc(oui)}</button><button class="b" value="">Non, revenir</button></div></form>`;
+    dlg.onclose = () => { if (dlg.open) return; dlg.onclose = null; const x = $('#cplus'); res(dlg.returnValue === 'oui' && (x && x.checked ? 'plus' : true)); }; dlg.returnValue = ''; dlg.showModal();
   });
 }
 
@@ -333,7 +335,7 @@ async function relever(s) {
   }
   const d = $('#dirt'); if (d) d.textContent = direTemps();
 }
-const actualiser = s => relever(s).catch(e => { if (suivi !== s) return; s.err = true; const d = $('#dirt'); if (d) d.textContent = e.statut === 404 ? 'Le master a arrêté le suivi.' : direTemps(); if (e.statut === 404) clearInterval(s.h); });
+const actualiser = s => relever(s).catch(e => { if (suivi !== s) return; s.err = true; const d = $('#dirt'); if (d) d.textContent = e.statut === 404 ? 'Le master a arrêté le suivi ou supprimé le concours.' : direTemps(); if (e.statut === 404) clearInterval(s.h); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && suivi && suivi.h) actualiser(suivi); });
 const adresse = code => location.origin + location.pathname + '#/s/' + code, court = () => (location.host + location.pathname).replace(/^www\.|\/$/g, '').replace(/\/index\.html$/, '');
 const blocCode = (code, url) => `<div class="codes"><div><p>Sur <b>${esc(court())}</b>, taper le code</p><p class="grand-code">${esc(code)}</p></div><div class="qr">${B.qr(url)}</div></div><input type="text" readonly value="${esc(url)}" aria-label="Lien"><div class="rang"><button class="b pri" data-a="envoyer-lien">Envoyer le lien</button><button class="b" data-a="copie-lien">Copier</button></div>`;
@@ -573,7 +575,15 @@ const A = {
   imprimer() { dlg.close(); setTimeout(() => print(), 100); return false; },
   sauver() { telecharger(courant()); dlg.close(); return false; },
   dupliquer() { const c = JSON.parse(JSON.stringify(courant())); c.id = M.uid(); c.cree = Date.now(); c.date = new Date().toISOString().slice(0, 10); c.nom += ' (nouveau)'; c.participants.forEach(p => delete p.out); c.epreuves.forEach(e => { e.lance = false; e.matchs = []; e.places = {}; e.chrono = null; }); garder(c); dlg.close(); epi = 0; location.hash = '#/c/' + c.id; return false; },
-  async supprimer() { const c = courant(); dlg.close(); if (await confirmer('Supprimer « ' + c.nom + ' » ?', 'Les scores seront perdus, mais les victoires restent dans le tableau du lieu. Téléchargez une sauvegarde avant si vous avez un doute.', 'Oui, supprimer', true)) { if (B.direct(c.id)) B.arreter(c.id).catch(() => {}); try { localStorage.removeItem(PRE + c.id); } catch (e) {} delete vus[c.id]; location.hash = '#/'; } return false; },
+  async supprimer() {
+    const c = courant(), r = (B.entrees(c.lieu)['r|' + c.id.slice(0, 40)] || {}).data, compte = r && (r.parties.length || r.gains.length); dlg.close();
+    const ok = await confirmer('Supprimer « ' + c.nom + ' » ?', 'Le concours et ses scores seront perdus. Téléchargez une sauvegarde avant si vous avez un doute.', 'Oui, supprimer', true, compte ? 'Retirer aussi ses victoires du tableau des joueurs' : '');
+    if (!ok) return false;
+    if (ok === 'plus') B.noter(c.id, null, null);
+    B.supprimerDirect(c.id);
+    try { localStorage.removeItem(PRE + c.id); c.epreuves.forEach(e => e.matchs.forEach(m => localStorage.removeItem(PRE.replace('concours', 'marque') + m.id))); } catch (e) {}
+    delete vus[c.id]; annul = []; toast('Concours supprimé.'); location.replace('#/'); return false;
+  },
   importer() { $('#fic').click(); return false; },
   'copier-ro'() { const c = ro; ro = null; const d = lire(c.id); if (d) { c.id = M.uid(); c.nom += ' (copie)'; } c.suivi = false; garder(c); location.hash = '#/c/' + c.id; return false; },
   tv(x) { tv.i += +x; tv.t = Date.now(); dessineTV(); return false; }, 'tv-pause'() { tv.pause = !tv.pause; dessineTV(); return false; }, 'tv-plein'() { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); return false; }, 'tv-fin'() { location.hash = tv.retour; return false; }
