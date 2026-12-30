@@ -1,0 +1,10 @@
+{
+  "maj": "2026-12",
+  "categories": [
+    {"nom": "CBD", "icone": "pot", "produits": ["Résines de CBD"], "mention": "Réservé aux adultes, une pièce d’identité peut vous être demandée. Le CBD n’est pas un médicament. Il peut rendre positif un test salivaire au volant."},
+    {"nom": "Confiserie et chips", "icone": "bonbon", "produits": ["Barres chocolatées", "Bonbons en sachet", "Chips en petite boîte"]},
+    {"nom": "Boissons sans alcool", "icone": "canette", "produits": ["Sodas et limonades", "Jus de fruits", "Eaux plates et gazeuses", "Boissons énergisantes"]},
+    {"nom": "Cartes à collectionner", "icone": "cartes", "produits": ["Cartes Pokémon"]},
+    {"nom": "Dépannage", "icone": "sim", "produits": ["Cartes SIM Orange prépayées", "Briquets"]}
+  ]
+}
