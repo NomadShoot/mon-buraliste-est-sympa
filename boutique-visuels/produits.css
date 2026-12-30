@@ -1,0 +1,9 @@
+/* Grille de la boutique : accueil et boutique.html */
+.bq-ban{display:block;margin-bottom:12px}
+.bq-ban img{display:block;width:100%;height:auto;border-radius:20px}
+.bq{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.bq a{display:flex;flex-direction:column;height:100%;background:#fff;color:#27100c;border-radius:20px;padding:10px 10px 14px;text-align:center;text-decoration:none;font-weight:600;line-height:1.3;box-shadow:0 1px 2px rgba(80,30,10,.08),0 6px 18px rgba(80,30,10,.1)}
+.bq a:hover,.bq a:focus-visible{box-shadow:0 0 0 2px #c07017,0 6px 18px rgba(80,30,10,.14)}
+.bq img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;margin-bottom:8px}
+@media(max-width:900px){.bq{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.bq{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bq a{border-radius:16px;padding:8px 8px 12px;font-size:14.5px}.bq-ban img{border-radius:14px}}

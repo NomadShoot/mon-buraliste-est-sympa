@@ -23,6 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="polices/polices.css" rel="stylesheet">
+<link href="boutique-visuels/produits.css" rel="stylesheet">
 <style>
 /* VOICE everyday, chaleureux, café de village
    IDEA l'enseigne émaillée du bar-tabac de la Grande Rue, et son ardoise
@@ -107,8 +108,6 @@ button.s{border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;widt
 .n h3{font-weight:700;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 .n .src{margin-top:auto;font-size:13px;color:var(--soft)}
 .suite{display:grid;justify-items:center;margin-top:14px}
-.vitrine{background:#fff;color:#27100c;border-radius:24px;box-shadow:var(--ombre);padding:8px;color-scheme:light}
-#myShop{min-height:60vh}#myShop>a{display:block;padding:40px 13px;text-align:center;font-weight:700}
 footer{margin-top:clamp(40px,6vw,76px);background:#3d0506;color:#ecd3ac;font-size:13.5px;padding:36px var(--m)}
 footer .in{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr);gap:16px 36px;align-items:start}
 footer img{width:84px;height:84px}footer p{margin:0 0 5px}footer b{color:var(--cr);font:400 16.5px/1.3 var(--tit)}
@@ -119,7 +118,6 @@ footer img{width:84px;height:84px}footer p{margin:0 0 5px}footer b{color:var(--c
  .hero{padding-top:4px;border-radius:0 0 28px 28px;padding-bottom:44px}.logo img{max-width:min(74vw,300px)}.hero .in{gap:11px}.hero .btns{display:grid;grid-template-columns:1fr 1fr}.hero .btn{padding-inline:8px}
  .svc{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.s{flex-direction:column;align-items:flex-start;gap:8px;padding:11px}.s b{font-size:14.5px;line-height:1.25;margin-bottom:3px}.s span{display:block;font-size:13px;line-height:1.35}
  .jeu{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.jeu>img{order:-1;width:140px;margin-bottom:-6px}.jeu .btns{display:grid}.suite .btn{width:100%}
- .vitrine{margin-inline:calc(-1*var(--m));border-radius:0;padding:8px 0}
  footer .in{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
  .bas{position:fixed;z-index:10;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#5c0708;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(40,5,0,.25)}
  .bas a{white-space:nowrap;display:grid;justify-items:center;gap:2px;padding:4px 0;min-height:44px;align-content:center;font-size:12px;font-weight:600;text-decoration:none;color:#f3d6b4}
@@ -222,14 +220,12 @@ footer img{width:84px;height:84px}footer p{margin:0 0 5px}footer b{color:var(--c
 <section class="band" id="boutique">
   <div class="in">
     <h2>La boutique « Mon buraliste est sympa »</h2>
-    <div class="vitrine"><div id="myShop"><a href="https://monburalisteestsympa.myspreadshop.fr">Voir tous les produits de la boutique</a></div></div>
+    <a class="bq-ban" href="https://monburalisteestsympa.myspreadshop.fr/all" target="_blank" rel="noopener"><img src="boutique-visuels/banniere-devanture.jpg" alt="Ouvrir la boutique Mon buraliste est sympa" width="1400" height="400" loading="lazy"></a>
+    <ul class="bq" id="produits"></ul>
+    <div class="suite"><a class="btn" href="https://monburalisteestsympa.myspreadshop.fr/all" target="_blank" rel="noopener">Voir tous les articles</a></div>
   </div>
 </section>
-<script>
-var spread_shop_config = { shopName: 'monburalisteestsympa', locale: 'fr_FR', prefix: 'https://monburalisteestsympa.myspreadshop.fr', baseId: 'myShop' };
-(function(){var t=document.title;new MutationObserver(function(){if(document.title!==t)document.title=t;}).observe(document.querySelector('title'),{childList:true,characterData:true,subtree:true});})();
-</script>
-<script src="https://monburalisteestsympa.myspreadshop.fr/shopfiles/shopclient/shopclient.nocache.js"></script>
+<script src="boutique-visuels/produits.js"></script>
 
 <dialog id="fiche" aria-labelledby="fiche-t">
   <div class="fin" tabindex="-1" autofocus>

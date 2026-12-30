@@ -18,6 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="T-shirts, sweats, mugs, casquettes et sacs « Mon buraliste est sympa » du Bar Tabac PMU Monjaux à Brienon-sur-Armançon.">
 <link href="polices/polices.css" rel="stylesheet">
+<link href="boutique-visuels/produits.css" rel="stylesheet">
 <meta name="theme-color" content="#7a0104">
 <style>
 :root{--bd:#640d09;--bd2:#7a0104;--cr:#fde9ac;--ens:"Alfa Slab One",Georgia,serif;--tit:"Zilla Slab",Georgia,serif;--m:max(4vw,16px)}
@@ -30,10 +31,11 @@ a{color:inherit}h1,p{margin:0}
 .marque img{width:48px;height:48px;margin:-4px 0}
 .barre nav{display:flex;gap:4px 16px}
 .barre nav a{text-decoration:none;font-weight:600;font-size:14.5px;min-height:40px;display:flex;align-items:center}.barre nav a:hover{text-decoration:underline;text-underline-offset:6px}
-.tete{background:linear-gradient(var(--bd2),var(--bd));color:#f6dfb8;padding:13px var(--m) 20px;border-radius:0 0 28px 28px;margin-bottom:10px}
+.tete{background:linear-gradient(var(--bd2),var(--bd));color:#f6dfb8;padding:13px max(var(--m),calc(50vw - 580px)) 20px;border-radius:0 0 28px 28px;margin-bottom:10px}
 .tete h1{font:400 clamp(23px,4vw,42px)/1.1 var(--tit);color:var(--cr);margin-bottom:8px;text-wrap:balance}
-#myShop{min-height:70vh}
-#myShop>a{display:block;padding:40px 13px;text-align:center;font-weight:700}
+main{padding:4px max(var(--m),calc(50vw - 580px)) 28px}
+.tout{text-align:center;margin-top:16px}
+.tout a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 22px;border-radius:14px;font-weight:700;text-decoration:none;background:linear-gradient(#ffe9a6,#f0c465);color:var(--bd);box-shadow:0 2px 0 #a8701c,0 8px 18px rgba(0,0,0,.18)}
 footer{background:#3d0506;color:#ecd3ac;font-size:13.5px;padding:20px var(--m);text-align:center}
 footer p{margin:5px 0}
 @media(max-width:700px){.barre{position:sticky;top:0;z-index:5;padding-block:5px}.marque{font-size:16px;gap:9px}.marque img{width:38px;height:38px;margin:0}.tete{padding-block:8px 16px;border-radius:0 0 20px 20px}.tete h1{font-size:25px;margin-bottom:5px}.barre nav a:not(:first-child){display:none}}
@@ -46,24 +48,18 @@ footer p{margin:5px 0}
 </header>
 <div class="tete"><h1>La boutique « Mon buraliste est sympa »</h1><p>T-shirts, sweats, mugs, casquettes et sacs du bar.</p></div>
 
-<div id="myShop">
-  <a href="https://monburalisteestsympa.myspreadshop.fr">Ouvrir la boutique Mon buraliste est sympa</a>
-</div>
+<main>
+  <a class="bq-ban" href="https://monburalisteestsympa.myspreadshop.fr/all" target="_blank" rel="noopener"><img src="boutique-visuels/banniere-devanture.jpg" alt="Ouvrir la boutique Mon buraliste est sympa" width="1400" height="400"></a>
+  <ul class="bq" id="produits"></ul>
+  <p class="tout"><a href="https://monburalisteestsympa.myspreadshop.fr/all" target="_blank" rel="noopener">Voir tous les articles</a></p>
+</main>
 
 <footer>
   <p><b>Bar Tabac PMU Monjaux</b>, 5 Grande Rue, 89210 Brienon-sur-Armançon · <a href="tel:+33757596689">07 57 59 66 89</a></p>
   <p>Boutique en ligne gérée par Spreadshop : impression, envoi et service client assurés par Spreadshirt.</p>
 </footer>
 
-<script>
-var spread_shop_config = {
-  shopName: 'monburalisteestsympa',
-  locale: 'fr_FR',
-  prefix: 'https://monburalisteestsympa.myspreadshop.fr',
-  baseId: 'myShop'
-};
-</script>
-<script src="https://monburalisteestsympa.myspreadshop.fr/shopfiles/shopclient/shopclient.nocache.js"></script>
+<script src="boutique-visuels/produits.js"></script>
 <script src="rafraichir.js" defer></script>
 </body>
 </html>
