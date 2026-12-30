@@ -79,10 +79,10 @@ function proposer(L, texte, max) {
 }
 /* Ce qui vient du serveur ou d'un code : on ne garde que la bonne forme. */
 function assainir(g, d) {
-  if (d === null || typeof d !== 'object') return null;
+  if (d === null || typeof d !== 'object') return null; const liste = (L, n) => (Array.isArray(L) ? L.slice(0, n).filter(x => x && typeof x === 'object') : []);
   const id = x => (typeof x === 'string' && /^[a-z0-9]{2,40}$/i.test(x) ? x : null), ids = L => (Array.isArray(L) ? L.slice(0, 600).map(id).filter(Boolean) : []), t = x => (Number.isFinite(x) && x > 0 && x < 1e14 ? x : 0), txt = (x, n) => String(x === undefined || x === null ? '' : x).slice(0, n);
   if (g === 'j') return { nom: propre(d.nom) || '?', ...(id(d.vers) ? { vers: id(d.vers) } : {}) };
-  return { nom: txt(d.nom, 80), date: txt(d.date, 10), t: t(d.t), parties: (Array.isArray(d.parties) ? d.parties.slice(0, 6000) : []).map(p => ({ t: t(p.t), j: txt(p.j, 20), v: txt(p.v, 20), a: ids(p.a), b: ids(p.b), r: ['a', 'b', 'n'].includes(p.r) ? p.r : 'n' })), gains: (Array.isArray(d.gains) ? d.gains.slice(0, 20) : []).map(x => ({ j: txt(x.j, 20), a: ids(x.a), ...(x.s ? { s: 1 } : {}) })) };
+  return { nom: txt(d.nom, 80), date: txt(d.date, 10), t: t(d.t), parties: liste(d.parties, 6000).map(p => ({ t: t(p.t), j: txt(p.j, 20), v: txt(p.v, 20), a: ids(p.a), b: ids(p.b), r: ['a', 'b', 'n'].includes(p.r) ? p.r : 'n' })), gains: liste(d.gains, 20).map(x => ({ j: txt(x.j, 20), a: ids(x.a), ...(x.s ? { s: 1 } : {}) })) };
 }
 /* Distance en mètres entre deux points */
 function distance(p, q) { const r = Math.PI / 180, x = (q[1] - p[1]) * r * Math.cos((p[0] + q[0]) / 2 * r), y = (q[0] - p[0]) * r; return Math.sqrt(x * x + y * y) * 6371000; }

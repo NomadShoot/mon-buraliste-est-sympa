@@ -122,7 +122,7 @@ function vNouveau() {
   }
 }
 /* Nombre de joueurs : celui qu'on a indiqué, ou les noms déjà tapés */
-const inscritsJ = () => { const c = D.c; return D.tirage ? D.seuls.length : M.estTournante(c) || seule(c) ? c.participants.length : c.participants.length * c.taille; };
+const inscritsJ = () => { const c = D.c; return D.tirage ? D.seuls.length : M.estTournante(c) || seule(c) ? c.participants.length : c.participants.reduce((t, p) => t + (p.membres && p.membres.length ? p.membres.length : c.taille), 0); };
 const combien = () => Math.max(D.nb, inscritsJ());
 const refProp = () => D.c.epreuves.find(e => e.p.format !== 'place' && J.JEUX[e.jeu].variantes[e.variante].format !== 'place');
 const propositions = nb => { const e = refProp(); return e ? M.proposer(D.c, e, nb) : []; };
@@ -288,7 +288,7 @@ function vLibre(jeu, v) {
   const nom = i => libre.eq[i].map(B.propre).filter(Boolean).join(' & ') || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2'])[i];
   /* La partie finie compte tout de suite ; si on annule le dernier coup, elle ne compte plus. */
   const compter = () => { const r = M.F[M.feuilleDe(e)](libre.f, libre.o, libre.cible), a = libre.eq[0], b = libre.eq[1], tous = [...a, ...b].map(B.propre).filter(Boolean); const deux = new Set(tous.map(B.cleNom)).size < tous.length;
-    const ok = r.fini && !deux && B.noterPartie(libre.id, libre.lieu, { nom: js.nom, t: Date.now(), jeu, variante: v, a, b, r: r.s[0] > r.s[1] ? 'a' : r.s[1] > r.s[0] ? 'b' : 'n' }); if (!r.fini) B.noter(libre.id, libre.lieu, null); if (r.fini && deux) toast('Le même nom est écrit deux fois : la partie ne compte pas dans le tableau.'); return ok; };
+    const ok = r.fini && !deux && B.noterPartie(libre.id, libre.lieu, { nom: js.nom, t: Date.now(), jeu, variante: v, a, b, r: r.s[0] > r.s[1] ? 'a' : r.s[1] > r.s[0] ? 'b' : 'n' }); if (!r.fini || deux) B.noter(libre.id, libre.lieu, null); if (r.fini && deux) toast('Le même nom est écrit deux fois : la partie ne compte pas dans le tableau.'); return ok; };
   const feuille = () => window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: libre.o, cible: libre.cible, noms: [nom(0), nom(1)], couleur: couleur(e), f: libre.f, libre: true, change: f => { const vide = !f.length && libre.f.length > 1; libre.f = f; if (vide) libre.id = M.uid(); sauver(); if (!vide && compter()) toast('Partie ajoutée au tableau : ' + B.lieu(libre.lieu).nom + '.'); } });
   const ed = () => ({ ...e, o: libre.o, p: { ...e.p, cible: libre.cible } });
   const champN = (i, m) => `<input type="text" data-joueur maxlength="40" autocomplete="off" data-l="${i}" data-m="${m}" value="${esc(libre.eq[i][m])}" placeholder="Joueur ${m + 1}" aria-label="Joueur ${m + 1}, ${i ? 'deuxième' : 'première'} équipe">`;
@@ -477,6 +477,8 @@ const A = {
     if (D.n === 1 && !c.epreuves.length) { D.err = 'Choisissez au moins un jeu.'; return; }
     if (D.n === 2) {
       if (D.tirage && !c.participants.length && D.seuls.length >= c.taille * 2) tirerEquipes();
+      const seul = !D.tirage && !M.estTournante(c) && c.participants.find(p => p.membres && p.membres.length && p.membres.length < c.taille);
+      if (seul) { D.err = `Équipe incomplète : ${seul.nom}. Écrivez tous ses joueurs dans la liste, comme « ${seul.nom} et Paul », ou retirez-la.`; return; }
       const n = c.participants.length, m = Math.max(...c.epreuves.map(e => M.minimum(c, e)));
       if (n < m) { D.err = `Il faut au moins ${m} ${gens(c)}s. Vous pourrez encore en ajouter ensuite.`; return; }
       const nj = inscritsJ(), ch = (propChoisie(propositions(nj)) || {}).cle;
@@ -541,7 +543,7 @@ let son = null;
 const D_tir = () => !!(D && D.tirage && !courant());
 /* En changeant de façon de jouer, on garde les noms déjà tapés. */
 const gensDe = c => c.participants.flatMap(p => (p.membres ? p.membres : B.membresDe(c, p)));
-const enEquipes = (L, k) => Array.from({ length: Math.floor(L.length / k) }, (_, i) => { const q = L.slice(i * k, i * k + k); return nouvPart(q.join(' & '), k > 1 ? q : undefined); });
+const enEquipes = (L, k) => Array.from({ length: Math.ceil(L.length / k) }, (_, i) => { const q = L.slice(i * k, i * k + k); return nouvPart(q.join(' & '), k > 1 ? q : undefined); });
 function poserTaille(k) { const c = D.c; if (c.taille === k) return; if (D.tirage) c.participants = []; else if (!M.estTournante(c)) { const L = gensDe(c); c.participants = enEquipes(L, k); } c.taille = k; D.prop = ''; }
 function redessiner(garderFocus) {
   const f = garderFocus && document.activeElement, cle = f && f.dataset && (f.dataset.ch ? `[data-ch="${f.dataset.ch}"][data-i="${f.dataset.i}"]` : f.dataset.g ? `[data-g="${f.dataset.g}"]` : null);
