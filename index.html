@@ -82,6 +82,8 @@ a.info:hover,.n:hover{box-shadow:var(--ombre),0 0 0 2px var(--dore)}
 .today small{font-size:13px;white-space:nowrap}.note{font-size:13.5px;color:#d6cab0;margin-top:11px}
 .texte{display:grid;gap:11px}.texte h2{margin-bottom:4px}.texte small{font-size:13.5px;color:var(--soft)}
 .svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+@media(min-width:701px){#prod{grid-template-columns:repeat(12,minmax(0,1fr))}#prod .s{grid-column:span var(--m)}}
+@media(min-width:1000px){#prod .s{grid-column:span var(--g)}}
 .s{background:var(--card);border-radius:var(--r);box-shadow:var(--ombre);padding:11px 13px;display:flex;gap:11px;align-items:center;line-height:1.35}
 button.s{border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}button.s:active{transform:scale(.98)}button.s:focus-visible{outline:3px solid var(--or);outline-offset:2px}.fermer:focus-visible{outline:2px solid var(--or);outline-offset:-2px}
 @media(hover:hover){button.s:hover{box-shadow:inset 0 0 0 1.5px var(--dore),var(--ombre)}}
@@ -117,6 +119,7 @@ footer img{width:84px;height:84px}footer p{margin:0 0 5px}footer b{color:var(--c
  .barre{position:static;padding-block:8px;justify-content:center}.barre nav,.barre .marque img{display:none}.barre .marque{margin:0 auto;min-height:36px}
  .hero{padding-top:4px;border-radius:0 0 28px 28px;padding-bottom:44px}.logo img{max-width:min(74vw,300px)}.hero .in{gap:11px}.hero .btns{display:grid;grid-template-columns:1fr 1fr}.hero .btn{padding-inline:8px}
  .svc{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.s{flex-direction:column;align-items:flex-start;gap:8px;padding:11px}.s b{font-size:14.5px;line-height:1.25;margin-bottom:3px}.s span{display:block;font-size:13px;line-height:1.35}
+ #prod.impair{grid-template-columns:minmax(0,1fr)}
  .jeu{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.jeu>img{order:-1;width:140px;margin-bottom:-6px}.jeu .btns{display:grid}.suite .btn{width:100%}
  footer .in{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
  .bas{position:fixed;z-index:10;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#5c0708;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(40,5,0,.25)}
@@ -277,7 +280,6 @@ pot:'<rect x="9" y="4" width="14" height="5" rx="1.500" fill="#c07017"/><rect x=
 bonbon:'<path d="M9 16 2 10v12zM23 16l7-6v12z" fill="#c07017"/><circle cx="16" cy="16" r="8" fill="#d81e1e"/><path d="M12 13c2-2 5-2 7-1" stroke="#fde9ac" stroke-width="2" fill="none" stroke-linecap="round"/>',
 canette:'<path d="M10 4h12l2 4v17l-2 3H10l-2-3V8z" fill="#d81e1e"/><path d="M10 4h12l1 2.500H9z" fill="#c07017"/><path d="M8 13h16v7H8z" fill="#fde9ac"/>',
 cartes:'<rect x="5" y="7" width="14" height="20" rx="2" fill="#c07017" transform="rotate(-10 12 17)"/><rect x="13" y="6" width="14" height="20" rx="2" fill="#640d09" transform="rotate(8 20 16)"/><circle cx="20" cy="16" r="4" fill="#fde9ac"/>',
-sim:'<path d="M8 3h11l6 6v20H8z" fill="#640d09"/><rect x="12" y="15" width="9" height="9" rx="1.500" fill="#fde9ac"/><path d="M12 19.500h9M16.500 15v9" stroke="#c07017" stroke-width="1.500"/>',
 note:'<path d="M12 6v16a4 4 0 1 1-2-3.5V6l14-3v15a4 4 0 1 1-2-3.5V6z" fill="#640d09"/>'};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cartes=L=>L.map((s,i)=>`<button type="button" class="s" data-i="${i}" aria-haspopup="dialog"><svg viewBox="0 0 32 32" aria-hidden="true">${IC[s[2]]||IC.box}</svg><div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div></button>`).join('');
@@ -292,12 +294,14 @@ const ouvrir=(L,e)=>{const b=e.target.closest('.s');if(!b||!fiche.showModal)retu
  fiche.dataset.f=s[2];montrerQuinte();if(s[2]==='horse')lireQuinte();
  fiche.showModal()};
 document.getElementById('svc').onclick=e=>ouvrir(SV,e);
+/* Fiches réparties en lignes pleines : 4 par ligne au plus (3 sur écran moyen), jamais une fiche seule sur la sienne (5 = 3 + 2). */
+const repartir=(n,max)=>{const l=Math.ceil(n/max),b=Math.floor(n/l),plus=n%l;return Array.from({length:l},(_,i)=>b+(i<plus?1:0)).flatMap(k=>Array(k).fill(12/k))};
 /* Types de produits en magasin : produits/produits.json, relu chaque mois. La partie reste cachée si le fichier ne se lit pas. */
 fetch('produits/produits.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
  const P=d.categories.map(c=>[c.nom,'Disponible en magasin',c.icone,'Disponible en magasin. Le choix change selon les arrivages : demandez au comptoir.',c.mention,null,c.produits]);
  const [a,m]=d.maj.split('-');
  document.getElementById('prodmaj').textContent='Liste mise à jour en '+new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'}).format(new Date(a,m-1,15));
- const z=document.getElementById('prod');z.innerHTML=cartes(P);z.onclick=e=>ouvrir(P,e);
+ const z=document.getElementById('prod');z.innerHTML=cartes(P);z.classList.toggle('impair',P.length%2>0);const larges=repartir(P.length,4),moyens=repartir(P.length,3);[...z.children].forEach((c,i)=>{c.style.setProperty('--g',larges[i]);c.style.setProperty('--m',moyens[i])});z.onclick=e=>ouvrir(P,e);
  document.getElementById('magasin').hidden=false}).catch(()=>{});
 /* Prochain quinté : quinte/quinte.json, réécrit par l'action GitHub. Rien ne s'affiche si toutes les courses connues sont parties. */
 let quintes=[],quinteLu=0;
