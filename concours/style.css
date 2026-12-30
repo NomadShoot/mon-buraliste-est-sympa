@@ -295,7 +295,7 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
  .outils{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;gap:8px}
  body[data-r=''] .marque img{display:none}body[data-r=''] .barre{min-height:62px}
  .outil{flex-direction:column;justify-content:center;gap:5px;font-size:14px;padding:10px 4px;min-height:70px;border-radius:16px}.outil:nth-child(4),.outil:has(~:nth-child(4)){font-size:13px;padding-inline:0}.outil:only-child{flex-direction:row;min-height:50px;font-size:16px}
- .accueil{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding-block:4px 30px;gap:12px}.accueil img{width:min(58vw,230px)}.accueil h1{font-size:33px}.accueil .sous{font-size:17px;margin:10px auto 18px;max-width:21em}.accueil .b,.suite .b{width:100%}
+ .accueil{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding-block:4px 30px;gap:12px}.accueil img{width:min(58vw,230px)}.accueil h1{font-size:min(7.6vw,33px);white-space:nowrap}.accueil .sous{font-size:17px;margin:10px auto 18px;max-width:21em}.accueil .b,.suite .b{width:100%}
  .jeux.duo{grid-template-columns:repeat(2,minmax(0,1fr))}.duo .jeu{grid-template-columns:minmax(0,1fr);gap:3px;padding:14px;align-content:start}.duo .jeu svg{grid-row:auto;margin-bottom:8px;width:56px;height:56px}.duo .jeu b,.duo .jeu span{align-self:start}
  .duo .jeu:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:56px minmax(0,1fr);column-gap:14px}.duo .jeu:last-child:nth-child(odd) svg{grid-row:span 2;margin:0}.duo .jeu:last-child:nth-child(odd) b{align-self:end}
  .codes{grid-template-columns:minmax(0,1fr)}.codes .qr{max-width:190px}
