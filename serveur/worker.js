@@ -69,8 +69,8 @@ async function synchroniser(req, db, id) {
   if (d.nom && l.master && id !== 'bar') q.push(db.prepare('UPDATE espaces SET data = ? WHERE ref = ?').bind(JSON.stringify({ nom: String(d.nom).slice(0, 60) }), l.ref));
   if (q.length) await db.batch(q);
   const { results } = await db.prepare('SELECT g, id, maj, seq, data FROM entrees WHERE lieu = ? AND seq > ? ORDER BY seq LIMIT 500').bind(id, depuis).all();
-  const n = await db.prepare('SELECT data FROM espaces WHERE ref = ?').bind(l.ref).first();
-  return { code: l.code, master: l.master, nom: JSON.parse(n.data).nom, entrees: results.map(lire), seq: results.length ? results[results.length - 1].seq : depuis, suite: results.length === 500 };
+  const n = await db.prepare('SELECT data, (SELECT commune FROM carte WHERE id = ?1) AS commune FROM espaces WHERE ref = ?2').bind(id, l.ref).first();
+  return { code: l.code, master: l.master, nom: JSON.parse(n.data).nom, commune: n.commune, entrees: results.map(lire), seq: results.length ? results[results.length - 1].seq : depuis, suite: results.length === 500 };
 }
 async function accesBar(req, db) {
   const d = await corps(req, 500), h = await cle(req), rad = Math.PI / 180;
