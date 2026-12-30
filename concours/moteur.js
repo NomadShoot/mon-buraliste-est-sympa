@@ -436,13 +436,13 @@ function estimer(c, e, n) {
 
 /* Façons d'organiser un concours selon le nombre de joueurs, la plus adaptée en premier. */
 function proposer(c, e, joueurs) {
-  const k = c.taille, T = Math.floor(joueurs / k), L = [];
+  const k = c.taille, km = e.taille || k, T = Math.floor(joueurs / k), L = []; /* km : en mêlée, chaque épreuve a sa taille d'équipe */
   if (joueurs < 2 || e.p.format === 'place') return L;
   const ajout = (cle, mode, p, titre) => {
     const x = JSON.parse(JSON.stringify(e)), f = { ...c, mode, epreuves: c.epreuves }, n = mode === 'tournante' ? joueurs : T;
-    Object.assign(x.p, p); x.taille = k;
-    x.p.lieux = Math.max(1, mode === 'tournante' ? taillesMelee(n, k, x.p.surnombre).length / 2 : Math.floor(T / 2));
-    const s = estimer(f, x, n), repos = mode === 'tournante' ? n - taillesMelee(n, k, x.p.surnombre).reduce((a, b) => a + b, 0) : T % 2;
+    Object.assign(x.p, p); x.taille = mode === 'tournante' ? km : k;
+    x.p.lieux = Math.max(1, mode === 'tournante' ? taillesMelee(n, km, x.p.surnombre).length / 2 : Math.floor(T / 2));
+    const s = estimer(f, x, n), repos = mode === 'tournante' ? n - taillesMelee(n, km, x.p.surnombre).reduce((a, b) => a + b, 0) : T % 2;
     L.push({ cle, mode, titre, p: { ...p, lieux: x.p.lieux }, equipes: mode === 'tournante' ? 0 : T, lieux: x.p.lieux, repos: p.format === 'elimination' || p.format === 'poules' ? 0 : repos, ...s });
   };
   const juste = joueurs % k === 0 && T >= 2;
@@ -452,7 +452,7 @@ function proposer(c, e, joueurs) {
     if (T >= 6) ajout('poules', 'equipes', { format: 'poules', typePoule: 'tous', taillePoule: T % 4 === 0 || T > 9 ? 4 : 3, qualifies: 2 }, 'Poules puis finales');
     if (T >= 4) ajout('rapide', 'equipes', { format: 'elimination', consolante: T >= 8 }, 'Élimination directe');
   };
-  const melee = () => ajout('melee', 'tournante', { format: 'rondes', rondes: k === 2 && joueurs === 4 ? 3 : joueurs === 5 ? 5 : joueurs === 6 ? 3 : 4, finale: 0 }, 'Partenaires qui changent');
+  const melee = () => ajout('melee', 'tournante', { format: 'rondes', rondes: km === 2 && joueurs === 4 ? 3 : joueurs === 5 ? 5 : joueurs === 6 ? 3 : 4, finale: 0 }, 'Partenaires qui changent');
   if (k > 1 && joueurs >= 2 * k && !(juste && T > 2)) melee();
   if (juste) fixes();
   if (k > 1 && juste && T > 2) melee();
@@ -494,32 +494,34 @@ const F = {
   },
   belote(f, o) {
     const s = [0, 0], lignes = []; let litige = 0;
-    f.forEach(d => {
+    f.forEach((d, i) => {
       const t = d.e, a = 1 - t, x = [0, 0]; let etat = 'fait';
       const capot = d.capot === undefined ? -1 : d.capot, bel = d.belote === undefined ? -1 : d.belote;
       const pleine = o.mode === 'coinche' ? 252 : o.capot || 252;
       const faits = [0, 0];
       if (capot >= 0) { faits[capot] = pleine; } else { faits[t] = d.p; faits[a] = 162 - d.p; }
       const b = [0, 0]; if (bel >= 0) b[bel] = 20;
-      if (o.annonces) { b[0] += d.an ? d.an[0] || 0 : 0; b[1] += d.an ? d.an[1] || 0 : 0; }
+      const an = o.annonces && d.an ? [d.an[0] || 0, d.an[1] || 0] : [0, 0]; let perdues = false; /* preneurs dedans : leurs annonces vont à la défense, pas leur belote */
       const jeu = [faits[0] + (bel === 0 ? 20 : 0), faits[1] + (bel === 1 ? 20 : 0)];
       if (o.mode === 'coinche') {
         const C = d.c || 80, k = d.k || 1, veutCapot = C >= 250;
         const ok = veutCapot ? capot === t : jeu[t] >= C;
-        const qui = ok ? t : a; etat = ok ? 'fait' : 'chute';
+        const qui = ok ? t : a; etat = ok ? 'fait' : 'chute'; perdues = !ok;
         if (o.compte === 'demandes') x[qui] = C * k;
         else if (!ok || k > 1) x[qui] = C * k + 160;
         else { x[t] = faits[t] + C; x[a] = faits[a]; }
         if (o.arrondi) { x[0] = Math.round(x[0] / 10) * 10; x[1] = Math.round(x[1] / 10) * 10; }
       } else {
-        const A = faits[t] + b[t], D = faits[a] + b[a];
-        if (capot === a || A < D) { etat = 'dedans'; x[a] = capot === a ? pleine : 162; }
+        const A = faits[t] + b[t] + an[t], D = faits[a] + b[a] + an[a];
+        if (capot === a || A < D) { etat = 'dedans'; perdues = true; x[a] = capot === a ? pleine : 162; }
         else if (A === D) { etat = 'litige'; x[a] = faits[a]; }
         else { x[0] = faits[0]; x[1] = faits[1]; }
-        if (etat === 'litige') litige += faits[t];
+        if (etat === 'litige' && o.donnes && i === o.donnes - 1) x[t] = faits[t]; /* dernière donne : chacun marque ses points */
+        else if (etat === 'litige') litige += faits[t];
         else if (litige) { x[x[0] > x[1] ? 0 : 1] += litige; litige = 0; }
       }
-      x[0] += b[0]; x[1] += b[1];
+      if (perdues) { an[a] += an[t]; an[t] = 0; }
+      x[0] += b[0] + an[0]; x[1] += b[1] + an[1];
       s[0] += x[0]; s[1] += x[1]; lignes.push({ x, etat });
     });
     return { s, lignes, litige, fini: (!!o.donnes && f.length >= o.donnes) || (!!o.objectif && Math.max(...s) >= o.objectif && s[0] !== s[1]) };

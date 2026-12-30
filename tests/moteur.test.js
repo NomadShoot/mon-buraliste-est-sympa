@@ -43,4 +43,19 @@ test('estimation du nombre de matchs', () => { for (const n of [6, 8, 13, 16]) f
 test('égalité refusée en poule avec barrage', () => { const c = creer(4, 'belote', 'classique', { format: 'poules', typePoule: 'barrage' }), e = c.epreuves[0]; M.avancer(c, e); assert.throws(() => M.scorer(c, e, e.matchs[0].id, 81, 81)); });
 test('coefficient 0', () => { const c = creer(4, 'autre', 'quiz', {}), e = c.epreuves[0]; M.avancer(c, e); e.places = { p0: 1, p1: 2, p2: 3, p3: 4 }; e.coef = 0; assert(M.general(c).every(l => l.total === 0)); });
 test('entrée sur un double', () => { const o = { depart: 301, sortie: 'libre', entree: 'double' }; let r = M.F.x01([{ p: 0 }, { p: 40 }, { p: 1 }], o, 2); assert.deepStrictEqual(r.r, [301, 261]); assert.deepStrictEqual(r.ouvert, [false, true]); r = M.F.x01([{ p: 180 }, { p: 0 }, { p: 121 }], o, 2); assert.deepStrictEqual(r.ouvert, [false, false]); });
+test('tailles d’équipe réelles', () => {
+  const T = (...L) => J.taillesCommunes(L.map(([jeu, variante]) => ({ jeu, variante })));
+  J.variantes('belote').forEach(([k]) => assert.deepStrictEqual(T(['belote', k]), k === 'deux' ? [1] : [2]));
+  assert.deepStrictEqual(T(['petanque', 'triplette']), [3]); assert.deepStrictEqual(T(['petanque', 'provencal']), [2, 3]);
+  assert.deepStrictEqual(T(['belote', 'coinche'], ['flechettes', '501']), [2]); assert.deepStrictEqual(T(['belote', 'coinche'], ['petanque', 'triplette']), []);
+  assert.deepStrictEqual(T(['belote', 'coinche'], ['autre', 'tarot']), [2]); assert.deepStrictEqual(T(['autre', 'tarot']), [1]);
+  Object.values(J.JEUX).forEach(j => { assert(j.sources.length); Object.values(j.variantes).forEach(v => assert(!v.equipes || v.equipes.includes(v.taille))); });
+});
+test('annonces des preneurs dedans et litige à la dernière donne', () => {
+  const s = (d, o) => M.F.belote(d, o).s, B = { mode: 'classique', capot: 252, donnes: 12, annonces: true };
+  assert.deepStrictEqual(s([{ e: 0, p: 50, belote: 0, an: [20, 50] }], B), [20, 232]);
+  assert.deepStrictEqual(s([{ e: 0, p: 100, an: [20, 0] }], B), [120, 62]);
+  assert.deepStrictEqual(s([{ e: 0, p: 85, c: 100, an: [50, 0] }], { mode: 'coinche', compte: 'faits', arrondi: true, annonces: true }), [0, 310]);
+  assert.deepStrictEqual(s([{ e: 0, p: 81 }], { ...B, donnes: 1 }), [81, 81]);
+});
 console.log(ok + ' tests réussis');

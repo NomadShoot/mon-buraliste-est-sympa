@@ -1,8 +1,12 @@
 /* Les jeux, leurs variantes, leurs règles et leurs réglages.
-   Pour ajouter un jeu ou une variante, il suffit de compléter JEUX. */
+   Pour ajouter un jeu ou une variante, il suffit de compléter JEUX.
+   cache : variante retirée, gardée pour que les anciens concours s'ouvrent encore.
+   Chaque règle vient des textes cités dans « sources ». VERIFIE : date du dernier contrôle.
+   taille : joueurs par équipe d'habitude. equipes : toutes les tailles possibles, si le jeu en accepte plusieurs. */
 (function (racine) {
-const X01 = (d, sortie, nom, aide) => ({ nom, aide, p: { cible: 2 }, o: { depart: d, sortie, entree: 'libre' }, feuille: 'x01' });
+const X01 = (d, sortie, nom, aide) => ({ nom, aide, p: { cible: 2 }, o: { depart: d, sortie, entree: 'libre' }, feuille: 'x01', equipes: [1, 2] });
 
+const VERIFIE = '2026-12-30';
 const JEUX = {
   petanque: {
     nom: 'Pétanque', lieu: 'Terrain', lieux: 'terrains', partie: 'partie', points: 'points', couleur: '#b4610f',
@@ -12,17 +16,24 @@ const JEUX = {
       doublette: { nom: 'Doublette', aide: '2 contre 2, 3 boules chacun', taille: 2 },
       triplette: { nom: 'Triplette', aide: '3 contre 3, 2 boules chacun', taille: 3, p: { duree: 55 } },
       tete: { nom: 'Tête-à-tête', aide: '1 contre 1, 3 boules chacun', taille: 1, p: { duree: 35 } },
-      provencal: { nom: 'Jeu provençal', aide: 'La longue, but entre 15 et 21 m', taille: 2, p: { duree: 75, cible: 11, exA: 11 } },
-      onze: { nom: 'Partie courte', aide: 'En 11 points, pour aller plus vite', taille: 2, p: { cible: 11, exA: 11, duree: 35 } },
-      tir: { nom: 'Concours de tir', aide: 'Chacun tire, on classe les scores', taille: 1, format: 'place' }
+      provencal: { nom: 'Jeu provençal', aide: 'La longue, but entre 15 et 20 m', taille: 2, equipes: [2, 3], p: { duree: 120 } },
+      onze: { nom: 'Partie courte', aide: 'En 11 points, permis en poules', taille: 2, equipes: [1, 2, 3], p: { cible: 11, exA: 11, duree: 35 } },
+      tir: { nom: 'Concours de tir', aide: '20 tirs sur 5 ateliers, noté sur 100', taille: 1, format: 'place' }
     },
     regles: [
-      ['Le but', 'Placer ses boules plus près du but (le cochonnet) que celles de l’autre équipe. La première équipe à 13 points gagne.'],
-      ['Commencer', 'On tire au sort. L’équipe qui gagne trace un rond, lance le but entre 6 et 10 mètres, puis joue la première boule.'],
-      ['À qui de jouer ?', 'L’équipe qui n’a pas le point rejoue, jusqu’à le reprendre ou ne plus avoir de boules. Ensuite, l’autre équipe joue ce qui lui reste.'],
+      ['Le but', 'Placer ses boules plus près du but (le cochonnet) que celles de l’autre équipe. La première équipe à 13 points gagne. En poules, on peut jouer en 11.'],
+      ['Les équipes', 'Triplette : 3 contre 3, 2 boules chacun. Doublette : 2 contre 2, 3 boules chacun. Tête-à-tête : 1 contre 1, 3 boules chacun.'],
+      ['Commencer', 'On tire au sort. L’équipe qui gagne pose un cercle de 50 cm, lance le but entre 6 et 10 mètres, puis joue la première boule. Les pieds restent dans le cercle jusqu’à ce que la boule touche le sol.'],
+      ['But mal lancé', 'À partir du 1er janvier 2027, on n’a droit qu’à un essai. S’il est raté, l’autre équipe prend le but à son tour.'],
+      ['À qui de jouer ?', 'L’équipe qui n’a pas le point rejoue, jusqu’à le reprendre ou ne plus avoir de boules. Ensuite, l’autre équipe joue ce qui lui reste. On a une minute par boule.'],
       ['Compter une mène', 'Quand toutes les boules sont jouées, l’équipe la plus proche marque 1 point par boule mieux placée que la meilleure boule adverse. Elle relance le but.'],
-      ['Combien de boules ?', 'En tête-à-tête et en doublette : 3 boules chacun. En triplette : 2 boules chacun.'],
-      ['Jeu provençal', 'Le but est lancé entre 15 et 21 mètres. On fait un pas pour pointer et trois pas d’élan pour tirer.']
+      ['Jeu provençal', 'En doublette ou en triplette, avec le but entre 15 et 20 mètres. On fait un pas pour pointer et trois pas pour tirer. Partie en 13 points, ou en 11 avant les demi-finales.'],
+      ['Concours de tir', '5 ateliers, 4 tirs par atelier, à 6, 7, 8 et 9 mètres. Chaque tir vaut 0, 1, 3 ou 5 points, donc 100 points au plus.']
+    ],
+    sources: [
+      ['Règlement officiel de pétanque 2027 (FIPJP)', 'https://www.ffpjp06.fr/wp-content/uploads/2026/12/FIPJP-Reglement-officiel-du-jeu-de-petanque-version-2027-FR.pdf'],
+      ['Règlement du jeu provençal 2024 (FFPJP)', 'https://www.ffpjp.org/portail/images/2024/arbitrage/Reglement_Jeu_Provençal_2024.pdf'],
+      ['Tir de précision 2025 (FIPJP)', 'https://www.fipjp.org/images/pdf/2025/tir-de-precision2025.pdf']
     ]
   },
   belote: {
@@ -30,22 +41,34 @@ const JEUX = {
     base: { cible: 0, exA: 1000, exB: 0, duree: 45, lieux: 4, classement: 'points', departage: 'diff', nul: true, surnombre: false, rondes: 4 },
     feuille: 'belote',
     variantes: {
-      classique: { nom: 'Belote classique', aide: 'Avec la carte retournée', taille: 2, o: { mode: 'classique', donnes: 12, objectif: 0, capot: 252, annonces: false } },
-      coinche: { nom: 'Coinche / contrée', aide: 'Avec enchères, on peut contrer', taille: 2, p: { exA: 1500, duree: 55 }, o: { mode: 'coinche', donnes: 12, objectif: 0, compte: 'faits', arrondi: true, annonces: false } },
+      classique: { nom: 'Belote classique', aide: 'Carte retournée, 12 donnes', taille: 2, o: { mode: 'classique', donnes: 12, objectif: 0, capot: 252, annonces: false } },
+      coinche: { nom: 'Coinche / contrée', aide: 'Avec enchères, sans annonces', taille: 2, p: { exA: 1500, duree: 55 }, o: { mode: 'coinche', donnes: 12, objectif: 0, compte: 'faits', arrondi: true, annonces: false } },
       moderne: { nom: 'Coinche sans-atout, tout-atout', aide: 'La coinche avec toutes les couleurs', taille: 2, p: { exA: 1500, duree: 55 }, o: { mode: 'coinche', donnes: 12, objectif: 0, compte: 'faits', arrondi: true, annonces: true } },
       annonces: { nom: 'Belote à annonces', aide: 'Tierce, cinquante, cent, carrés', taille: 2, o: { mode: 'classique', donnes: 12, objectif: 0, capot: 252, annonces: true } },
       mille: { nom: 'Partie en 1 000 points', aide: 'La première équipe à 1 000 gagne', taille: 2, p: { cible: 1000, duree: 60, classement: 'victoires', nul: false }, o: { mode: 'classique', donnes: 0, objectif: 1000, capot: 252, annonces: false } },
-      deux: { nom: 'Belote à deux', aide: '1 contre 1', taille: 1, p: { duree: 30 }, o: { mode: 'classique', donnes: 12, objectif: 0, capot: 252, annonces: false } }
+      deux: { nom: 'Belote à deux', aide: '1 contre 1, en 501 points', taille: 1, p: { cible: 501, duree: 30, classement: 'victoires', nul: false, exA: 501 }, o: { mode: 'classique', donnes: 0, objectif: 501, capot: 252, annonces: false } }
     },
     regles: [
-      ['Le but', 'Avec son partenaire assis en face, faire plus de points que l’autre équipe en gagnant des plis. On joue avec 32 cartes.'],
-      ['Distribuer', '3 cartes puis 2 à chacun, et on retourne la suivante. Chacun à son tour prend cette couleur comme atout, ou passe. Au deuxième tour, on peut choisir une autre couleur. Puis on complète à 8 cartes.'],
+      ['Le but', 'À 4 joueurs, 2 contre 2, partenaires face à face. Il faut faire plus de points que l’autre équipe en gagnant des plis. On joue avec 32 cartes.'],
+      ['Distribuer', '5 cartes à chacun, puis on retourne la suivante. Chacun à son tour prend cette couleur comme atout, ou passe. Au deuxième tour, on peut choisir une autre couleur. Puis on complète à 8 cartes.'],
       ['Jouer', 'On doit fournir la couleur demandée. Si on ne peut pas, on coupe à l’atout, sauf si son partenaire est maître. À l’atout, on doit monter si on peut.'],
       ['Valeur à l’atout', 'Valet 20, neuf 14, as 11, dix 10, roi 4, dame 3, huit et sept 0.'],
       ['Valeur hors atout', 'As 11, dix 10, roi 4, dame 3, valet 2, neuf, huit et sept 0.'],
-      ['Compter une donne', 'Le dernier pli vaut 10 points de plus (dix de der), soit 162 en tout. Si les preneurs font moins que la défense, ils sont dedans et la défense prend tout.'],
-      ['Belote et rebelote', 'Roi et dame d’atout dans la même main : 20 points, gardés même si on est dedans.'],
-      ['Coinche', 'On annonce un contrat de 80 à 160, ou capot. L’adversaire peut contrer (coincher), et le preneur surcontrer.']
+      ['Compter une donne', 'Le dernier pli vaut 10 points de plus (dix de der), soit 162 en tout. Si les preneurs font moins que la défense, ils sont dedans et la défense marque 162. Tous les plis pour la même équipe, c’est le capot : 252 points.'],
+      ['Égalité (litige)', 'La défense marque ses points. Ceux des preneurs vont à l’équipe qui gagne la donne suivante. À la dernière donne, chacun marque les siens.'],
+      ['Belote et rebelote', 'Roi et dame d’atout dans la même main : 20 points, gardés même si on est dedans. Il faut le dire en jouant les deux cartes.'],
+      ['Les annonces', 'Seulement si on les a prévues avant de jouer. Tierce 20, cinquante 50, cent 100. Carré de valets 200, de neufs 150, d’as, dix, rois ou dames 100. Si les preneurs sont dedans, leurs annonces vont à la défense.'],
+      ['Coinche ou contrée', 'On annonce un contrat de 80 à 160, de 10 en 10, ou capot. L’adversaire peut coincher (contrer) : le contrat compte double. Le preneur peut surcoincher : il compte quatre fois. S’il est chuté, la défense marque 160 plus le contrat.'],
+      ['Sans-atout et tout-atout', 'Variante de la coinche. Sans atout, l’as vaut 19 et rien ne coupe. Tout atout, le valet vaut 13 ou 14 et le neuf 9, selon les tables. Le total reste à 162.'],
+      ['Belote à deux', 'Une adaptation à 1 contre 1, sans règlement officiel. Une partie des cartes se pose sur la table, moitié cachée, moitié visible. Les cartes gardent la même valeur. Mettez-vous d’accord sur la distribution avant de commencer.'],
+      ['En concours', 'L’usage est de jouer 4 parties de 12 donnes et de classer sur le total des points.']
+    ],
+    sources: [
+      ['Règles officielles de la belote (FF Belote)', 'https://www.ffbelote.org/wp-content/uploads/2016/01/regles-officielles-de-la-Belote-27-01-2016.pdf'],
+      ['Belote avec ou sans annonces (FF Belote)', 'https://www.ffbelote.org/reglements-de-la-belote-avec-ou-sans-annonce/'],
+      ['Règles de la belote contrée (FF Belote)', 'https://www.ffbelote.org/wp-content/uploads/2015/11/REGLES-DE-LA-BELOTE-CONTREE.pdf'],
+      ['Exemple de règlement de concours (Pont-de-Claix)', 'https://www.pontdeclaix.fr/sites/default/files/2024-01/65a68d18ab985_rglementconcoursdebelote.pdf'],
+      ['Belote à deux (Exoty)', 'https://exoty.com/regles-belote-a-2']
     ]
   },
   flechettes: {
@@ -54,28 +77,38 @@ const JEUX = {
     feuille: 'plusun',
     variantes: {
       301: { ...X01(301, 'libre', '301', 'Le plus simple pour débuter'), taille: 1, p: { cible: 2, duree: 15 } },
-      501: { ...X01(501, 'double', '501 double out', 'Le classique, finir sur un double'), taille: 1, p: { cible: 2, duree: 20 } },
+      501: { ...X01(501, 'double', '501 double out', 'Celui des compétitions, finir sur un double'), taille: 1, p: { cible: 2, duree: 20 } },
       '501s': { ...X01(501, 'libre', '501 sortie simple', 'Le 501 sans obligation de double'), taille: 1, p: { cible: 2, duree: 20 } },
-      701: { ...X01(701, 'double', '701 en équipe', '2 contre 2, chacun son tour'), taille: 2, p: { cible: 2, duree: 30 } },
-      cricket: { nom: 'Cricket', aide: 'Fermer du 15 au 20 et la bulle', taille: 1, feuille: 'cricket', o: { coupe: false }, p: { duree: 25 } },
-      cut: { nom: 'Cricket cut-throat', aide: 'Les points vont à l’adversaire', taille: 1, feuille: 'cricket', o: { coupe: true }, p: { duree: 25 } },
-      horloge: { nom: 'Tour de l’horloge', aide: 'Toucher de 1 à 20 dans l’ordre', taille: 1, p: { duree: 15 } },
-      halve: { nom: 'Halve-it', aide: 'Cible manquée, score divisé par 2', taille: 1, p: { duree: 15 } },
+      701: { ...X01(701, 'double', '701 en équipe', '2 contre 2, chacun son tour'), taille: 2, cache: true, p: { cible: 2, duree: 30 } },
+      cricket: { nom: 'Cricket', aide: 'Fermer du 15 au 20 et le centre', taille: 1, equipes: [1, 2], feuille: 'cricket', o: { coupe: false }, p: { duree: 25 } },
+      cut: { nom: 'Cricket cut-throat', aide: 'Les points vont à l’adversaire', taille: 1, cache: true, feuille: 'cricket', o: { coupe: true }, p: { duree: 25 } },
+      horloge: { nom: 'Tour de l’horloge', aide: 'Toucher de 1 à 20 dans l’ordre', taille: 1, p: { cible: 1, exA: 1, duree: 15 } },
+      halve: { nom: 'Halve-it', aide: 'Tous ensemble, cible manquée : score divisé par 2', taille: 1, format: 'place' },
       killer: { nom: 'Killer', aide: 'Tous ensemble, le dernier en vie gagne', taille: 1, format: 'place' },
       shanghai: { nom: 'Shanghai', aide: 'Tous ensemble, 7 numéros à viser', taille: 1, format: 'place' },
-      volee: { nom: 'Meilleur score', aide: 'Tous ensemble, le plus de points gagne', taille: 1, format: 'place' }
+      volee: { nom: 'Count-up', aide: 'Tous ensemble, le plus de points en 8 tours', taille: 1, format: 'place' }
     },
     regles: [
       ['La cible', 'Centre de la cible à 1,73 m du sol. On lance à 2,37 m de la face de la cible. Chacun lance 3 fléchettes, puis c’est à l’autre.'],
+      ['Seul ou à deux', 'On joue à 1 contre 1, ou en doublette à 2 contre 2. En doublette, l’équipe a un seul score et les partenaires lancent chacun leur tour.'],
       ['Les points', 'Le petit anneau extérieur compte double, l’anneau du milieu compte triple. Le centre vaut 25, et 50 en plein milieu.'],
-      ['301, 501, 701', 'On part de ce nombre et on descend exactement à zéro. Si on dépasse, le tour ne compte pas.'],
-      ['Double out', 'La dernière fléchette doit être dans un double (ou en plein centre). Rester à 1 ne compte pas non plus.'],
+      ['301 et 501', 'On part de ce nombre et on descend exactement à zéro. Si on dépasse, le tour ne compte pas. Les compétitions se jouent en 501, en plusieurs manches.'],
+      ['Double out', 'La dernière fléchette doit être dans un double, ou en plein centre. Rester à 1 ne compte pas non plus. Pour débuter, on peut s’en passer.'],
       ['Cricket', 'On vise 15, 16, 17, 18, 19, 20 et le centre. Trois touches ferment un numéro. Tant que l’adversaire ne l’a pas fermé, chaque touche en plus rapporte des points. Il faut tout fermer et avoir au moins autant de points.'],
-      ['Cut-throat', 'Comme le cricket, mais les points vont à l’adversaire. Le plus petit score gagne.'],
       ['Tour de l’horloge', 'Toucher 1, puis 2, et ainsi de suite jusqu’à 20. Le premier arrivé gagne.'],
-      ['Halve-it', 'À chaque tour, une cible imposée. Si aucune fléchette ne la touche, le score est divisé par deux.'],
-      ['Killer', 'Chacun a son numéro et 3 vies. On touche le double de son numéro pour devenir killer, puis les doubles des autres pour leur retirer des vies.'],
-      ['Shanghai', 'On vise le 1 au premier tour, le 2 au deuxième, jusqu’au 7. Simple, double et triple dans le même tour : victoire immédiate.']
+      ['Halve-it', 'On choisit les cibles avant de commencer. À chaque tour, si aucune fléchette ne touche la cible, le score est divisé par deux. Le plus gros score gagne.'],
+      ['Killer', 'Chacun lance une fléchette de sa mauvaise main pour avoir son numéro. On le touche pour gagner des vies : simple 1, double 2, triple 3. À 3 vies, on devient killer et on vise les numéros des autres pour leur en retirer. Le dernier en vie gagne.'],
+      ['Shanghai', 'On vise le 1 au premier tour, le 2 au deuxième, jusqu’au 7. Le plus de points gagne. Simple, double et triple dans le même tour : victoire immédiate.'],
+      ['Count-up', '8 tours de 3 fléchettes, tous les points s’ajoutent. Le plus gros total gagne.']
+    ],
+    sources: [
+      ['Règlement sportif (FF Darts)', 'https://www.ffdarts.fr/wp-content/uploads/2023/10/Reglement-sportif-OF_V1.pdf'],
+      ['Règles de jeu (World Darts Federation)', 'https://site.dartswdf.com/wp-content/uploads/2020/05/2018-02-28_WDF_Playing_and_Tournament_Rules_rev20.pdf'],
+      ['Cricket (Wikipédia, en anglais)', 'https://en.wikipedia.org/wiki/Cricket_(darts)'],
+      ['Killer (Darts Corner, en anglais)', 'https://www.dartscorner.co.uk/blogs/how-to/how-to-play-killer-darts'],
+      ['Shanghai (DartCounter, en anglais)', 'https://dartcounter.net/games/shanghai'],
+      ['Halve-it (Wikipédia, en anglais)', 'https://en.wikipedia.org/wiki/Halve_it'],
+      ['Count-up (DARTSLIVE, en anglais)', 'https://www.dartslive.com/beginner/en/countup/index.html']
     ]
   },
   autre: {
@@ -83,16 +116,36 @@ const JEUX = {
     base: { cible: 0, exA: 1, exB: 0, duree: 20, lieux: 2, classement: 'victoires', departage: 'diff', nul: false, surnombre: false, rondes: 4 },
     feuille: 'plusun',
     variantes: {
-      babyfoot: { nom: 'Baby-foot', aide: '2 contre 2, en 10 buts', taille: 2, p: { cible: 10, exA: 10, exB: 5, duree: 12 } },
-      billard: { nom: 'Billard', aide: '1 contre 1, en manches', taille: 1, p: { cible: 2, exA: 2, duree: 25 } },
-      tarot: { nom: 'Tarot', aide: 'On classe les scores à la fin', taille: 1, format: 'place' },
+      babyfoot: { nom: 'Baby-foot de bar', aide: 'Le premier à 10 buts', taille: 2, equipes: [1, 2], p: { cible: 10, exA: 10, exB: 5, duree: 12 } },
+      babyfootc: { nom: 'Baby-foot compétition', aide: '3 manches gagnantes de 5 buts', taille: 2, equipes: [1, 2], p: { cible: 3, exA: 3, duree: 25 } },
+      billard: { nom: 'Billard', aide: 'Blackball, en 2 manches gagnantes', taille: 1, equipes: [1, 2], p: { cible: 2, exA: 2, duree: 25 } },
+      tarot: { nom: 'Tarot', aide: 'Chacun pour soi, par tables de 4', taille: 1, format: 'place' },
       poker: { nom: 'Poker (classement)', aide: 'On note l’ordre d’arrivée', taille: 1, format: 'place' },
-      quiz: { nom: 'Quiz', aide: 'On classe les scores à la fin', taille: 1, format: 'place' },
-      libre: { nom: 'Jeu libre', aide: 'À vous de choisir', taille: 1 }
+      quiz: { nom: 'Quiz', aide: 'On classe les scores à la fin', taille: 1, equipes: [1, 2, 3, 4], format: 'place' },
+      libre: { nom: 'Jeu libre', aide: 'À vous de choisir', taille: 1, equipes: [1, 2, 3, 4] }
     },
-    regles: [['Jeu libre', 'Choisissez le nom, le nombre de points et la formule dans les réglages. L’appli s’occupe du tirage et du classement.']]
+    regles: [
+      ['Baby-foot', 'À 1 contre 1 ou 2 contre 2. Au bar, on joue le plus souvent en 10 buts. En compétition, il faut gagner 3 manches de 5 buts et les roulettes sont interdites. Celui qui encaisse remet la balle en jeu.'],
+      ['Billard (blackball)', 'Chacun empoche les billes de sa couleur, puis la noire. Empocher la noire trop tôt fait perdre la partie. Après une faute, l’adversaire a un coup libre, puis il joue sa visite.'],
+      ['Tarot', 'La règle générale est à 4, chacun pour soi, le preneur seul contre les trois autres. Points à faire selon les bouts : aucun 56, un 51, deux 41, trois 36. On ajoute 25 et on multiplie : prise par 1, garde par 2, garde sans par 4, garde contre par 6. On classe sur le total.'],
+      ['Quiz et jeu libre', 'Choisissez le nom, les points et la formule dans les réglages. L’appli s’occupe du tirage et du classement.']
+    ],
+    sources: [
+      ['Baby-foot, règles officielles et de bar', 'https://www.baby-foot.com/regles-baby-foot/'],
+      ['Blackball International, règles 2024 (en anglais)', 'https://www.slideshare.net/slideshow/blackball-international-rules-2024-v1-pdf/270364087'],
+      ['Règlement du tarot, donnes libres (FF Tarot)', 'https://fftarot.fr/assets/documents/ReglementFFT_DonnesLibres.pdf']
+    ]
   }
 };
+
+const variantes = jeu => Object.entries(JEUX[jeu].variantes).filter(([, v]) => !v.cache);
+const tailles = e => { const v = JEUX[e.jeu].variantes[e.variante]; return v.equipes || [v.taille]; };
+/* Tailles d'équipe qui vont à toutes les épreuves d'un concours. Une épreuve sans match ne compte que s'il n'y a qu'elles.
+   Liste vide : aucune équipe ne peut tout jouer, il faut changer de partenaires d'une partie à l'autre. */
+function taillesCommunes(L) {
+  const duels = L.filter(e => JEUX[e.jeu].variantes[e.variante].format !== 'place');
+  return (duels.length ? duels : L).reduce((t, e) => t.filter(n => tailles(e).includes(n)), [1, 2, 3, 4]);
+}
 
 const FORMATS = {
   rondes: { nom: 'Tout le monde joue', court: 'Parties', aide: 'Chacun fait le même nombre de parties, puis on classe. Personne n’est éliminé.' },
@@ -124,23 +177,22 @@ const CHAMPS = [
   { k: 'nul', l: 'Match nul autorisé', t: 'b', g: 'a', si: p => qualif(p) && !(p.format === 'poules' && p.typePoule === 'barrage') },
   { k: 'exA', l: 'Points gagnés si exempt', t: 'n', min: 0, max: 5000, g: 'a', aide: 'Quand le nombre est impair', si: p => p.format === 'rondes' },
   { k: 'exB', l: 'Points encaissés si exempt', t: 'n', min: 0, max: 5000, g: 'a', si: p => p.format === 'rondes' },
-  { k: 'surnombre', l: 'Compléter avec un joueur en plus', t: 'b', g: 'a', aide: 'Un 3 contre 2 plutôt qu’un exempt', si: (p, c) => p.format === 'rondes' && c.tournante }
+  { k: 'surnombre', l: 'Compléter avec un joueur en plus', t: 'b', g: 'a', aide: 'Un 3 contre 2 plutôt qu’un exempt', si: (p, c, e) => p.format === 'rondes' && c.tournante && e.jeu === 'petanque' }
 ];
 const OPTIONS = [
-  { k: 'depart', l: 'Départ', t: 'c', num: 1, c: [[301, '301'], [501, '501'], [701, '701'], [901, '901'], [1001, '1001']] },
+  { k: 'depart', l: 'Départ', t: 'c', num: 1, c: [[301, '301'], [501, '501'], [701, '701']] },
   { k: 'entree', l: 'Entrée', t: 'c', c: [['libre', 'Libre'], ['double', 'Sur un double (double in)']] },
   { k: 'sortie', l: 'Sortie', t: 'c', c: [['libre', 'Libre'], ['double', 'Sur un double (double out)'], ['master', 'Double ou triple (master out)']] },
-  { k: 'coupe', l: 'Cut-throat (points à l’adversaire)', t: 'b' },
+  { k: 'coupe', l: 'Cut-throat (points à l’adversaire)', t: 'b', si: o => o.coupe },
   { k: 'mode', l: 'Façon de prendre', t: 'c', c: [['classique', 'Carte retournée'], ['coinche', 'Enchères (coinche)']] },
   { k: 'donnes', l: 'Donnes par partie', t: 'n', min: 0, max: 60, aide: '0 = jouer jusqu’à un score' },
   { k: 'objectif', l: 'Ou partie en … points', t: 'n', min: 0, max: 5000, aide: '0 = pas de limite' },
   { k: 'compte', l: 'Compte des points', t: 'c', c: [['faits', 'Points faits + contrat'], ['demandes', 'Contrat seulement']], si: o => o.mode === 'coinche' },
   { k: 'arrondi', l: 'Arrondir à la dizaine', t: 'b', si: o => o.mode === 'coinche' },
-  { k: 'capot', l: 'Valeur du capot', t: 'c', num: 1, c: [[252, '252 points'], [162, '162 points']], si: o => o.mode === 'classique' },
   { k: 'annonces', l: 'Compter les annonces', t: 'b' }
 ];
 const BASE = { format: 'rondes', rondes: 4, tirage: 'hasard', classement: 'victoires', departage: 'diff', taillePoule: 4, qualifies: 2, typePoule: 'tous', finale: 0, consolante: true, petite: true, lieux: 4, cible: 0, nul: false, exA: 1, exB: 0, duree: 30, chrono: 0, retour: false, surnombre: false };
 
-const X = { JEUX, FORMATS, CHAMPS, OPTIONS, BASE };
+const X = { JEUX, VERIFIE, variantes, tailles, taillesCommunes, FORMATS, CHAMPS, OPTIONS, BASE };
 if (typeof module !== 'undefined') module.exports = X; else racine.Jeux = X;
 })(this);

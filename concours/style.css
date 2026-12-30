@@ -316,3 +316,5 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
  main{padding:0;max-width:none}.tetiere{margin:0;padding:0;background:none;color:#000}.tetiere *{color:#000!important}.m,.carte,.tab{break-inside:avoid;box-shadow:none;border:1px solid #999}
  .arbre{overflow:visible;flex-wrap:wrap}
 }
+
+.src{border-top:1px solid #eadfce;margin-top:16px;padding-top:12px}.src ul{margin:6px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px}.src p{margin:0}
