@@ -318,6 +318,7 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
  .arbre{overflow:visible;flex-wrap:wrap}
 }
 
+.lot{border:0;background:none;padding:6px 0 0;color:var(--bd2);font-weight:600;font-size:13.5px;text-decoration:underline;text-underline-offset:4px;min-height:36px;text-align:left}
 /* les chiffres : même écriture que le texte, tous à la même hauteur */
 .mq .gros,.affi,.marches strong,.ligne strong,.chiffres dd,.cri .num,.podium div b{font-family:"Work Sans",system-ui,sans-serif;font-weight:600;letter-spacing:-.02em}
 /* téléphone : tout tient dans la largeur, écritures fines ; les champs restent à 16 px, sinon l'iPhone zoome */
@@ -340,3 +341,4 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
  .arbre{display:grid;gap:14px;overflow:visible;padding:0;margin:0}.arbre .col{max-width:none}.arbre .col h3{min-height:0;margin-bottom:7px;place-items:center start}
 }
 .src{border-top:1px solid #eadfce;margin-top:13px;padding-top:10px}.src ul{margin:6px 0 0;padding-left:16px;display:grid;gap:8px;font-size:13.5px}.src p{margin:0}
+@media(max-width:360px){.puces.une button{font-size:12px;padding:0 2px}}

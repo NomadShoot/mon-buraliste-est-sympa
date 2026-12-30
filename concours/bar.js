@@ -47,8 +47,10 @@ function dePartie(E, x) {
   return { nom: x.nom, date: new Date(x.t).toISOString().slice(0, 10), t: x.t, parties: [{ t: x.t, j: x.jeu, v: x.variante || '', a, b, r: x.r }], gains: x.gain ? [{ j: x.jeu, a }] : [], noms };
 }
 
-/* Le tableau : victoires, séries, concours gagnés. f = { jeu, depuis, jusqua, tri } */
-const TRIS = { v: ['v', 'taux', 'c'], taux: ['taux', 'v', 'c'], c: ['c', 'v', 'taux'], record: ['record', 'v', 'taux'], serie: ['serie', 'v', 'taux'] };
+/* Les Pélicoins : 1 par partie jouée, 3 de plus par victoire. Pas de prime pour un concours gagné : tout le monde ne peut pas y venir. */
+const GAIN = { partie: 1, victoire: 3 };
+/* Le tableau : Pélicoins, victoires, séries, concours gagnés. f = { jeu, depuis, jusqua, tri } */
+const TRIS = { p: ['p', 'v', 'taux'], v: ['v', 'taux', 'c'], taux: ['taux', 'v', 'c'], c: ['c', 'v', 'taux'], record: ['record', 'v', 'taux'], serie: ['serie', 'v', 'taux'] };
 function tableau(E, f) {
   f = f || {}; const S = {}, P = [], G = [];
   const dedans = t => (!f.depuis || t >= f.depuis) && (!f.jusqua || t < f.jusqua);
@@ -63,15 +65,23 @@ function tableau(E, f) {
     if (p.r === k) { x.v++; x.serie++; x.record = Math.max(x.record, x.serie); } else { x.serie = 0; if (p.r === 'n') x.n++; else x.d++; }
   })));
   G.forEach(g => new Set(g.a.map(l)).forEach(x => { if (x) x.c++; }));
-  const L = Object.values(S).filter(x => x.j || x.c), cles = TRIS[f.tri] || TRIS.v;
-  L.forEach(x => { x.taux = x.j ? x.v / x.j : 0; x.peu = f.tri === 'taux' && x.j < 5 ? 1 : 0; });
+  const L = Object.values(S).filter(x => x.j || x.c), cles = TRIS[f.tri] || TRIS.p;
+  L.forEach(x => { x.taux = x.j ? x.v / x.j : 0; x.p = x.j * GAIN.partie + x.v * GAIN.victoire; x.peu = f.tri === 'taux' && x.j < 5 ? 1 : 0; });
   const cmp = (x, y) => { if (x.peu !== y.peu) return x.peu - y.peu; for (const k of cles) if (x[k] !== y[k]) return y[k] - x[k]; return 0; };
   L.sort((x, y) => cmp(x, y) || x.nom.localeCompare(y.nom, 'fr'));
   L.forEach((x, i) => { x.rang = i && !cmp(L[i - 1], x) ? L[i - 1].rang : i + 1; });
   return L;
 }
 const mois = (d, n) => new Date(d.getFullYear(), d.getMonth() + (n || 0), 1).getTime();
-function joueurDuMois(E, d, jeu) { const L = tableau(E, { depuis: mois(d), jusqua: mois(d, 1), jeu }); return L.filter(x => x.rang === 1 && x.v > 0); }
+function joueurDuMois(E, d, jeu) { const L = tableau(E, { depuis: mois(d), jusqua: mois(d, 1), jeu }); return L.filter(x => x.rang === 1 && x.p > 0); }
+/* Les gagnants des mois terminés, du plus récent au plus ancien */
+function palmares(E, d) {
+  const S = new Set(), fin = mois(d); for (const k in E) { const r = k[0] === 'r' && E[k].data; if (r) (r.parties || []).forEach(p => { if (p.t && p.t < fin) S.add(mois(new Date(p.t))); }); }
+  return [...S].sort((a, b) => b - a).map(t => ({ t, L: joueurDuMois(E, new Date(t)) })).filter(x => x.L.length);
+}
+/* La récompense du mois, un texte libre rangé avec les résultats pour suivre le lieu en ligne */
+const RECOMPENSE = 'recompense';
+const recompense = E => { const x = E['r|' + RECOMPENSE]; return x && x.data ? String(x.data.nom || '') : ''; };
 /* Propositions pendant la frappe : ceux dont un mot commence par le texte, les plus habitués d'abord. */
 function proposer(L, texte, max) {
   const q = plat(texte); if (!q) return [];
@@ -87,7 +97,7 @@ function assainir(g, d) {
 /* Distance en mètres entre deux points */
 function distance(p, q) { const r = Math.PI / 180, x = (q[1] - p[1]) * r * Math.cos((p[0] + q[0]) / 2 * r), y = (q[0] - p[0]) * r; return Math.sqrt(x * x + y * y) * 6371000; }
 
-const pur = { plat, cleNom, propre, provisoire, couper, membresDe, resoudre, suivre, deConcours, dePartie, tableau, joueurDuMois, proposer, assainir, distance, mois };
+const pur = { plat, cleNom, propre, provisoire, couper, membresDe, resoudre, suivre, deConcours, dePartie, tableau, joueurDuMois, palmares, recompense, GAIN, proposer, assainir, distance, mois };
 if (typeof module !== 'undefined') { module.exports = pur; return; }
 
 /* ---------- enregistrement sur l'appareil ---------- */
@@ -122,6 +132,7 @@ function noter(id, l, data) {
 }
 const noterConcours = c => noter(c.id, c.lieu, !c.lieu || c.suivi === false ? null : deConcours(c, entrees(c.lieu)));
 const noterPartie = (id, l, x) => noter(id, l, x && dePartie(entrees(l), x));
+function poserRecompense(l, t) { const b = base(); if (!b.lieux[l]) return; t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (poser(b, l, 'r|' + RECOMPENSE, t ? { nom: t, date: '', t: 0, parties: [], gains: [] } : null)) { poserBase(b); bientot(); } }
 function renommer(l, id, nom) {
   const b = base(), E = b.e[l]; nom = propre(nom); if (!nom) return;
   const autre = Object.keys(E).find(k => k[0] === 'j' && k.slice(2) !== id && E[k].data && !E[k].data.vers && cleNom(E[k].data.nom) === cleNom(nom));
@@ -239,5 +250,5 @@ document.addEventListener('keydown', e => { if (!sug || e.target !== sug.i) retu
 window.addEventListener('scroll', fermer, true);
 const qr = t => { const q = racine.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); };
 
-racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, reunir, effacer, connus, synchro, enLigne, activer, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
+racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, poserRecompense, reunir, effacer, connus, synchro, enLigne, activer, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
 })(this);
