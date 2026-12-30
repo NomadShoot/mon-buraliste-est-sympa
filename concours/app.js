@@ -67,7 +67,7 @@ function champ(def, val, attr, e, fige) {
 }
 const ctx = c => ({ tournante: M.estTournante(c) });
 function champsEpreuve(c, e, i, groupe) {
-  return J.CHAMPS.filter(f => (!groupe || f.g === groupe) && (!f.si || f.si(e.p, ctx(c)))).map(f => champ(f, e.p[f.k], `data-ch="p.${f.k}" data-i="${i}"`, e, e.lance && f.v)).join('');
+  return J.CHAMPS.filter(f => (!groupe || f.g === groupe) && (!f.si || f.si(e.p, ctx(c), e))).map(f => champ(f, e.p[f.k], `data-ch="p.${f.k}" data-i="${i}"`, e, e.lance && f.v)).join('');
 }
 const champsOptions = (e, i) => J.OPTIONS.filter(f => f.k in e.o && (!f.si || f.si(e.o))).map(f => champ(f, e.o[f.k], `data-ch="o.${f.k}" data-i="${i}"`, e)).join('');
 /* Applique la valeur d'un champ de réglage à une épreuve */
@@ -100,7 +100,16 @@ let D = null;
 const neuf = () => { const c = M.nouveauConcours(''); c.nom = ''; c.lieu = B.dernier(); return { n: 1, c, tirage: false, seuls: [], simul: false, touche: {}, err: '', nb: 0, prop: '' }; };
 const seule = c => c.taille === 1;
 function conseil(i) { const e = D.c.epreuves[i]; Object.assign(e.p, M.conseiller(D.c, e, Math.max(2, M.actifs(D.c).length))); }
-function tailleAuto() { const d = D.c.epreuves.filter(e => e.p.format !== 'place'); poserTaille(Math.max(1, ...d.map(e => e.taille))); }
+/* Après un changement de jeu : une taille d'équipe qui existe partout. S'il n'y en a pas, chacun joue pour soi avec des partenaires qui changent. */
+function tailleAuto() {
+  const c = D.c, P = J.taillesCommunes(c.epreuves), d = c.epreuves.filter(e => auto(e).format !== 'place'), voulue = Math.max(1, ...d.map(e => e.taille));
+  if (!c.epreuves.length) return;
+  if (!P.length) { poserTaille(voulue); if (!M.estTournante(c)) A.mode('tournante'); D.force = true; return; }
+  const k = P.includes(voulue) ? voulue : P[0];
+  if (D.force) { c.taille = k; A.mode('equipes'); D.force = false; }
+  poserTaille(k); d.forEach(e => { if (e.taille > k) e.taille = k; }); if (k === 1) chacunSeul();
+}
+function chacunSeul() { const c = D.c; if (D.tirage) c.participants = D.seuls; D.tirage = false; c.mode = 'equipes'; }
 /* Arrivée par le bouton + : le jeu touché est déjà choisi. Les noms d'un brouillon en cours sont gardés. */
 function depart(jeu, variante) {
   if (!D || !(D.seuls.length || D.c.participants.length)) D = neuf();
@@ -110,19 +119,26 @@ function depart(jeu, variante) {
   if (Object.hasOwn(J.JEUX[jeu].variantes, variante)) { if (e.variante !== variante) D.c.epreuves[0] = M.nouvelleEpreuve(jeu, variante); D.n = 2; }
   tailleAuto();
 }
+/* On ne propose que les tailles d'équipe qui existent dans les jeux choisis */
+function quiJoue(c) {
+  const P = J.taillesCommunes(c.epreuves), duel = c.epreuves.filter(e => auto(e).format !== 'place');
+  if (P.length > 1) return `<div class="seg egal" role="group" aria-label="Joueurs par équipe">${P.map(n => `<button data-a="taille" data-x="${n}" aria-pressed="${c.taille === n}">${duel.length ? n + ' contre ' + n : n > 1 ? 'Équipes de ' + n : 'Seul'}</button>`).join('')}</div>`;
+  if (!P.length) return `<p class="soft">Chacun s’inscrit seul. L’appli forme les équipes à chaque partie : ${duel.map(e => `${esc(M.nomEpreuve(e))} à ${e.taille} contre ${e.taille}`).join(', ')}.</p>`;
+  return `<p class="soft">${!duel.length ? 'Chacun joue pour soi.' : P[0] === 1 ? 'On joue à 1 contre 1.' : `On joue à ${P[0]} contre ${P[0]}, donc à ${2 * P[0]} par ${J.JEUX[duel[0].jeu].lieu.toLowerCase()}.`}</p>`;
+}
 function vNouveau() {
   if (!D) D = neuf();
   const c = D.c, tete = entete('Nouveau concours', { retour: ['#/', 'Accueil'], bas: `<ol class="etapes">${['Les jeux', 'Les inscrits', 'La formule'].map((t, i) => `<li class="${D.n === i + 1 ? 'on' : D.n > i + 1 ? 'fait' : ''}" ${D.n === i + 1 ? 'aria-current="step"' : ''}><i>${D.n > i + 1 ? '✓' : i + 1}</i>${t}</li>`).join('')}</ol>` });
   const pied = (t, ok) => `<div class="pile pied"><p class="err" role="alert">${esc(D.err)}</p><div class="rang">${D.n > 1 ? '<button class="b" data-a="prec">Retour</button>' : ''}${ok || `<button class="b pri xl" data-a="suiv">${t}</button>`}</div></div>`;
   if (D.n === 1) {
     vue.innerHTML = tete + `<section class="pile"><h2>À quoi joue-t-on ?</h2><p class="soft">Un seul jeu, ou plusieurs pour un concours jumelé avec un classement général.</p><div class="jeux duo">${Object.keys(J.JEUX).map(k => `<button class="jeu" style="--jeu:${J.JEUX[k].couleur}" data-a="jeu" data-x="${k}" aria-pressed="${c.epreuves.some(e => e.jeu === k)}">${ico(k)}<b>${J.JEUX[k].nom}</b><span>${{ petanque: 'Doublette, triplette, provençal…', belote: 'Classique, coinche, à annonces…', flechettes: '301, 501, cricket, killer…', autre: 'Baby-foot, tarot, billard, quiz…' }[k]}</span></button>`).join('')}</div></section>
-    ${c.epreuves.length > 1 ? `<p class="carte"><b>Concours jumelé.</b> Les mêmes ${M.estTournante(c) ? 'joueurs font' : 'équipes font'} les ${c.epreuves.length} épreuves, et l’appli additionne tout.</p>` : ''}
-    ${c.epreuves.map((e, i) => `<section class="pile" ${i ? '' : 'id="variantes"'} style="--jeu:${couleur(e)}"><div class="rang"><h2>${esc(J.JEUX[e.jeu].nom)}, quelle variante ?</h2>${c.epreuves.length > 1 ? `<button class="b lien pousse" data-a="oter" data-x="${i}">Retirer</button>` : ''}</div><div class="choix">${Object.entries(J.JEUX[e.jeu].variantes).map(([k, v]) => `<button class="ch" data-a="variante" data-i="${i}" data-x="${k}" aria-pressed="${e.variante === k}"><b>${esc(v.nom)}</b><span>${esc(v.aide)}</span></button>`).join('')}</div>${c.epreuves.findLastIndex(x => x.jeu === e.jeu) === i ? `<div><button class="b lien" data-a="doubler" data-x="${e.jeu}">Ajouter une autre épreuve : ${esc(J.JEUX[e.jeu].nom.toLowerCase())}</button></div>` : ''}</section>`).join('')}` + pied('Continuer');
+    ${c.epreuves.length > 1 ? `<p class="carte"><b>Concours jumelé.</b> Les mêmes ${M.estTournante(c) ? 'joueurs font' : 'équipes font'} les ${c.epreuves.length} épreuves, et l’appli additionne tout.${D.force ? ' Ces jeux ne se jouent pas avec le même nombre de partenaires : chacun joue donc pour soi, et l’appli forme les équipes à chaque partie.' : ''}</p>` : ''}
+    ${c.epreuves.map((e, i) => `<section class="pile" ${i ? '' : 'id="variantes"'} style="--jeu:${couleur(e)}"><div class="rang"><h2>${esc(J.JEUX[e.jeu].nom)}, quelle variante ?</h2>${c.epreuves.length > 1 ? `<button class="b lien pousse" data-a="oter" data-x="${i}">Retirer</button>` : ''}</div><div class="choix">${J.variantes(e.jeu).map(([k, v]) => `<button class="ch" data-a="variante" data-i="${i}" data-x="${k}" aria-pressed="${e.variante === k}"><b>${esc(v.nom)}</b><span>${esc(v.aide)}</span></button>`).join('')}</div>${c.epreuves.findLastIndex(x => x.jeu === e.jeu) === i ? `<div><button class="b lien" data-a="doubler" data-x="${e.jeu}">Ajouter une autre épreuve : ${esc(J.JEUX[e.jeu].nom.toLowerCase())}</button></div>` : ''}</section>`).join('')}` + pied('Continuer');
   } else if (D.n === 2) {
     const L = D.tirage ? D.seuls : c.participants, solo = D.tirage || M.estTournante(c) || seule(c), qui = solo ? 'joueur' : 'équipe', nb = combien(), props = propositions(nb), manque = Math.floor((solo ? nb : nb / c.taille) - L.length);
-    const modes = seule(c) ? '' : `<div class="choix">${[['equipes', 'Les équipes sont déjà faites', `Vous tapez les ${c.taille} noms de chaque équipe.`], ['tirage', 'Tirer les équipes au sort', 'Vous tapez les joueurs, l’appli forme les équipes.'], ['tournante', 'Changer d’équipe à chaque partie', 'La mêlée : chacun joue pour soi, avec des partenaires différents.']].map(([k, t, a]) => `<button class="ch" data-a="mode" data-x="${k}" aria-pressed="${(D.tirage ? 'tirage' : c.mode) === k}"><b>${t}</b><span>${a}</span></button>`).join('')}</div>`;
-    const ref = c.epreuves.find(e => e.p.format !== 'place'), choisie = propChoisie(props), trop = !seule(c) && nb % c.taille, plus = c.taille - nb % c.taille;
-    vue.innerHTML = tete + `<section class="pile"><h2>Qui joue ?</h2><div class="seg egal" role="group" aria-label="On joue">${[[1, 'Seul'], [2, 'À 2'], [3, 'À 3'], [4, 'À 4']].map(([n, t]) => `<button data-a="taille" data-x="${n}" aria-pressed="${c.taille === n}">${t}</button>`).join('')}</div></section>
+    const modes = seule(c) || D.force ? '' : `<div class="choix">${[['equipes', 'Les équipes sont déjà faites', `Vous tapez les ${c.taille} noms de chaque équipe.`], ['tirage', 'Tirer les équipes au sort', 'Vous tapez les joueurs, l’appli forme les équipes.'], ['tournante', 'Changer d’équipe à chaque partie', 'La mêlée : chacun joue pour soi, avec des partenaires différents.']].map(([k, t, a]) => `<button class="ch" data-a="mode" data-x="${k}" aria-pressed="${(D.tirage ? 'tirage' : c.mode) === k}"><b>${t}</b><span>${a}</span></button>`).join('')}</div>`;
+    const ref = c.epreuves.find(e => e.p.format !== 'place'), choisie = propChoisie(props), trop = !seule(c) && !D.force && nb % c.taille, plus = c.taille - nb % c.taille;
+    vue.innerHTML = tete + `<section class="pile"><h2>Qui joue ?</h2>${quiJoue(c)}</section>
     ${ref ? `<section class="pile"><h2>Vous êtes combien ?</h2><div class="rang">${pas('id="nb"', nb || '', 0, 400, 'Nombre de joueurs')}<span>${nb > 1 ? 'joueurs' : 'joueur'}</span></div>
       ${props.length ? `<p class="soft">L’appli organise le concours pour ${nb} joueurs. Choisissez la formule, tout reste modifiable ensuite.</p><div class="choix">${props.map((p, i) => `<button class="ch" data-a="prop" data-x="${p.cle}" aria-pressed="${p === choisie}"><b>${p.titre}</b><span>${texteProp(c, ref, p)}</span>${i ? '' : '<span class="puce">Conseillé</span>'}</button>`).join('')}</div>` : nb ? `<p class="soft">Il faut au moins ${2 * c.taille} joueurs.</p>` : ''}
       ${trop && nb > c.taille ? `<p class="soft">Avec ${plur(plus, 'joueur')} de plus, vous pourriez faire ${(nb + plus) / c.taille} équipes fixes.</p>` : ''}</section>` : ''}
@@ -144,7 +160,7 @@ function vNouveau() {
 const inscritsJ = () => { const c = D.c; return D.tirage ? D.seuls.length : M.estTournante(c) || seule(c) ? c.participants.length : c.participants.reduce((t, p) => t + (p.membres && p.membres.length ? p.membres.length : c.taille), 0); };
 const combien = () => Math.max(D.nb, inscritsJ());
 const refProp = () => D.c.epreuves.find(e => e.p.format !== 'place' && J.JEUX[e.jeu].variantes[e.variante].format !== 'place');
-const propositions = nb => { const e = refProp(); return e ? M.proposer(D.c, e, nb) : []; };
+const propositions = nb => { const e = refProp(); return e ? M.proposer(D.c, e, nb).filter(p => !D.force || p.mode === 'tournante') : []; };
 const propChoisie = L => { const m = L.filter(p => p.mode === D.c.mode); return m.find(p => p.cle === D.prop) || m[0]; };
 function texteProp(c, e, p) {
   const j = J.JEUX[e.jeu], l = p.lieux > 1 ? j.lieux : j.lieu.toLowerCase();
@@ -177,7 +193,7 @@ const formats = (c, e) => (J.JEUX[e.jeu].variantes[e.variante].format === 'place
 const ouverts = new Set();
 function reglages(c, e, i) {
   const a = champsEpreuve(c, e, i, 'a'), o = champsOptions(e, i);
-  return `<details data-o="${e.id}" ${ouverts.has(e.id) ? 'open' : ''}><summary>Tous les réglages</summary><div class="pile"><div class="champs"><label><span class="lab">Nom de l’épreuve</span><input type="text" maxlength="60" data-ch="e.nom" data-i="${i}" value="${esc(e.nom)}" placeholder="${esc(M.nomEpreuve({ ...e, nom: '' }))}"></label>${M.estTournante(c) && !e.lance && e.p.format !== 'place' ? `<label><span class="lab">Joueurs par équipe</span>${pas(`data-ch="e.taille" data-i="${i}"`, e.taille, 1, 4, 'Joueurs par équipe')}</label>` : ''}${a}</div>${o ? `<h3>Règles du jeu</h3><div class="champs">${o}</div>` : ''}</div></details>`;
+  return `<details data-o="${e.id}" ${ouverts.has(e.id) ? 'open' : ''}><summary>Tous les réglages</summary><div class="pile"><div class="champs"><label><span class="lab">Nom de l’épreuve</span><input type="text" maxlength="60" data-ch="e.nom" data-i="${i}" value="${esc(e.nom)}" placeholder="${esc(M.nomEpreuve({ ...e, nom: '' }))}"></label>${M.estTournante(c) && !e.lance && e.p.format !== 'place' && J.tailles(e).length > 1 ? `<label><span class="lab">Joueurs par équipe</span>${pas(`data-ch="e.taille" data-i="${i}"`, e.taille, Math.min(...J.tailles(e)), Math.max(...J.tailles(e)), 'Joueurs par équipe')}</label>` : ''}${a}</div>${o ? `<h3>Règles du jeu</h3><div class="champs">${o}</div>` : ''}</div></details>`;
 }
 function generalChamps(c) {
   return `<div class="champs"><label><span class="lab">Comment compter le général ?</span><select data-g="bareme">${[['place', 'Selon la place dans chaque épreuve'], ['victoires', 'Selon le nombre de victoires'], ['perso', 'Avec mon barème']].map(([k, t]) => `<option value="${k}" ${c.general.bareme === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${c.general.bareme === 'perso' ? `<label><span class="lab">Points du 1er, 2e, 3e…</span><input type="text" data-g="perso" maxlength="200" value="${esc(c.general.perso)}"></label>` : ''}${c.epreuves.map((e, i) => `<label><span class="lab">Coefficient ${esc(M.nomEpreuve(e))}</span>${pas(`data-ch="e.coef" data-i="${i}"`, e.coef, 0, 100, 'Coefficient')}</label>`).join('')}</div>${c.general.bareme === 'place' ? `<p class="soft petit">Avec ${plur(c.participants.length, gens(c))} : la première marque ${c.participants.length} points, la dernière 1 point.</p>` : ''}`;
@@ -281,7 +297,7 @@ function tReglages(c, e) {
   const i = c.epreuves.indexOf(e);
   return `<section class="pile carte"><div class="champs"><label><span class="lab">Nom du concours</span><input type="text" maxlength="80" data-c="nom" value="${esc(c.nom)}"></label><label><span class="lab">Date</span><input type="date" data-c="date" value="${esc(c.date)}"></label></div>${champLieu(c)}<label><span class="lab">Les lots, affichés sur le grand écran</span><textarea data-c="lots" rows="3" maxlength="1000" placeholder="1er : un jambon">${esc(c.lots)}</textarea></label></section>
   <section class="pile carte"><h2>${esc(M.nomEpreuve(e))}</h2>${e.lance ? '<p class="soft">Le tirage est fait. Pour changer de formule, revenez en arrière depuis l’onglet Matchs.</p>' : `<div class="choix">${formats(c, e).map(k => `<button class="ch" data-a="format" data-i="${i}" data-x="${k}" aria-pressed="${e.p.format === k}"><b>${J.FORMATS[k].nom}</b><span>${J.FORMATS[k].aide}</span></button>`).join('')}</div>`}<div class="champs">${champsEpreuve(c, e, i, 's')}</div>${reglages(c, e, i)}</section>
-  <section class="pile"><h2>Ajouter une épreuve</h2><p class="soft">Pour jumeler le concours avec un autre jeu, même en cours de route.</p><div class="rang">${Object.keys(J.JEUX).map(k => `<button class="b" data-a="ajout-ep" data-x="${k}">${J.JEUX[k].nom}</button>`).join('')}</div>${c.epreuves.length > 1 && !e.lance ? `<div><button class="b danger" data-a="oter-ep">Retirer « ${esc(M.nomEpreuve(e))} »</button></div>` : ''}</section>`;
+  <section class="pile"><h2>Ajouter une épreuve</h2><p class="soft">Pour jumeler le concours avec un autre jeu, même en cours de route.</p><div class="rang">${Object.keys(J.JEUX).filter(k => seJoue(c, k)).map(k => `<button class="b" data-a="ajout-ep" data-x="${k}">${J.JEUX[k].nom}</button>`).join('')}</div>${c.epreuves.length > 1 && !e.lance ? `<div><button class="b danger" data-a="oter-ep">Retirer « ${esc(M.nomEpreuve(e))} »</button></div>` : ''}</section>`;
 }
 
 /* ---------- score ---------- */
@@ -409,8 +425,8 @@ async function vCarte() {
 
 /* ---------- règles ---------- */
 function vRegles(ouvre) {
-  vue.innerHTML = `${entete('Les règles, simplement', { sous: 'Touchez un jeu pour lire ses règles.' })}<div class="regles">${['petanque', 'belote', 'flechettes'].map(k => `<details class="carte" ${ouvre === k ? 'open' : ''}><summary>${ico(k)}<span>${J.JEUX[k].nom}</span></summary><dl>${J.JEUX[k].regles.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl></details>`).join('')}
-  <details class="carte"><summary>${ico('autre')}<span>Les formules de concours</span></summary><dl>${Object.values(J.FORMATS).map(f => `<div><dt>${f.nom}</dt><dd>${f.aide}</dd></div>`).join('')}<div><dt>Mêlée</dt><dd>On change de partenaire à chaque partie. Chacun est classé sur ses propres résultats.</dd></div><div><dt>Consolante</dt><dd>Un deuxième tableau pour ceux qui perdent au début. Personne ne rentre chez soi après un seul match.</dd></div><div><dt>Exempt</dt><dd>Quand le nombre est impair, quelqu’un ne joue pas et marque une victoire. L’appli évite que ce soit deux fois le même.</dd></div><div><dt>Concours jumelé</dt><dd>Plusieurs jeux, les mêmes équipes et un seul classement général. Par exemple pétanque et belote.</dd></div></dl></details></div><div class="rang"><a class="b pri" href="#/nouveau">Créer un concours</a><a class="b" href="poker.html#aide">Règles du poker</a></div>`;
+  vue.innerHTML = `${entete('Les règles, simplement', { sous: 'Touchez un jeu pour lire ses règles.' })}<div class="regles">${Object.keys(J.JEUX).map(k => `<details class="carte" ${ouvre === k ? 'open' : ''}><summary>${ico(k)}<span>${J.JEUX[k].nom}</span></summary><dl>${J.JEUX[k].regles.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl><div class="src"><p class="soft petit">Règles vérifiées le ${new Date(J.VERIFIE + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} dans ces textes :</p><ul>${J.JEUX[k].sources.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')}</ul></div></details>`).join('')}
+  <details class="carte"><summary>${ico('autre')}<span>Les formules de concours</span></summary><dl>${Object.values(J.FORMATS).map(f => `<div><dt>${f.nom}</dt><dd>${f.aide}</dd></div>`).join('')}<div><dt>Mêlée</dt><dd>On change de partenaire à chaque partie. Chacun est classé sur ses propres résultats.</dd></div><div><dt>Consolante</dt><dd>Un deuxième tableau pour ceux qui perdent au début. Personne ne rentre chez soi après un seul match.</dd></div><div><dt>Exempt</dt><dd>Quand le nombre est impair, quelqu’un ne joue pas et marque une victoire, ou un score moyen à la belote. L’appli évite que ce soit deux fois le même.</dd></div><div><dt>Concours jumelé</dt><dd>Plusieurs jeux, les mêmes équipes et un seul classement général. Par exemple pétanque et belote.</dd></div></dl></details></div><div class="rang"><a class="b pri" href="#/nouveau">Créer un concours</a><a class="b" href="poker.html#aide">Règles du poker</a></div>`;
 }
 
 /* ---------- grand écran ---------- */
@@ -503,14 +519,17 @@ function telecharger(c) { const a = document.createElement('a'); a.href = URL.cr
 
 /* ---------- actions ---------- */
 const auto = e => { const v = J.JEUX[e.jeu].variantes[e.variante]; return v; };
-function ajouterEpreuve(c, jeu) { const pris = c.epreuves.filter(e => e.jeu === jeu).map(e => e.variante), v = Object.keys(J.JEUX[jeu].variantes); const pref = jeu === 'flechettes' ? ['501s', ...v] : v; const e = M.nouvelleEpreuve(jeu, pref.find(k => !pris.includes(k)) || pref[0]); c.epreuves.push(e); return e; }
+/* Dans un concours déjà créé avec des équipes fixes, la variante doit se jouer avec cette taille d'équipe */
+function vaAvec(c, jeu, k) { return (D && c === D.c) || M.estTournante(c) || J.JEUX[jeu].variantes[k].format === 'place' || J.tailles({ jeu, variante: k }).includes(c.taille); }
+const seJoue = (c, jeu) => J.variantes(jeu).some(([k]) => vaAvec(c, jeu, k));
+function ajouterEpreuve(c, jeu) { const pris = c.epreuves.filter(e => e.jeu === jeu).map(e => e.variante), v = J.variantes(jeu).map(([k]) => k); const pref = jeu === 'flechettes' ? ['501s', ...v] : v; const va = pref.filter(k => vaAvec(c, jeu, k)), L = va.length ? va : pref; const e = M.nouvelleEpreuve(jeu, L.find(k => !pris.includes(k)) || L[0]); c.epreuves.push(e); return e; }
 const A = {
   jeu(x) { const c = D.c; if (c.epreuves.some(e => e.jeu === x)) c.epreuves = c.epreuves.filter(e => e.jeu !== x); else ajouterEpreuve(c, x); tailleAuto(); },
   doubler(x) { ajouterEpreuve(D.c, x); tailleAuto(); },
   oter(x) { D.c.epreuves.splice(+x, 1); tailleAuto(); },
   variante(x, b) { const i = +b.dataset.i, v = M.nouvelleEpreuve(D.c.epreuves[i].jeu, x); D.c.epreuves[i] = v; tailleAuto(); },
   prop(x) { const p = propositions(combien()).find(y => y.cle === x); D.prop = x; D.nb = combien(); if (p.mode === 'tournante') A.mode('tournante'); else if (M.estTournante(D.c)) A.mode('equipes'); },
-  taille(x) { const c = D.c; poserTaille(+x); c.epreuves.forEach(e => { if (e.p.format !== 'place') e.taille = +x; }); if (+x === 1) { if (D.tirage) c.participants = D.seuls; D.tirage = false; c.mode = 'equipes'; } else if (D.tirage) c.participants = []; },
+  taille(x) { const c = D.c; poserTaille(+x); c.epreuves.forEach(e => { if (J.tailles(e).includes(+x)) e.taille = +x; }); if (+x === 1) chacunSeul(); else if (D.tirage) c.participants = []; },
   mode(x) { const c = D.c, av = D.tirage ? 'tirage' : c.mode; if (av === 'equipes' && x !== av) c.participants = gensDe(c).map(n => nouvPart(n)); else if (av === 'tournante' && x === 'equipes') c.participants = enEquipes(c.participants.map(p => p.nom), c.taille); if (x === 'tirage' && !D.tirage) { D.seuls = c.participants; c.participants = []; D.tirage = true; c.mode = 'equipes'; } else if (x !== 'tirage') { if (D.tirage && x !== 'equipes') c.participants = D.seuls; D.tirage = false; c.mode = x; } },
   tirer() { tirerEquipes(); },
   coller() { D.nb = 0; ajouterNoms($('#coller').value.split(/\n|;/)); if (D.tirage) D.c.participants = []; },
@@ -634,7 +653,7 @@ vue.addEventListener('change', async ev => {
   if (d.t) { T[d.t] = t.value; vTableau(); return; }
   if ('lieu' in d) { if (t.value === '+') { dlgLieu(id => { faire(() => { k.lieu = id; }); redessiner(); }); t.value = k.lieu || ''; return; } if (t.value) { faire(() => { k.lieu = t.value; }); B.choisir(t.value); } redessiner(true); return; }
   if ('suivi' in d) { faire(() => { if (t.checked) delete k.suivi; else k.suivi = false; }); return; }
-  if (d.ch) { const e = k.epreuves[+d.i]; if (d.ch === 'e.taille') t.value = Math.max(1, Math.min(4, +t.value || 1)); faire(() => { poserChamp(e, t); if (c) M.maj(c); else D.touche[e.id] = 1; }); redessiner(true); }
+  if (d.ch) { const e = k.epreuves[+d.i]; if (d.ch === 'e.taille') { const P = J.tailles(e); t.value = Math.max(Math.min(...P), Math.min(Math.max(...P), +t.value || 1)); } faire(() => { poserChamp(e, t); if (c) M.maj(c); else D.touche[e.id] = 1; }); redessiner(true); }
   else if (d.c) { faire(() => { k[d.c] = d.c === 'nom' ? t.value.trim() || 'Concours' : t.value; }); if (c) redessiner(); }
   else if (d.g) { faire(() => { k.general[d.g] = t.value; }); redessiner(true); }
   else if (d.nom) { const L = c ? c.participants : D.tirage ? D.seuls : D.c.participants, p = L.find(x => x.id === d.nom); if (p && t.value.trim()) { faire(() => { const m = B.couper(t.value), cx = c || D.c; if (gens(cx) === 'équipe' && !D_tir() && m.length === cx.taille && (!p.membres || !p.membres.length || p.membres.join(' & ') === p.nom)) p.membres = m; p.nom = t.value.trim(); }); if (!c && D.tirage) D.c.participants = []; } else if (p) t.value = p.nom; }
