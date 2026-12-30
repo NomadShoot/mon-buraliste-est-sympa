@@ -2,7 +2,9 @@
 (function (racine) {
 const M = racine.Moteur;
 const esc = t => String(t === undefined || t === null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-/* cfg : { type, o, cible, noms:[a,b], f, couleur, change(f), fini(sa,sb), retour() } */
+/* « Nous gagnons », « Paul gagne », « Ana & Léa gagnent » */
+const gagne = n => (n === 'Nous' ? 'Nous gagnons' : n === 'Eux' ? 'Ils gagnent' : n + (n.includes(' & ') ? ' gagnent' : ' gagne'));
+/* cfg : { type, o, cible, noms:[a,b], f, couleur, change(f), fini(sa,sb) }, et pour une partie libre : { libre, apres(r) : [phrase, bouton ou null], suite(meme), neuve() } */
 function ouvrir(boite, cfg) {
   let f = cfg.f || [], saisie = '', mult = 1, d = neuve();
   const o = cfg.o || {}, coinche = o.mode === 'coinche';
@@ -53,9 +55,9 @@ function ouvrir(boite, cfg) {
   };
   const histo = L => (L.length ? `<details class="hist"><summary>Voir le détail</summary><ol reversed class="soft">${L.slice().reverse().map(x => `<li>${x}</li>`).join('')}</ol></details>` : '');
   function dessiner() {
-    const r = calc(), g = r.s[0] > r.s[1] ? 0 : 1;
-    boite.innerHTML = `<div class="mq" style="--jeu:${cfg.couleur}">${r.fini ? `<div class="suite fin"><div><b>${r.s[0] === r.s[1] ? 'Égalité' : esc(cfg.noms[g]) + ' gagne'}</b><span>${r.s[0]} à ${r.s[1]}</span></div><button class="b" data-q="fini">${cfg.libre ? 'Refaire une partie' : 'Enregistrer le score'}</button></div>` : ''}${vues[cfg.type](r)}
-    <div class="rang"><button class="b" data-q="annuler" ${f.length ? '' : 'disabled'}>Annuler le dernier coup</button>${r.fini || cfg.libre ? '' : '<button class="b" data-q="fini">Arrêter là et enregistrer</button>'}</div></div>`;
+    const r = calc(), g = r.s[0] > r.s[1] ? 0 : 1, ap = r.fini && cfg.libre && cfg.apres(r);
+    boite.innerHTML = `<div class="mq" style="--jeu:${cfg.couleur}">${r.fini ? `<div class="suite fin"><div><b>${r.s[0] === r.s[1] ? 'Égalité' : esc(gagne(cfg.noms[g]))}</b><span>${r.s[0]} à ${r.s[1]}${ap && ap[0] ? '. ' + esc(ap[0]) : ''}</span></div>${ap ? `<div class="rang">${ap[1] ? `<button class="b" data-q="suite" data-n="1">${ap[1]}</button>` : ''}<button class="b ${ap[1] ? 'moins' : ''}" data-q="suite" data-n="0">Nouvelle partie</button></div>` : '<button class="b" data-q="fini">Enregistrer le score</button>'}</div>` : ''}${vues[cfg.type](r)}
+    <div class="rang"><button class="b" data-q="annuler" ${f.length ? '' : 'disabled'}>Annuler le dernier coup</button>${r.fini || (cfg.libre && !f.length) ? '' : cfg.libre ? '<button class="b" data-q="neuve">Nouvelle partie</button>' : '<button class="b" data-q="fini">Arrêter là et enregistrer</button>'}</div></div>`;
   }
   boite.oninput = e => {
     if (e.target.id === 'mqp') { const v = parseInt(e.target.value, 10); d.p = Number.isFinite(v) ? Math.max(0, Math.min(162, v)) : null; boite.querySelector('#mqa').textContent = d.p === null ? '' : 'La défense a ' + (162 - d.p); }
@@ -88,9 +90,11 @@ function ouvrir(boite, cfg) {
     else if (q === 'pp') { d.p = Math.max(0, Math.min(162, (d.p === null ? 81 : d.p) + n)); dessiner(); }
     else if (q === 'donne') { if (d.e === null) { boite.querySelector('#mqe').textContent = 'Indiquez qui a pris.'; return; } if (d.capot < 0 && d.p === null) { boite.querySelector('#mqe').textContent = 'Indiquez les points des preneurs.'; boite.querySelector('#mqp').focus(); return; } const x = d; d = neuve(); poser({ ...x, p: x.p || 0 }); }
     else if (q === 'annuler') { f = f.slice(0, -1); saisie = ''; cfg.change(f); dessiner(); }
-    else if (q === 'fini') { const r = calc(); if (cfg.libre) { f = []; cfg.change(f); dessiner(); } else cfg.fini(r.s[0], r.s[1]); }
+    else if (q === 'fini') { const r = calc(); cfg.fini(r.s[0], r.s[1]); }
+    else if (q === 'suite') cfg.suite(!!n);
+    else if (q === 'neuve') cfg.neuve();
   };
   dessiner();
 }
-racine.Marque = { ouvrir, esc };
+racine.Marque = { ouvrir, esc, gagne };
 })(this);

@@ -89,36 +89,36 @@ function vAccueil() {
   const liste = L => `<ul class="liste">${L.map(({ c, e }) => `<li><a class="conc" href="#/c/${esc(c.id)}">${ico(c.epreuves[0] ? c.epreuves[0].jeu : 'autre')}<span><b>${esc(c.nom)}</b><small>${plur(M.actifs(c).length, gens(c))}</small></span><span class="puce ${e === 'En cours' ? 'vert' : ''}">${e}</span></a></li>`).join('')}</ul>`;
   /* Un concours commencé reste en haut, pour le reprendre d'un geste */
   const vifs = L.filter(x => x.e === 'En cours'), reste = L.filter(x => x.e !== 'En cours');
-  vue.innerHTML = `<header class="tetiere accueil"><img src="../logo.webp" alt="" width="240" height="228"><div><h1>Espace jeux</h1><p class="sous">Choisissez un jeu, l’appli compte les points. Avec les noms, chacun gagne des Pélicoins.</p></div></header>
+  vue.innerHTML = `<header class="tetiere accueil"><img src="../logo.webp" alt="" width="240" height="228"><div><h1>Espace jeux</h1><p class="sous">Choisissez un jeu, l’appli compte les points. À Monjbar, on gagne des Pélicoins.</p></div></header>
   ${vifs.length ? `<section class="pile"><h2>À reprendre</h2>${liste(vifs)}</section>` : ''}
   <section class="pile"><h2>On joue à quoi ?</h2><div class="jeux duo">
     ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}/${v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
     <a class="jeu" style="--jeu:#7a0104" href="poker.html">${ico('poker')}<b>Poker</b><span>Horloge, blindes et tables</span></a></div></section>
-  <section><a class="conc grand" href="#/tableau">${ico('autre')}<span><b>Le tableau des joueurs</b><small>Les Pélicoins de chaque lieu.</small></span>${trait('suite')}</a></section>
+  <section><a class="conc grand" href="#/tableau">${ico('autre')}<span><b>Le tableau de Monjbar</b><small>Les Pélicoins gagnés au bar.</small></span>${trait('suite')}</a></section>
   <section class="pile" id="concours"><div class="rang entre"><h2>Concours</h2><a class="b" href="#/nouveau">Faire un concours</a></div>
   ${reste.length ? liste(reste) : ''}
   <form class="carte pile" data-f="suivre"><h3>Suivre un concours</h3><p class="soft">Tapez le code donné par le master.</p><div class="ajout"><input type="text" class="code" id="code" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Code du concours"><button class="b pri">Suivre</button></div></form></section>
   ${blocSauve()}
   <section class="rang"><button class="b lien" data-a="importer">Ouvrir un fichier de concours</button><input type="file" id="fic" accept=".json,application/json" hidden></section>
-  <p class="soft petit">Un prénom ou un surnom suffit. Les autres ne voient vos parties que si vous les invitez, et les pseudos sont masqués dans les tableaux partagés. <a href="../mentions-legales.html">Mentions légales</a> · <a href="../confidentialite.html">Confidentialité</a></p>`;
+  <p class="soft petit">Un prénom ou un surnom suffit. Les autres ne voient vos parties que si vous les invitez, et les pseudos sont masqués dans le tableau de Monjbar. <a href="../mentions-legales.html">Mentions légales</a> · <a href="../confidentialite.html">Confidentialité</a></p>`;
 }
 
 /* ---------- sauvegarde et code de secours ---------- */
 const S = window.Sauve;
 function blocSauve() {
   if (!S.possible()) return ''; const s = S.etat(), rendre = '<button class="b" data-a="retrouver">Retrouver mes parties</button>';
-  if (s.non) return `<section class="carte pile" id="sauve"><h2>Sauvegarde arrêtée</h2><p class="soft">Vos parties sont seulement sur ce téléphone.</p><div class="rang"><button class="b" data-a="sauve-oui">Reprendre la sauvegarde</button>${rendre}</div></section>`;
-  if (!s.code) return `<section class="carte pile" id="sauve"><h2>Vos parties, sauvegardées</h2><p class="soft">La sauvegarde commence à la première partie. Vous avez déjà joué sur un autre téléphone ?</p><div class="rang">${rendre}</div></section>`;
-  return `<section class="carte pile" id="sauve"><h2>${s.vu ? 'Vos parties sont sauvegardées' : 'Notez votre code de secours'}</h2><p class="soft">${s.vu ? direSauve(s) : 'Il sert à retrouver vos parties si vous changez de téléphone.'}</p><div class="rang"><button class="b ${s.vu ? '' : 'pri'}" data-a="secours">Voir mon code</button>${rendre}</div></section>`;
+  if (s.non) return `<section class="carte pile" id="sauve"><h2>Sauvegarde arrêtée</h2><p class="soft">Toutes vos parties sont seulement sur ce téléphone.</p><div class="rang"><button class="b" data-a="sauve-oui">Reprendre la sauvegarde</button>${rendre}</div></section>`;
+  if (!s.code) return `<section class="carte pile" id="sauve"><h2>Vos parties restent sur ce téléphone</h2><p class="soft">Rien n’est envoyé en ligne. Seules les parties jouées à Monjbar sont sauvegardées, pour les retrouver sur un autre téléphone.</p><div class="rang">${rendre}</div></section>`;
+  return `<section class="carte pile" id="sauve"><h2>${s.vu ? 'Vos parties de Monjbar sont sauvegardées' : 'Notez votre code de secours'}</h2><p class="soft">${s.vu ? direSauve(s) : 'Il sert à retrouver vos parties de Monjbar si vous changez de téléphone.'} Les parties jouées ailleurs restent sur ce téléphone.</p><div class="rang"><button class="b ${s.vu ? '' : 'pri'}" data-a="secours">Voir mon code</button>${rendre}</div></section>`;
 }
 const direSauve = s => (s.err ? (s.le ? 'Dernière sauvegarde ' + quand(s.le) + '. ' : '') + 'La suite partira dès que possible.' : s.le ? 'Dernière sauvegarde ' + quand(s.le) + '.' : 'La sauvegarde est en route.');
 const quand = t => (new Date(t).toDateString() === new Date().toDateString() ? 'à ' : 'le ' + new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ') + new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 function dlgSecours() {
-  const s = S.etat(); if (!s.code) { toast('Le code arrive après la première partie.'); return; }
-  dlg.innerHTML = `<div class="dlg"><h2>Votre code de secours</h2><input type="text" class="secours" readonly value="${esc(s.code)}" aria-label="Code de secours"><p>Sur un autre téléphone, touchez « Retrouver mes parties » et tapez ce code. Les deux téléphones restent ensuite à jour ensemble.</p><p><b>Notez-le et gardez-le pour vous.</b> Avec ce code, on voit et on change toutes vos parties. Si vous perdez le code et le téléphone, personne ne pourra les récupérer.</p><p class="soft petit">${direSauve(s)} Tout est chiffré sur votre téléphone : le serveur ne peut lire ni les noms ni les lieux.${(B.lieu('bar') || {}).role === 'master' ? ' La gestion de Monjbar n’en fait pas partie : il faut toujours le lien et le mot de passe.' : ''}</p><p class="err" id="serr"></p><button class="b pri xl" data-a="copie-lien">Copier le code</button><button class="b danger" data-a="sauve-non">Arrêter et effacer la sauvegarde</button><button class="b lien" data-a="fermer">Fermer</button></div>`;
+  const s = S.etat(); if (!s.code) { toast('Le code arrive après la première partie à Monjbar.'); return; }
+  dlg.innerHTML = `<div class="dlg"><h2>Votre code de secours</h2><input type="text" class="secours" readonly value="${esc(s.code)}" aria-label="Code de secours"><p>Sur un autre téléphone, touchez « Retrouver mes parties » et tapez ce code. Les deux téléphones restent ensuite à jour ensemble.</p><p><b>Notez-le et gardez-le pour vous.</b> Avec ce code, on voit et on change vos parties de Monjbar. Si vous perdez le code et le téléphone, personne ne pourra les récupérer.</p><p class="soft petit">${direSauve(s)} Tout est chiffré sur votre téléphone : le serveur ne peut pas lire les noms. Les parties jouées ailleurs n’y sont pas.${(B.lieu('bar') || {}).role === 'master' ? ' La gestion de Monjbar n’en fait pas partie : il faut toujours le lien et le mot de passe.' : ''}</p><p class="err" id="serr"></p><button class="b pri xl" data-a="copie-lien">Copier le code</button><button class="b danger" data-a="sauve-non">Arrêter et effacer la sauvegarde</button><button class="b lien" data-a="fermer">Fermer</button></div>`;
   if (!dlg.open) dlg.showModal(); S.vu();
 }
-function dlgRetrouver() { dlg.innerHTML = '<form class="dlg" data-f="retrouver"><h2>Retrouver mes parties</h2><p>Tapez le code de secours de votre autre téléphone. Les parties déjà ici sont gardées.</p><input type="text" class="secours" id="cs" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM-NPQR" aria-label="Code de secours"><p class="err" role="alert" id="serr"></p><button class="b pri xl">Retrouver</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>'; dlg.showModal(); $('#cs').focus(); }
+function dlgRetrouver() { dlg.innerHTML = '<form class="dlg" data-f="retrouver"><h2>Retrouver mes parties</h2><p>Tapez le code de secours de votre autre téléphone. Il rend les parties jouées à Monjbar. Les parties déjà ici sont gardées.</p><input type="text" class="secours" id="cs" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM-NPQR" aria-label="Code de secours"><p class="err" role="alert" id="serr"></p><button class="b pri xl">Retrouver</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>'; dlg.showModal(); $('#cs').focus(); }
 
 /* ---------- création ---------- */
 let D = null;
@@ -204,17 +204,9 @@ function lireAjout() {
   return { nom: eq || n.join(' & '), membres: n };
 }
 const dejaPris = (T, c, x) => { const S = new Set(T.flatMap(p => B.membresDe(c, p).map(B.cleNom))); return (x.membres && x.membres.length ? x.membres : [x.nom]).find(n => S.has(B.cleNom(n))) || (T.some(p => B.plat(p.nom) === B.plat(x.nom)) ? x.nom : null); };
-/* Le lieu : ceux de l'appareil, et Monjbar quand on y est */
-const optLieux = id => B.possibles(id).map(l => `<option value="${esc(l.id)}" ${l.id === id ? 'selected' : ''}>${esc(l.nom)}</option>`).join('');
-const champVu = l => (!l || l.id === 'bar' || l.id === 'np' ? '' : `<label><span class="lab">Ce que les autres voient du lieu</span><select data-vu="${esc(l.id)}">${[['rien', 'Non précisé'], ['type', 'Seulement « ' + B.TYPES[B.typeDe(l)] + ' »'], ['nom', 'Le nom « ' + l.nom + ' »']].map(([k, t]) => `<option value="${k}" ${B.vuDe(l) === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`);
-document.addEventListener('change', e => { const t = e.target; if (t.dataset && 'vu' in t.dataset) B.montrer(t.dataset.vu, t.value); });
-function champLieu(c, attr) {
-  return `<section class="champs"><label><span class="lab">Où joue-t-on ?</span><select ${attr || 'data-lieu'}>${c.lieu && B.lieu(c.lieu) ? '' : '<option value="" selected>À choisir</option>'}${optLieux(c.lieu)}<option value="+">Ajouter un lieu…</option></select><small>${c.lieu === 'np' ? 'Le lieu ne sera jamais montré aux autres.' : 'Chaque lieu a son propre tableau de résultats.'}</small></label>${c.participants ? champVu(B.lieu(c.lieu)) : ''}
-  <div class="pile">${c.lieu === 'bar' ? '' : '<button type="button" class="b" data-a="ici">Je suis au bar : utiliser ma position</button>'}${c.participants ? `<label class="oui"><input type="checkbox" data-suivi ${c.suivi === false ? '' : 'checked'}><span>Compter dans le tableau du lieu</span></label>` : ''}</div></section>`;
-}
-function dlgLieu(apres) {
-  dlg.innerHTML = `<form class="dlg" data-f="lieu"><h2>Ajouter un lieu</h2><div class="choix">${Object.entries(B.TYPES).map(([v, t], i) => `<label class="ch"><span class="rang"><input type="radio" name="g" value="${v}" ${v === 'domicile' ? 'checked' : ''}><b>${t}</b></span></label>`).join('')}</div><label><span class="lab">Nom, si vous voulez</span><input type="text" id="ln" maxlength="40" autocomplete="off" placeholder="Karim, le boulodrome…"><small>Les autres ne voient pas ce nom, sauf si vous choisissez de le montrer.</small></label><label class="oui"><input type="checkbox" id="lp"><span>Me le proposer quand j’y suis<small class="soft" style="display:block">La position reste sur ce téléphone.</small></span></label><p class="err" id="serr"></p><button class="b pri">Ajouter</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>`;
-  dlgLieu.apres = apres; dlg.showModal(); $('#ln').focus();
+/* Un concours se joue à Monjbar, et peut compter au tableau, ou ailleurs : dans ce cas il reste sur le téléphone. */
+function champLieu(c) {
+  return `<section class="pile">${c.lieu === 'bar' ? `<label class="oui"><input type="checkbox" data-suivi ${c.suivi === false ? '' : 'checked'}><span>Compter dans le tableau de Monjbar</span></label>` : '<div class="rang"><button type="button" class="b" data-a="ici">Je suis à Monjbar</button></div><p class="soft petit">À Monjbar, les résultats rapportent des Pélicoins. Ailleurs, le concours reste sur ce téléphone.</p>'}</section>`;
 }
 const formats = (c, e) => (J.JEUX[e.jeu].variantes[e.variante].format === 'place' ? ['place'] : M.estTournante(c) && e.taille > 1 ? ['rondes', 'place'] : ['rondes', 'poules', 'elimination', 'championnat', 'place']);
 const ouverts = new Set();
@@ -252,7 +244,7 @@ function vConcours(c) {
   const L = e ? [['matchs', e.p.format === 'place' ? 'Résultats' : 'Matchs'], ...(e.p.format === 'place' ? [] : [['classement', 'Classement']]), ['inscrits', gens(c) === 'joueur' ? 'Joueurs' : 'Équipes'], ...(ro ? [] : [['reglages', 'Réglages']])] : [];
   if (e && !L.some(x => x[0] === onglet)) onglet = 'matchs';
   vue.innerHTML = `<div class="pile" style="--jeu:${e ? couleur(e) : '#7a0104'}">
-    ${entete(esc(c.nom), { retour: ['#/', 'Accueil'], sous: `${esc(dateFr(c.date))}<br>${plur(M.actifs(c).length, gens(c))}${ro ? (c.ou ? '<br>' + esc(c.ou) : '') : c.lieu === 'np' ? ', lieu non précisé' : c.lieu && B.lieu(c.lieu) ? ', ' + esc(B.lieu(c.lieu).nom) : ''}`, outils: suivi ? [['ecran', 'Grand écran', '#/s/' + suivi.code + '/tv']] : ro ? [['plus', 'Garder sur cet appareil', 'copier-ro']] : [['ecran', 'Grand écran', '#/tv/' + esc(c.id)], ['inviter', B.direct(c.id) ? 'Code ' + esc(B.direct(c.id).code || '…') : 'Inviter', 'partager'], ['plus', 'Plus', 'plus']] })}
+    ${entete(esc(c.nom), { retour: ['#/', 'Accueil'], sous: `${esc(dateFr(c.date))}<br>${plur(M.actifs(c).length, gens(c))}${ro ? (c.ou ? '<br>' + esc(c.ou) : '') : c.lieu === 'bar' ? ', Monjbar' : ''}`, outils: suivi ? [['ecran', 'Grand écran', '#/s/' + suivi.code + '/tv']] : ro ? [['plus', 'Garder sur cet appareil', 'copier-ro']] : [['ecran', 'Grand écran', '#/tv/' + esc(c.id)], ['inviter', B.direct(c.id) ? 'Code ' + esc(B.direct(c.id).code || '…') : 'Inviter', 'partager'], ['plus', 'Plus', 'plus']] })}
     ${suivi ? `<p class="carte direct"><span id="dirt">${direTemps()}</span> Seul le master inscrit les scores.</p>` : ro ? '<p class="carte">Résultats envoyés par l’organisateur, à l’heure de l’envoi. Demandez-lui un nouveau lien pour voir la suite.</p>' : ''}
     ${c.epreuves.length > 1 ? `<div class="ongl ep" role="tablist" aria-label="Épreuves">${c.epreuves.map((x, i) => `<button role="tab" style="--jeu:${couleur(x)}" data-a="ep" data-x="${i}" aria-selected="${epi === i}">${esc(M.nomEpreuve(x))}</button>`).join('')}<button role="tab" data-a="ep" data-x="g" aria-selected="${epi === 'g'}">Général</button></div>` : ''}
     ${e ? `${suite(c, e)}<div class="ongl" role="tablist">${L.map(([k, t]) => `<button role="tab" data-a="onglet" data-x="${k}" aria-selected="${onglet === k}">${t}</button>`).join('')}</div>${{ matchs: tMatchs, classement: tClassement, inscrits: tInscrits, reglages: tReglages }[onglet](c, e)}` : tGeneral(c)}
@@ -339,26 +331,50 @@ function vMarque(c, e, m) {
   window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: e.o, cible: e.p.cible, noms: [noms(c, m.a), noms(c, m.b)], couleur: couleur(e), f, change: x => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (y) {} f = x; },
     fini: (a, b) => { const d = lire(c.id), ed = d.epreuves.find(x => x.id === e.id); try { changer(d, () => M.scorer(d, ed, m.id, a, b, f), 'Score enregistré : ' + a + ' à ' + b); try { localStorage.removeItem(k); } catch (y) {} epi = d.epreuves.indexOf(ed); onglet = 'matchs'; location.hash = '#/c/' + c.id; } catch (x) { toast(x.message); } } });
 }
+/* Une partie sans concours. Ailleurs qu'à Monjbar, on compte et c'est tout : ni nom, ni lieu. À Monjbar, les noms font entrer la partie au tableau.
+   Les parties finies s'ajoutent à une petite liste (fil), gardée sur ce téléphone. Celles d'une même rencontre portent le même numéro m : partie, revanche, belle. */
 let libre = null;
 function vLibre(jeu, v) {
   const js = Object.prototype.hasOwnProperty.call(J.JEUX, jeu) && J.JEUX[jeu]; if (!js || !Object.prototype.hasOwnProperty.call(js.variantes, v)) { location.hash = '#/'; return; }
-  const e = M.nouvelleEpreuve(jeu, v), k = 'monjaux-libre:' + jeu + v, n = js.variantes[v].taille; let s = {}; try { s = JSON.parse(localStorage.getItem(k)) || {}; } catch (x) {}
+  const lireK = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (x) { return d; } }, ecrire = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (y) {} };
+  const e = M.nouvelleEpreuve(jeu, v), k = 'monjaux-libre:' + jeu + v, kf = 'monjaux-fil:' + jeu + v, n = js.variantes[v].taille, s = lireK(k, {});
+  let fil = lireK(kf, []); if (!Array.isArray(fil)) fil = [];
   const eq = i => Array.from({ length: n }, (_, m) => (s.eq && s.eq[i] && s.eq[i][m]) || '');
-  libre = { eq: [eq(0), eq(1)], f: s.f || [], o: { ...e.o, ...s.o }, cible: s.cible || e.p.cible, id: s.id || M.uid(), lieu: s.lieu && B.possibles().some(l => l.id === s.lieu) ? s.lieu : B.dernier() };
-  const sauver = () => { try { localStorage.setItem(k, JSON.stringify(libre)); } catch (x) {} };
-  const nom = i => libre.eq[i].map(B.propre).filter(Boolean).join(' & ') || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2'])[i];
-  /* La partie finie compte tout de suite ; si on annule le dernier coup, elle ne compte plus. */
-  const compter = () => { const r = M.F[M.feuilleDe(e)](libre.f, libre.o, libre.cible), a = libre.eq[0], b = libre.eq[1], tous = [...a, ...b].map(B.propre).filter(Boolean); const deux = new Set(tous.map(B.cleNom)).size < tous.length;
-    const ok = r.fini && !deux && B.noterPartie(libre.id, libre.lieu, { nom: js.nom, t: Date.now(), jeu, variante: v, a, b, r: r.s[0] > r.s[1] ? 'a' : r.s[1] > r.s[0] ? 'b' : 'n' }); if (!r.fini || deux) B.noter(libre.id, libre.lieu, null); if (r.fini && deux) toast('Le même nom est écrit deux fois : la partie ne compte pas dans le tableau.'); return ok; };
-  const feuille = () => window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: libre.o, cible: libre.cible, noms: [nom(0), nom(1)], couleur: couleur(e), f: libre.f, libre: true, change: f => { const vide = !f.length && libre.f.length > 1; libre.f = f; if (vide) libre.id = M.uid(); sauver(); if (!vide && compter()) toast('Partie ajoutée au tableau : ' + B.lieu(libre.lieu).nom + '.'); } });
+  libre = { eq: [eq(0), eq(1)], f: s.f || [], o: { ...e.o, ...s.o }, cible: s.cible || e.p.cible, id: s.id || M.uid(), m: s.m || M.uid(), lieu: B.dernier() };
+  const bar = libre.lieu === 'bar', sauver = () => ecrire(k, libre), calc = () => M.F[M.feuilleDe(e)](libre.f, libre.o, libre.cible);
+  const nom = i => (bar && libre.eq[i].map(B.propre).filter(Boolean).join(' & ')) || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2'])[i];
+  const gagnees = m => { const L = fil.filter(x => x.m === m && !x.arret); return [0, 1].map(i => L.filter(x => x.g === i).length); }, dite = w => (w[0] === 1 && w[1] === 1 ? 'Une partie partout' : `${nom(0)} ${w[0]}, ${nom(1)} ${w[1]}`);
+  /* La partie finie entre dans la liste ; si on annule le dernier coup, elle en sort. Une partie arrêtée en route garde son score, sans gagnant. */
+  const noterFil = arret => {
+    const r = calc(), i = fil.findIndex(x => x.id === libre.id), t = i < 0 ? Date.now() : fil[i].t; if (i >= 0) fil.splice(i, 1);
+    if (r.fini || arret) fil.push({ id: libre.id, m: libre.m, t, s: [r.s[0], r.s[1]], g: r.s[0] > r.s[1] ? 0 : r.s[1] > r.s[0] ? 1 : -1, ...(r.fini ? {} : { arret: 1 }), ...(bar ? { n: [nom(0), nom(1)] } : {}) }); else if (i < 0) return;
+    fil = fil.slice(-40); ecrire(kf, fil);
+  };
+  const compter = () => {
+    if (!bar) return false;
+    const r = calc(), a = libre.eq[0], b = libre.eq[1], tous = [...a, ...b].map(B.propre).filter(Boolean), deux = new Set(tous.map(B.cleNom)).size < tous.length; if (r.fini && deux) toast('Le même nom est écrit deux fois : la partie ne compte pas dans le tableau.');
+    if (!r.fini || deux) { B.noter(libre.id, 'bar', null); return false; }
+    return B.noterPartie(libre.id, 'bar', { nom: js.nom, t: (fil.find(x => x.id === libre.id) || { t: Date.now() }).t, jeu, variante: v, a, b, r: r.s[0] > r.s[1] ? 'a' : r.s[1] > r.s[0] ? 'b' : 'n' });
+  };
+  const suite = meme => { if (!meme) libre.m = M.uid(); libre.id = M.uid(); libre.f = []; sauver(); feuille(); $('#manche').scrollIntoView({ block: 'nearest' }); };
+  const apres = () => { const w = gagnees(libre.m), max = Math.max(...w); return max > 1 ? [`Rencontre gagnée 2 parties à ${Math.min(...w)}`, null] : w[0] && w[1] ? ['Une partie partout', 'La belle'] : ['', 'Revanche']; };
+  const dFil = () => {
+    const w = gagnees(libre.m), joue = fil.some(x => x.m === libre.m && x.id !== libre.id && !x.arret), fini = calc().fini; $('#manche').innerHTML = joue && !fini ? `<p class="manche"><b>${w[0] && w[1] ? 'La belle' : 'Revanche'}</b> ${esc(dite(w))}</p>` : '';
+    $('#fil').innerHTML = fil.length ? `<section class="carte pile"><div class="rang entre"><h2>Parties jouées</h2><button class="b lien" data-a="fil-vider">Effacer</button></div><ol class="fil">${fil.map((x, i) => { const N = x.n || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2']); return `<li><span>Partie ${i + 1}</span><b class="${x.g === 0 && !x.arret ? 'g' : ''}">${esc(N[0])} ${x.s[0]}</b><b class="${x.g === 1 && !x.arret ? 'g' : ''}">${esc(N[1])} ${x.s[1]}</b>${x.arret ? '<small>arrêtée</small>' : ''}</li>`; }).reverse().join('')}</ol></section>` : '';
+  };
+  const feuille = () => { window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: libre.o, cible: libre.cible, noms: [nom(0), nom(1)], couleur: couleur(e), f: libre.f, libre: true, apres, suite, change: f => { libre.f = f; sauver(); noterFil(); dFil(); if (compter()) toast('Partie ajoutée au tableau de Monjbar.'); },
+    neuve: async () => { const r = calc(); if (await confirmer('Nouvelle partie ?', `Celle-ci s’arrête là. Son score, ${r.s[0]} à ${r.s[1]}, est gardé dans la liste.`, 'Oui, nouvelle partie')) { noterFil(true); suite(false); } } }); dFil(); };
   const ed = () => ({ ...e, o: libre.o, p: { ...e.p, cible: libre.cible } });
   const champN = (i, m) => `<input type="text" data-joueur maxlength="40" autocomplete="off" data-l="${i}" data-m="${m}" value="${esc(libre.eq[i][m])}" placeholder="Joueur ${(libre.eq[i].length > 1 ? m : i) + 1}" aria-label="Joueur ${m + 1}, ${i ? 'deuxième' : 'première'} équipe">`;
   vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'], sous: esc(M.nomVariante(e)) + '. ' + esc(js.variantes[v].aide) + '.' })}
-  <section class="carte pile" id="lj"><h2>Qui joue ?</h2><div class="duel noms-l">${[0, 1].map(i => `<div>${n > 1 ? `<b>${i ? 'Équipe 2' : 'Équipe 1'}</b>` : ''}${libre.eq[i].map((_, m) => champN(i, m)).join('')}</div>`).join('')}</div><p class="soft petit">Avec les noms, la partie compte dans le tableau du lieu.</p></section>
-  <div id="mq"></div><details class="carte"><summary>Lieu et règles de la partie</summary><div class="pile">${champLieu({ lieu: libre.lieu }, 'data-ll')}<div class="champs">${jeu !== 'belote' ? champ(J.CHAMPS.find(x => x.k === 'cible'), libre.cible, 'data-ch="p.cible"', e) : ''}${champsOptions(ed(), 0)}</div></div></details><div><a class="b lien" href="#/regles/${esc(jeu)}">Lire les règles</a></div>`;
-  $('#lj').onchange = x => { const t = x.target; x.stopPropagation(); if (!t.dataset.l) return; libre.eq[+t.dataset.l][+t.dataset.m] = B.propre(t.value); sauver(); compter(); feuille(); };
-  vue.querySelector('details').onchange = x => { const t = x.target; x.stopPropagation(); if ('ll' in t.dataset) { if (t.value === '+') { t.value = libre.lieu; dlgLieu(id => { libre.lieu = id; sauver(); compter(); vLibre(jeu, v); }); return; } libre.lieu = t.value; B.choisir(t.value); sauver(); compter(); return; } if (t.dataset.ch) { const y = ed(); if (poserChamp(y, t)) { libre.cible = y.p.cible; libre.o = y.o; } } sauver(); feuille(); };
-  vLibre.lieu = id => { libre.lieu = id; sauver(); compter(); vLibre(jeu, v); };
+  ${bar ? `<section class="carte pile" id="lj"><h2>Qui joue à Monjbar ?</h2><div class="duel noms-l">${[0, 1].map(i => `<div>${n > 1 ? `<b>${i ? 'Équipe 2' : 'Équipe 1'}</b>` : ''}${libre.eq[i].map((_, m) => champN(i, m)).join('')}</div>`).join('')}</div><p class="soft petit">Avec les noms, la partie rapporte des Pélicoins. <button class="b lien" data-a="hors-bar">Jouer sans les noms</button></p></section>` : ''}
+  <div id="manche"></div><div id="mq"></div><div id="fil"></div>
+  <details class="carte"><summary>Règles de la partie</summary><div class="pile"><div class="champs">${jeu !== 'belote' ? champ(J.CHAMPS.find(x => x.k === 'cible'), libre.cible, 'data-ch="p.cible"', e) : ''}${champsOptions(ed(), 0)}</div><div><a class="b lien" href="#/regles/${esc(jeu)}">Lire les règles du jeu</a></div></div></details>
+  ${bar ? '' : '<div class="rang"><button class="b lien" data-a="ici">Vous êtes à Monjbar ? Gagnez des Pélicoins</button></div>'}`;
+  if (bar) $('#lj').onchange = x => { const t = x.target; x.stopPropagation(); if (!t.dataset.l) return; libre.eq[+t.dataset.l][+t.dataset.m] = B.propre(t.value); sauver(); noterFil(); compter(); feuille(); };
+  vue.querySelector('details:last-of-type').onchange = x => { const t = x.target; x.stopPropagation(); if (t.dataset.ch) { const y = ed(); if (poserChamp(y, t)) { libre.cible = y.p.cible; libre.o = y.o; } } sauver(); noterFil(); compter(); feuille(); };
+  vLibre.lieu = id => { libre.lieu = id; B.choisir(id); sauver(); vLibre(jeu, v); };
+  vLibre.vider = () => { fil = fil.filter(x => x.id === libre.id); ecrire(kf, fil); dFil(); };
   feuille();
 }
 
@@ -386,15 +402,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && su
 const adresse = code => location.origin + CHEMIN + '#/s/' + code, court = () => (location.host + CHEMIN).replace(/^www\.|\/$/g, '').replace(/\/index\.html$/, '');
 const blocCode = (code, url) => `<div class="codes"><div><p>Sur <b>${esc(court())}</b>, taper le code</p><p class="grand-code">${esc(code)}</p></div><div class="qr">${B.qr(url)}</div></div><input type="text" readonly value="${esc(url)}" aria-label="Lien"><div class="rang"><button class="b pri" data-a="envoyer-lien">Envoyer le lien</button><button class="b" data-a="copie-lien">Copier</button></div>`;
 
-/* ---------- le tableau d'un lieu ---------- */
-const T = { lieu: null, jeu: '', per: 'mois', tri: 'p' };
+/* ---------- le tableau de Monjbar ---------- */
+const T = { lieu: 'bar', jeu: '', per: 'mois', tri: 'p' };
 const jeuNom = j => ({ poker: 'Poker', general: 'Concours jumelés' }[j] || (J.JEUX[j] ? J.JEUX[j].nom : j)), pc = x => Math.round(x * 100) + ' %';
 /* Deux tableaux : celui du mois, qui repart de zéro le 1er, et celui depuis le début. Un mois passé s'ouvre par ses gagnants. */
 const PER = { mois: 'Ce mois-ci', tout: 'Depuis le début' };
 const nomMois = t => new Date(+t).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), peli = n => plur(n, 'Pélicoin');
 const periode = k => (k === 'mois' ? { depuis: B.mois(new Date()) } : k === 'tout' ? {} : { depuis: +k, jusqua: B.mois(new Date(+k), 1) });
 const jeuxDe = E => { const S = new Set(); for (const k in E) if (k[0] === 'r' && E[k].data) E[k].data.parties.forEach(p => S.add(p.j)); return [...S]; };
-const etatT = () => { if (suivi) return { E: suivi.E, l: suivi.lieu, ro: true }; if (!T.lieu || !B.lieu(T.lieu)) T.lieu = B.dernier(); const l = B.lieu(T.lieu); return { E: B.vue(T.lieu), l, ro: l.id === 'bar' && l.role !== 'master' }; };
+const etatT = () => { if (suivi) return { E: suivi.E, l: suivi.lieu, ro: true }; const l = B.lieu('bar'); return { E: B.vue('bar'), l, ro: l.role !== 'master' }; };
 const TRI = { p: ['Pélicoins', l => l.p, 'Pélicoin'], v: ['Victoires', l => l.v, 'victoire'], taux: ['Réussite', l => pc(l.taux), ''], c: ['Concours gagnés', l => l.c, 'concours'], serie: ['Série en cours', l => l.serie, 'de suite'], record: ['Plus longue série', l => l.record, 'de suite'] };
 /* Les trois premiers sur un podium, les autres en liste. On touche un nom pour voir sa fiche. */
 function rangsT(L) {
@@ -406,10 +422,10 @@ function rangsT(L) {
 }
 function vTableau() {
   const { E, l, ro: lecture } = etatT(), jeux = jeuxDe(E); if (T.jeu && !jeux.includes(T.jeu)) T.jeu = '';
-  const L = B.tableau(E, { ...periode(T.per), jeu: T.jeu, tri: T.tri }), dm = B.joueurDuMois(E, new Date(), T.jeu), lot = B.recompense(E), passes = B.palmares(E, new Date()), ici = T.per === 'mois', dehors = !suivi && l.id === 'bar' && !l.cle;
+  const L = B.tableau(E, { ...periode(T.per), jeu: T.jeu, tri: T.tri }), dm = B.joueurDuMois(E, new Date(), T.jeu), lot = B.recompense(E), passes = B.palmares(E, new Date()), ici = T.per === 'mois', dehors = !suivi && !l.cle;
   const puces = (k, O, t) => `<div class="puces${k === 'per' ? ' une' : ''}" role="group" aria-label="${t}">${O.map(([v, n]) => `<button data-a="t" data-x="${k}:${esc(v)}" aria-pressed="${v === T[k]}">${esc(n)}</button>`).join('')}</div>`;
-  const outils = suivi ? [['ecran', 'Grand écran', '#/s/' + suivi.code + '/tv']] : [...(dehors ? [] : [['ecran', 'Grand écran', '#/tableau-tv/' + esc(l.id)], ...(l.id === 'np' ? [] : [['inviter', 'Inviter', 'lieu-code']]), ...(lecture || l.id === 'np' ? [] : [['lieu', 'Ce lieu', 'lieu-plus']])]), ['carte', 'Carte', '#/carte']];
-  vue.innerHTML = entete(esc(l.nom), { sur: 'Le tableau des joueurs', sous: suivi ? direTemps() : '', idSous: 'dirt', outils, bas: suivi ? '' : puces('lieu', [...B.lieux().filter(y => y.id !== 'np' || l.id === 'np' || Object.keys(B.entrees('np')).length).map(y => [y.id, y.nom]), ['+', '+ Ajouter']], 'Lieu') })
+  const outils = suivi ? [['ecran', 'Grand écran', '#/s/' + suivi.code + '/tv']] : [...(dehors ? [] : [['ecran', 'Grand écran', '#/tableau-tv/bar'], ['inviter', 'Inviter', 'lieu-code'], ...(lecture ? [] : [['lieu', 'Gérer', 'lieu-plus']])])];
+  vue.innerHTML = entete(esc(l.nom), { sur: 'Le tableau des joueurs', sous: suivi ? direTemps() : '', idSous: 'dirt', outils })
   + (dehors ? vide(trait('lieu'), 'Rendez-vous au bar', 'Ce tableau s’ouvre quand votre téléphone est au bar, ou avec son code.', '<button class="b pri xl" data-a="ici">Je suis au bar : utiliser ma position</button>')
   : `${!suivi && l.id === 'bar' && l.role === 'master' && l.mdp === false ? '<section class="suite non-imp"><div><b>Protégez ce tableau</b><span>Pour l’instant, le lien de gestion suffit pour entrer. Choisissez un mot de passe : ce lien ne marchera plus.</span></div><button class="b" data-a="mdp">Choisir un mot de passe</button></section>' : ''}<section class="pile filtres non-imp">${puces('per', Object.entries(PER), 'Période')}${jeux.length > 1 ? puces('jeu', [['', 'Tous les jeux'], ...jeux.map(j => [j, jeuNom(j)])], 'Jeu') : ''}</section>
   ${T.per !== 'mois' && T.per !== 'tout' ? `<div class="rang"><h2>${esc(nomMois(T.per))}</h2></div>` : ''}
@@ -441,22 +457,6 @@ function pagesTableau(E, nom, code) {
   return { nom, sous: 'Le tableau des joueurs', P };
 }
 const pageCode = (code, t) => ({ t, h: `<div class="tvcode"><div class="qr">${B.qr(adresse(code))}</div><div><p>Scannez, ou allez sur</p><p><b>${esc(court())}</b></p><p>et tapez le code</p><p class="grand-code">${esc(code)}</p></div></div>` });
-
-/* ---------- la carte des lieux, à la commune près ---------- */
-const charger = (nom, attr) => new Promise((ok, non) => { const e = document.createElement(nom); Object.assign(e, attr); e.onload = ok; e.onerror = () => non(new Error('La carte ne se charge pas.')); document.head.append(e); });
-let cartes = null;
-async function vCarte() {
-  vue.innerHTML = `${entete('Où joue-t-on ?', { retour: ['#/tableau', 'Le tableau'], sous: 'Chaque rond montre une commune, jamais une adresse.' })}<div id="carte" class="carte-geo" role="img" aria-label="Carte des communes où l’on joue"></div><div id="lieuxc"><p>Un instant…</p></div><p class="soft petit">Un lieu n’apparaît que si son master l’a choisi, depuis « Ce lieu » dans le tableau.</p>`;
-  let L; try { L = await B.carte(); } catch (e) { const z = $('#lieuxc'); if (z) { z.innerHTML = `<p>${esc(e.message)}</p>`; $('#carte').hidden = true; } return; }
-  if (!$('#lieuxc')) return; const C = {}; L.forEach(l => { (C[l.insee] = C[l.insee] || { ...l, L: [] }).L.push(l); }); const patron = (B.lieu('bar') || {}).role === 'master';
-  $('#lieuxc').innerHTML = L.length ? `<div class="deux">${Object.values(C).map(c => `<section class="carte"><h2>${esc(c.commune)}</h2><ul class="parjeu">${c.L.map(l => `<li><b>${esc(l.nom)}</b>${l.id !== 'bar' && (patron || (B.lieu(l.id) || {}).role === 'master') ? `<button class="b lien" data-a="hors-carte" data-x="${esc(l.id)}">Retirer</button>` : ''}</li>`).join('')}</ul></section>`).join('')}</div>` : '<p>Aucun lieu sur la carte pour l’instant.</p>';
-  try { cartes = cartes || Promise.all([charger('link', { rel: 'stylesheet', href: 'leaflet/leaflet.css' }), charger('script', { src: 'leaflet/leaflet.js' })]); await cartes; } catch (e) { cartes = null; const z = $('#carte'); if (z) z.hidden = true; return; }
-  const z = $('#carte'); if (!z || !Object.keys(C).length) { if (z) z.hidden = true; return; }
-  const m = window.L.map(z, { maxZoom: 12, minZoom: 4, scrollWheelZoom: false }); m.attributionControl.setPrefix('');
-  window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
-  const pts = Object.values(C).map(c => { const p = [Number(c.lat), Number(c.lng)]; window.L.circle(p, { radius: 2000, color: '#7a0104', weight: 2, fillColor: '#c91a1a', fillOpacity: .3 }).addTo(m); window.L.circleMarker(p, { radius: 13, color: '#7a0104', weight: 2, fillColor: '#7a0104', fillOpacity: .75 }).addTo(m).bindPopup(`<b>${esc(c.commune)}</b><br>${c.L.map(l => esc(l.nom)).join('<br>')}`); return p; });
-  m.fitBounds(pts, { padding: [50, 50], maxZoom: 10 });
-}
 
 /* ---------- règles ---------- */
 function vRegles(ouvre) {
@@ -523,7 +523,7 @@ const deb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/'))
 const flux = async (u, T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
 const alleger = c => { const d = JSON.parse(JSON.stringify(c)); d.epreuves.forEach(e => e.matchs.forEach(m => { delete m.f; })); return d; };
 async function lien(c) {
-  const u = new TextEncoder().encode(JSON.stringify(alleger(ro === c ? c : B.publique(c, B.lieu(c.lieu)))));
+  const u = new TextEncoder().encode(JSON.stringify(alleger(ro === c ? c : B.publique(c))));
   const z = window.CompressionStream ? 'z' + b64(await flux(u, new CompressionStream('deflate-raw'))) : 'j' + b64(u);
   return location.origin + CHEMIN + '#/voir/' + z;
 }
@@ -538,16 +538,16 @@ async function vVoir(z) {
 const texte = c => { const L = c.epreuves.length > 1 ? M.general(c) : M.classementFinal(c, c.epreuves[0]); return c.nom + '\n' + (c.epreuves.some(e => e.lance) ? L.slice(0, 10).map(l => l.rang + '. ' + nomDe(c, l.id)).join('\n') : plur(c.participants.length, gens(c)) + ' ' + genre(c).ins); };
 function partager(c) {
   const d = B.direct(c.id);
-  dlg.innerHTML = `<div class="dlg"><h2>Inviter à suivre</h2>${d && d.code ? `<p>Les autres voient les scores en direct sur leur téléphone. Vous êtes le master : vous seul les inscrivez.</p>${blocCode(d.code, adresse(d.code))}${champVu(B.lieu(c.lieu))}${d.sale ? '<p class="soft petit">Les derniers scores partiront dès que la connexion revient.</p>' : ''}<div class="rang"><button class="b" data-a="copie-texte">Copier le classement</button><button class="b danger" data-a="arreter">Arrêter le suivi</button></div>` : `<p>L’appli crée un code. Avec ce code, chacun suit les scores en direct sur son téléphone, sans rien pouvoir changer. Les noms des inscrits seront visibles par ceux qui ont le code.</p>${champVu(B.lieu(c.lieu))}<p class="err" id="serr"></p><button class="b pri xl" data-a="inviter">Créer le code</button><div class="rang"><button class="b" data-a="copie-texte">Copier le classement</button><button class="b" data-a="fige">Envoyer une copie figée</button></div>`}<button class="b lien" data-a="fermer">Fermer</button></div>`;
+  dlg.innerHTML = `<div class="dlg"><h2>Inviter à suivre</h2>${d && d.code ? `<p>Les autres voient les scores en direct sur leur téléphone. Vous êtes le master : vous seul les inscrivez.</p>${blocCode(d.code, adresse(d.code))}${d.sale ? '<p class="soft petit">Les derniers scores partiront dès que la connexion revient.</p>' : ''}<div class="rang"><button class="b" data-a="copie-texte">Copier le classement</button><button class="b danger" data-a="arreter">Arrêter le suivi</button></div>` : `<p>L’appli crée un code. Avec ce code, chacun suit les scores en direct sur son téléphone, sans rien pouvoir changer. Les noms des inscrits seront visibles par ceux qui ont le code.</p><p class="err" id="serr"></p><button class="b pri xl" data-a="inviter">Créer le code</button><div class="rang"><button class="b" data-a="copie-texte">Copier le classement</button><button class="b" data-a="fige">Envoyer une copie figée</button></div>`}<button class="b lien" data-a="fermer">Fermer</button></div>`;
   if (!dlg.open) dlg.showModal();
 }
 async function fige(c) { const url = await lien(c); dlg.innerHTML = `<div class="dlg"><h2>Copie figée</h2><p>Ce lien montre le concours tel qu’il est maintenant. Il marche sans code, mais ne se met pas à jour.</p><input type="text" readonly value="${esc(url)}" aria-label="Lien"><div class="rang"><button class="b pri" data-a="envoyer-lien">Envoyer</button><button class="b" data-a="copie-lien">Copier</button><button class="b lien pousse" data-a="fermer">Fermer</button></div></div>`; }
 function dlgLieuCode() {
-  const l = etatT().l; dlg.innerHTML = `<div class="dlg"><h2>Inviter à voir le tableau</h2>${l.code ? `<p>Avec ce code, on voit ce tableau sans pouvoir le changer.</p>${blocCode(l.code, adresse(l.code))}${l.role === 'master' ? champVu(l) : ''}` : `<p>Le tableau « ${esc(l.nom)} » n’est visible que par vous. En le mettant en ligne, vous obtenez un code à donner à qui vous voulez. Les autres verront les pseudos masqués, comme « N****s ».</p>${champVu(l)}<p class="err" id="serr"></p><button class="b pri xl" data-a="lieu-ligne">Mettre en ligne</button>`}<button class="b lien" data-a="fermer">Fermer</button></div>`; if (!dlg.open) dlg.showModal();
+  const l = B.lieu('bar'); dlg.innerHTML = `<div class="dlg"><h2>Inviter à voir le tableau</h2>${l.code ? `<p>Avec ce code, on voit le tableau de Monjbar sans pouvoir le changer. Les pseudos sont masqués.</p>${blocCode(l.code, adresse(l.code))}` : '<p>Pas encore de code. Réessayez avec une connexion internet.</p>'}<button class="b lien" data-a="fermer">Fermer</button></div>`; if (!dlg.open) dlg.showModal();
 }
 function dlgLieuPlus() {
-  const l = etatT().l, u = l.cle && l.id !== 'bar' && location.origin + CHEMIN + '#/lieu/' + l.id + '/' + l.cle;
-  dlg.innerHTML = `<div class="dlg"><h2>${esc(l.nom)}</h2>${l.id === 'bar' ? '' : `<label><span class="lab">Nom du lieu</span><input type="text" id="ln" maxlength="60" value="${esc(l.nom)}"></label><label><span class="lab">Type de lieu</span><select id="lt">${Object.entries(B.TYPES).map(([k, t]) => `<option value="${k}" ${B.typeDe(l) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label><div class="rang"><button class="b" data-a="lieu-nom">Enregistrer</button></div>${champVu(l)}`}${u ? `<details><summary>Gérer ce tableau depuis un autre appareil</summary><div class="pile"><p>Ce lien donne tous les droits sur le tableau. Ne le donnez qu’à une personne de confiance.</p><div class="qr">${B.qr(u)}</div><input type="text" readonly value="${esc(u)}" aria-label="Lien de gestion"><div class="rang"><button class="b" data-a="copie-lien">Copier le lien</button></div></div></details><button class="b" data-a="lieu-neuf">Changer le code d’invitation</button>` : ''}${l.id === 'bar' ? `<p>${l.mdp ? 'Tableau protégé par mot de passe. ' + plur(l.appareils || 1, 'appareil connecté', 'appareils connectés') + '.' : 'Ce tableau n’a pas encore de mot de passe.'}</p>${l.mdp && l.appareils > 1 ? '<button class="b" data-a="seul">Déconnecter les autres appareils</button>' : ''}<button class="b" data-a="mdp">${l.mdp ? 'Changer le mot de passe' : 'Choisir un mot de passe'}</button><button class="b" data-a="lieu-neuf">Changer le code d’invitation</button>${l.mdp ? '<button class="b danger" data-a="sortir">Me déconnecter de cet appareil</button>' : ''}` : `<details ${l.commune ? 'open' : ''}><summary>Sur la carte des lieux</summary><div class="pile">${l.commune ? `<p>Ce lieu est montré à ${esc(l.commune)}.</p><div class="rang"><button class="b" data-a="lieu-cache">Retirer de la carte</button></div>` : `<p>Tout le monde verra la commune, jamais l’adresse, et du lieu seulement ce que vous avez choisi ci-dessus. Le tableau reste protégé par son code.</p><form class="ajout" data-f="commune"><input type="text" id="com" maxlength="60" autocomplete="off" placeholder="Commune ou code postal" aria-label="Commune"><button class="b">Chercher</button></form><div class="rang" id="coms"></div>`}</div></details>`}${l.id === 'bar' ? '' : '<button class="b danger" data-a="lieu-oter">Retirer ce lieu de l’appareil</button>'}<p class="err" id="serr"></p><button class="b lien" data-a="fermer">Fermer</button></div>`; dlg.showModal();
+  const l = B.lieu('bar');
+  dlg.innerHTML = `<div class="dlg"><h2>${esc(l.nom)}</h2><p>${l.mdp ? 'Tableau protégé par mot de passe. ' + plur(l.appareils || 1, 'appareil connecté', 'appareils connectés') + '.' : 'Ce tableau n’a pas encore de mot de passe.'}</p>${l.mdp && l.appareils > 1 ? '<button class="b" data-a="seul">Déconnecter les autres appareils</button>' : ''}<button class="b" data-a="mdp">${l.mdp ? 'Changer le mot de passe' : 'Choisir un mot de passe'}</button><button class="b" data-a="lieu-neuf">Changer le code d’invitation</button>${l.mdp ? '<button class="b danger" data-a="sortir">Me déconnecter de cet appareil</button>' : ''}<p class="err" id="serr"></p><button class="b lien" data-a="fermer">Fermer</button></div>`; dlg.showModal();
 }
 /* Mot de passe du patron. Le champ « username » sert au trousseau du téléphone, qui propose de le retenir. */
 const champMdp = (id, t, auto) => `<label><span class="lab">${t}</span><input type="password" id="${id}" autocomplete="${auto}" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" required></label>`;
@@ -567,7 +567,7 @@ async function envoiMdp(f, form) {
   catch (e) { if (form.isConnected) { b.disabled = false; dire(e.message); } else toast(e.message); }
 }
 async function copier(t) { try { await navigator.clipboard.writeText(t); toast('Copié.'); } catch (e) { const i = dlg.querySelector('input[readonly]'); if (i) { i.focus(); i.select(); } toast('Copie bloquée, sélectionnez le lien à la main.'); } }
-function telecharger(c) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(alleger(ro === c ? c : B.publique(c, B.lieu(c.lieu))))], { type: 'application/json' })); a.download = c.nom.replace(/[^\p{L}\p{N}]+/gu, '-') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function telecharger(c) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(alleger(ro === c ? c : B.publique(c)))], { type: 'application/json' })); a.download = c.nom.replace(/[^\p{L}\p{N}]+/gu, '-') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
 /* ---------- actions ---------- */
 const auto = e => { const v = J.JEUX[e.jeu].variantes[e.variante]; return v; };
@@ -631,21 +631,16 @@ const A = {
   fige() { return fige(courant()).then(() => false); }, async 'envoyer-lien'() { const url = dlg.querySelector('input[readonly]').value; if (navigator.share) { try { await navigator.share({ title: document.title, url }); return false; } catch (e) { if (e.name === 'AbortError') return false; } } await copier(url); return false; },
   async inviter(x, b) { const c = courant(); b.disabled = true; try { await B.inviter(c.id); partager(c); } catch (e) { b.disabled = false; $('#serr').textContent = e.message; return false; } },
   async arreter() { const c = courant(); dlg.close(); if (await confirmer('Arrêter le suivi ?', 'Le code ne marchera plus. Le concours reste sur cet appareil.', 'Oui, arrêter', true)) { await B.arreter(c.id); toast('Suivi arrêté.'); } },
-  async ici(x, b) { b.disabled = true; b.textContent = 'Recherche de votre position…'; try { const r = await B.situer(), h = location.hash.split('/')[1]; const l = r.lieu; if (!l) toast('Vous n’êtes pas au bar. Choisissez un lieu perso dans la liste.'); else { toast('Lieu choisi : ' + l.nom + '.'); if (h === 'marque') { vLibre.lieu(l.id); return false; } if (h === 'tableau') { T.lieu = l.id; vTableau(); return false; } const c = courant(); if (c) changer(c, () => { c.lieu = l.id; }); else if (D) D.c.lieu = l.id; } } catch (e) { toast(e.message); } if (location.hash.split('/')[1] === 'marque') { b.disabled = false; b.textContent = 'Je suis au bar : utiliser ma position'; return false; } if (/^#\/tableau/.test(location.hash)) { vTableau(); return false; } },
-  t(x) { const i = x.indexOf(':'), k = x.slice(0, i), v = x.slice(i + 1); if (v === '+') { dlgLieu(id => { T.lieu = id; vTableau(); }); return false; } T[k] = v; if (k === 'lieu') B.choisir(v); vTableau(); if (k === 'per' && +v) scrollTo(0, 0); return false; },
+  async ici(x, b) { b.disabled = true; b.textContent = 'Recherche de votre position…'; try { const r = await B.situer(), h = location.hash.split('/')[1]; const l = r.lieu; if (!l) toast('Vous n’êtes pas à Monjbar. Comptez vos points ici, tout reste sur ce téléphone.'); else { B.choisir('bar'); toast('Vous jouez à Monjbar.'); if (h === 'marque') { vLibre.lieu(l.id); return false; } if (h === 'tableau') { T.lieu = l.id; vTableau(); return false; } const c = courant(); if (c) changer(c, () => { c.lieu = l.id; }); else if (D) D.c.lieu = l.id; } } catch (e) { toast(e.message); } if (location.hash.split('/')[1] === 'marque') { b.disabled = false; b.textContent = 'Vous êtes à Monjbar ? Gagnez des Pélicoins'; return false; } if (/^#\/tableau/.test(location.hash)) { vTableau(); return false; } },
+  t(x) { const i = x.indexOf(':'), k = x.slice(0, i), v = x.slice(i + 1); T[k] = v; vTableau(); if (k === 'per' && +v) scrollTo(0, 0); return false; },
   secours() { dlgSecours(); return false; }, retrouver() { dlgRetrouver(); return false; }, async 'sauve-oui'(x, b) { b.disabled = true; await S.reprendre().catch(() => {}); },
-  async 'sauve-non'() { dlg.close(); if (await confirmer('Arrêter la sauvegarde ?', 'Le code ne marchera plus. Les parties restent sur ce téléphone, mais elles seront perdues avec lui.', 'Oui, arrêter', true)) { try { await S.arreter(); } catch (e) { toast(e.message); } } },
+  async 'sauve-non'() { dlg.close(); if (await confirmer('Arrêter la sauvegarde ?', 'Le code ne marchera plus. Vos parties de Monjbar restent sur ce téléphone, mais elles seront perdues avec lui.', 'Oui, arrêter', true)) { try { await S.arreter(); } catch (e) { toast(e.message); } } },
+  'hors-bar'() { vLibre.lieu(''); return false; }, async 'fil-vider'() { if (await confirmer('Effacer la liste ?', 'Les scores des parties déjà jouées à ce jeu seront perdus.', 'Oui, effacer', true)) vLibre.vider(); return false; },
   fiche(x) { fiche(x); return false; }, lot() { dlgLot(); return false; }, 'lot-pris'(x) { if (x) { $('#lot').value = x; return false; } B.poserRecompense(T.lieu, ''); dlg.close(); vTableau(); return false; }, 'lieu-code'() { dlgLieuCode(); return false; }, 'lieu-plus'() { dlgLieuPlus(); return false; },
   mdp() { dlg.close(); dlgMdp(); return false; },
   async seul() { try { await B.seulAppareil(); dlg.close(); toast('Les autres appareils sont déconnectés.'); vTableau(); } catch (e) { $('#serr').textContent = e.message; } return false; },
   async sortir() { dlg.close(); if (await confirmer('Vous déconnecter ?', 'Il faudra le mot de passe pour gérer Monjbar sur cet appareil.', 'Oui, me déconnecter')) { try { await B.sortirPatron(); } catch (e) { toast(e.message); } } vTableau(); return false; },
-  async 'lieu-ligne'(x, b) { b.disabled = true; try { await B.enLigne(T.lieu); dlgLieuCode(); } catch (e) { b.disabled = false; $('#serr').textContent = e.message; } return false; },
-  'lieu-nom'() { B.renommerLieu(T.lieu, $('#ln').value, $('#lt').value); dlg.close(); vTableau(); return false; },
   async 'lieu-neuf'() { try { await B.nouveauCode(T.lieu); dlg.close(); dlgLieuCode(); } catch (e) { $('#serr').textContent = e.message; } return false; },
-  async 'lieu-oter'() { dlg.close(); const l = B.lieu(T.lieu); if (B.persos().length < 2) { toast('Gardez au moins un lieu perso.'); return false; } if (await confirmer('Retirer « ' + l.nom + ' » ?', l.cle ? 'Le tableau reste en ligne pour ceux qui ont le code, mais cet appareil ne pourra plus le gérer.' : 'Son tableau de résultats sera perdu.', 'Oui, retirer', true)) { B.oublierLieu(T.lieu); T.lieu = null; } vTableau(); return false; },
-  async 'lieu-place'(x, b) { b.disabled = true; try { await B.placer(T.lieu, dlgLieuPlus.C[+x]); dlg.close(); location.hash = '#/carte'; } catch (e) { b.disabled = false; $('#serr').textContent = e.message; } return false; },
-  async 'lieu-cache'() { try { await B.deplacer(T.lieu); dlg.close(); toast('Lieu retiré de la carte.'); } catch (e) { $('#serr').textContent = e.message; } return false; },
-  async 'hors-carte'(x) { if (await confirmer('Retirer ce lieu de la carte ?', 'Son tableau n’est pas touché.', 'Oui, retirer', true)) { await B.deplacer(x); vCarte(); } return false; },
   'j-nom'() { try { B.renommer(T.lieu, dlg.firstChild.dataset.id, $('#fn').value); dlg.close(); vTableau(); } catch (e) { $('#serr').textContent = e.message; } return false; },
   'j-reunir'() { const v = $('#fv').value; if (!v) { $('#serr').textContent = 'Choisissez l’autre joueur.'; return false; } B.reunir(T.lieu, dlg.firstChild.dataset.id, v); dlg.close(); vTableau(); return false; },
   async 'j-effacer'() { const id = dlg.firstChild.dataset.id; dlg.close(); if (await confirmer('Effacer ce joueur ?', 'Son nom et ses résultats disparaissent du tableau. On ne peut pas revenir en arrière.', 'Oui, effacer', true)) B.effacer(T.lieu, id); vTableau(); return false; },
@@ -692,11 +687,9 @@ document.addEventListener('paste', ev => { if (ev.target.id === 'code' && lienCo
 document.addEventListener('submit', ev => {
   const f = ev.target.dataset.f; if (!f) return; ev.preventDefault();
   if (f === 'patron' || f === 'mdp') { envoiMdp(f, ev.target); return; }
-  if (f === 'retrouver') { const b = ev.target.querySelector('.pri'); b.disabled = true; b.textContent = 'Recherche…'; $('#serr').textContent = ''; S.retrouver($('#cs').value).then(() => { dlg.close(); T.lieu = null; route(); toast('Vos parties sont revenues.'); }, e => { b.disabled = false; b.textContent = 'Retrouver'; $('#serr').textContent = e.message; }); return; }
+  if (f === 'retrouver') { const b = ev.target.querySelector('.pri'); b.disabled = true; b.textContent = 'Recherche…'; $('#serr').textContent = ''; S.retrouver($('#cs').value).then(() => { dlg.close(); route(); toast('Vos parties sont revenues.'); }, e => { b.disabled = false; b.textContent = 'Retrouver'; $('#serr').textContent = e.message; }); return; }
   if (f === 'lot') { B.poserRecompense(T.lieu, $('#lot').value); dlg.close(); vTableau(); return; }
   if (f === 'suivre') { if (lienColle($('#code').value)) return; const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length !== 6) { toast('Le code a 6 lettres ou chiffres.'); return; } if (location.hash === '#/s/' + v) route(); else location.hash = '#/s/' + v; }
-  else if (f === 'commune') { const z = $('#coms'); z.textContent = 'Recherche…'; B.communes($('#com').value).then(C => { dlgLieuPlus.C = C; z.innerHTML = C.map((c, i) => `<button type="button" class="b" data-a="lieu-place" data-x="${i}">${esc(c.commune)}${c.dep ? ' (' + esc(c.dep) + ')' : ''}</button>`).join('') || 'Commune introuvable.'; }, e => { z.textContent = e.message; }); }
-  else if (f === 'lieu') { const g = ev.target.elements.g.value, n = $('#ln').value.trim(), nom = B.nomLieu(g, n), fin = pos => { const id = B.ajouterLieu(nom, pos, g); dlg.close(); dlgLieu.apres(id); }; if (/^mon ?jbar$/i.test(n)) { $('#serr').textContent = 'Monjbar se choisit depuis le bar, avec votre position.'; return; } if ($('#lp').checked) B.situer().then(r => fin(r.pos), e => { $('#serr').textContent = e.message; $('#lp').checked = false; }); else fin(); }
   else if (f === 'ajout' || f === 'inscrire') {
     let x; try { x = lireAjout(); } catch (e) { toast(e.message); return; }
     if (!x) return;
@@ -714,7 +707,6 @@ vue.addEventListener('change', async ev => {
   const faire = f => { if (c) changer(c, f); else f(); };
   if (t.id === 'nb') { D.nb = Math.max(0, Math.min(400, Math.round(+t.value) || 0)); vNouveau(); return; }
   if (d.t) { T[d.t] = t.value; vTableau(); return; }
-  if ('lieu' in d) { if (t.value === '+') { dlgLieu(id => { faire(() => { k.lieu = id; }); redessiner(); }); t.value = k.lieu || ''; return; } if (t.value) { faire(() => { k.lieu = t.value; }); B.choisir(t.value); } redessiner(true); return; }
   if ('suivi' in d) { faire(() => { if (t.checked) delete k.suivi; else k.suivi = false; }); return; }
   if (d.ch) { const e = k.epreuves[+d.i]; if (d.ch === 'e.taille') { const P = J.tailles(e); t.value = Math.max(Math.min(...P), Math.min(Math.max(...P), +t.value || 1)); } faire(() => { poserChamp(e, t); if (c) M.maj(c); else D.touche[e.id] = 1; }); redessiner(true); }
   else if (d.c) { faire(() => { k[d.c] = d.c === 'nom' ? t.value.trim() || 'Concours' : t.value; }); if (c) redessiner(); }
@@ -734,10 +726,10 @@ setInterval(() => {
 function route() {
   finTV(); if (dlg.open) dlg.close(); ro = null; if (suivi) { clearInterval(suivi.h); suivi = null; } $('#toast').classList.contains('on') || 0;
   const h = location.hash.split('/'), r = h[1] || ''; document.body.dataset.r = r;
-  document.querySelectorAll('[data-n]').forEach(a => { if ((a.dataset.n || '') === ({ carte: 'tableau', c: '', m: '', s: '', voir: '', marque: '' }[r] ?? r)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('[data-n]').forEach(a => { if ((a.dataset.n || '') === ({ c: '', m: '', s: '', voir: '', marque: '' }[r] ?? r)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (r === 'nouveau') { if (h[2]) depart(h[2], h[3]); vNouveau(); const v = h[2] && D.n === 1 && D.c.epreuves.length && $('#variantes'); if (v) { v.scrollIntoView(); return; } } else if (r === 'c') { const c = lire(h[2]); if (!c) { location.hash = '#/'; return; } vConcours(c); }
   else if (r === 'secours') { history.replaceState(null, '', '#/'); vAccueil(); dlgSecours(); }
-  else if (r === 'tv') vTV(h[2]); else if (r === 's') vSuivi(h[2], h[3] === 'tv'); else if (r === 'tableau') { T.lieu = h[2] || B.dernier(); vTableau(); } else if (r === 'tableau-tv') { const id = h[2]; if (!B.lieu(id)) { location.hash = '#/tableau'; return; } ouvrirTV(() => pagesTableau(B.voiler(B.vue(id)), B.lieu(id).nom, B.lieu(id).code), '#/tableau/' + id, () => null); } else if (r === 'carte') vCarte(); else if (r === 'lieu') vActiver(h[2], h[3]); else if (r === 'regles') vRegles(h[2]); else if (r === 'marque') vLibre(h[2], h[3]); else if (r === 'voir') vVoir(h[2] || '');
+  else if (r === 'tv') vTV(h[2]); else if (r === 's') vSuivi(h[2], h[3] === 'tv'); else if (r === 'tableau') { vTableau(); } else if (r === 'tableau-tv') { const id = 'bar'; ouvrirTV(() => pagesTableau(B.voiler(B.vue(id)), B.lieu(id).nom, B.lieu(id).code), '#/tableau', () => null); } else if (r === 'carte') { location.replace('#/tableau'); return; } else if (r === 'lieu') vActiver(h[2], h[3]); else if (r === 'regles') vRegles(h[2]); else if (r === 'marque') vLibre(h[2], h[3]); else if (r === 'voir') vVoir(h[2] || '');
   else if (r === 'm') { const c = lire(h[2]), e = c && c.epreuves.find(x => x.id === h[3]), m = e && e.matchs.find(x => x.id === h[4]); if (m && m.a && m.b && !m.ex) vMarque(c, e, m); else { location.hash = '#/'; return; } }
   else vAccueil();
   scrollTo(0, 0);
