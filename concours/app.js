@@ -86,7 +86,7 @@ function vAccueil() {
   const L = lireTout();
   vue.innerHTML = `<header class="tetiere accueil"><img src="../logo.webp" alt="" width="240" height="228"><div><h1>On fait un concours ?</h1><p class="sous">Choisissez les jeux, tapez les noms, lancez le tirage. L’appli s’occupe du reste.</p><a class="b or xl" href="#/nouveau">Créer un concours</a></div></header>
   ${L.length ? `<section class="pile"><h2>Vos concours</h2><ul class="liste">${L.map(c => { const f = c.epreuves.every(e => M.etape(c, e) === 'fini'), l = c.epreuves.some(e => e.lance); return `<li><a class="conc" href="#/c/${esc(c.id)}">${ico(c.epreuves[0] ? c.epreuves[0].jeu : 'autre')}<span><b>${esc(c.nom)}</b><small>${plur(M.actifs(c).length, gens(c))}</small></span><span class="puce ${l && !f ? 'vert' : ''}">${f ? 'Terminé' : l ? 'En cours' : 'Inscriptions'}</span></a></li>`; }).join('')}</ul></section>` : ''}
-  <section class="deux"><form class="carte pile" data-f="suivre"><h2>Suivre un concours</h2><p class="soft">Tapez le code donné par le master.</p><div class="ajout"><input type="text" class="code" id="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Code du concours"><button class="b pri">Suivre</button></div></form>
+  <section class="deux"><form class="carte pile" data-f="suivre"><h2>Suivre un concours</h2><p class="soft">Tapez le code donné par le master.</p><div class="ajout"><input type="text" class="code" id="code" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Code du concours"><button class="b pri">Suivre</button></div></form>
   <a class="conc grand" href="#/tableau">${ico('autre')}<span><b>Le tableau des joueurs</b><small>Les Pélicoins de chaque lieu.</small></span>${trait('suite')}</a></section>
   <section class="pile"><div><h2>Compter une partie</h2><p class="soft">Sans concours. Avec les noms, chacun gagne des Pélicoins.</p></div><div class="jeux duo">
     ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}/${v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
@@ -340,7 +340,7 @@ const heure = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', mi
 const direTemps = () => (suivi.err ? 'Connexion perdue. Derniers scores reçus à ' + heure(suivi.recu) + '.' : 'En direct. Mis à jour à ' + heure(suivi.recu) + '.');
 async function vSuivi(code, tele) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const s = suivi = { code, tele }; vue.innerHTML = '<p>Un instant…</p>';
-  try { await relever(s); } catch (e) { if (suivi !== s) return; suivi = null; vue.innerHTML = `${entete(e.reseau ? 'Pas de connexion' : 'Code introuvable', { retour: ['#/', 'Accueil'] })}<p>${esc(e.message)}</p><form class="ajout" data-f="suivre"><input type="text" class="code" id="code" maxlength="9" autocomplete="off" autocapitalize="characters" value="${esc(code)}" aria-label="Code"><button class="b pri">Suivre</button></form>`; return; }
+  try { await relever(s); } catch (e) { if (suivi !== s) return; suivi = null; vue.innerHTML = `${entete(e.reseau ? 'Pas de connexion' : 'Code introuvable', { retour: ['#/', 'Accueil'] })}<p>${esc(e.message)}</p><form class="ajout" data-f="suivre"><input type="text" class="code" id="code" maxlength="300" autocomplete="off" autocapitalize="characters" value="${esc(code)}" aria-label="Code"><button class="b pri">Suivre</button></form>`; return; }
   if (suivi !== s) return;
   s.h = setInterval(() => { if (!document.hidden) actualiser(s); }, 15000);
 }
@@ -657,11 +657,14 @@ document.addEventListener('click', async ev => {
   const f = A[b.dataset.a]; if (!f) return;
   try { const r = await f(b.dataset.x, b); if (r !== false) redessiner(); } catch (e) { toast(e.message); }
 });
+/* Un lien de l'appli collé à la place du code s'ouvre ici même : une appli posée sur l'écran d'accueil n'a pas de barre d'adresse. */
+function lienColle(t) { const m = /#\/(lieu\/[a-z0-9]{2,40}\/[\w-]{20,100}|s\/[a-z0-9]{6})(?![\w-])/i.exec(t); if (!m) return false; if (location.hash === '#/' + m[1]) route(); else location.hash = '#/' + m[1]; return true; }
+document.addEventListener('paste', ev => { if (ev.target.id === 'code' && lienColle(ev.clipboardData ? ev.clipboardData.getData('text') : '')) ev.preventDefault(); });
 document.addEventListener('submit', ev => {
   const f = ev.target.dataset.f; if (!f) return; ev.preventDefault();
   if (f === 'patron' || f === 'mdp') { envoiMdp(f, ev.target); return; }
   if (f === 'lot') { B.poserRecompense(T.lieu, $('#lot').value); dlg.close(); vTableau(); return; }
-  if (f === 'suivre') { const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length !== 6) { toast('Le code a 6 lettres ou chiffres.'); return; } if (location.hash === '#/s/' + v) route(); else location.hash = '#/s/' + v; }
+  if (f === 'suivre') { if (lienColle($('#code').value)) return; const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length !== 6) { toast('Le code a 6 lettres ou chiffres.'); return; } if (location.hash === '#/s/' + v) route(); else location.hash = '#/s/' + v; }
   else if (f === 'commune') { const z = $('#coms'); z.textContent = 'Recherche…'; B.communes($('#com').value).then(C => { dlgLieuPlus.C = C; z.innerHTML = C.map((c, i) => `<button type="button" class="b" data-a="lieu-place" data-x="${i}">${esc(c.commune)}${c.dep ? ' (' + esc(c.dep) + ')' : ''}</button>`).join('') || 'Commune introuvable.'; }, e => { z.textContent = e.message; }); }
   else if (f === 'lieu') { const g = ev.target.elements.g.value, n = $('#ln').value.trim(); if (!n) { $('#serr').textContent = 'Écrivez un nom.'; return; } const nom = g ? g + ' ' + n : n, fin = pos => { const id = B.ajouterLieu(nom, pos); dlg.close(); dlgLieu.apres(id); }; if (/^mon ?jbar$/i.test(n)) { $('#serr').textContent = 'Monjbar se choisit depuis le bar, avec votre position.'; return; } if ($('#lp').checked) B.situer().then(r => fin(r.pos), e => { $('#serr').textContent = e.message; $('#lp').checked = false; }); else fin(); }
   else if (f === 'ajout' || f === 'inscrire') {
