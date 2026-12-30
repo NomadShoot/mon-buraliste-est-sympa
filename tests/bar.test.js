@@ -5,6 +5,12 @@ const range = (E, id, d) => { const { noms, ...r } = d; for (const j in noms) if
 const partie = (E, id, a, b, r, t, jeu) => range(E, id, B.dePartie(E, { nom: 'x', t, jeu: jeu || 'belote', a, b, r }));
 const nomme = (E, f) => Object.fromEntries(B.tableau(E, f).map(x => [x.nom, x]));
 
+test('lieux', () => {
+  assert.deepStrictEqual([B.nomLieu('domicile', 'Karim'), B.nomLieu('domicile', 'Ana'), B.nomLieu('domicile', ''), B.nomLieu('salle', 'Brienon'), B.nomLieu('bar', 'Le Central'), B.nomLieu('bar', 'Café du Port'), B.nomLieu('autre', 'le boulodrome')], ['Domicile de Karim', 'Domicile d’Ana', 'Domicile', 'Salle des fêtes de Brienon', 'Bar Le Central', 'Café du Port', 'le boulodrome']);
+  const l = { id: 'labc', nom: 'Domicile de Karim' };
+  assert.deepStrictEqual([B.nomPublic(l), B.nomPublic({ ...l, vu: 'type' }), B.nomPublic({ ...l, vu: 'nom' }), B.nomPublic({ id: 'np', nom: 'Non précisé', vu: 'nom' }), B.nomPublic({ id: 'bar', nom: 'Monjbar' })], ['Lieu non précisé', 'Domicile', 'Domicile de Karim', 'Lieu non précisé', 'Monjbar']);
+  const p = B.publique({ id: 'c1', nom: 'x', lieu: 'labc' }, l); assert(!('lieu' in p) && p.ou === 'Lieu non précisé'); assert(!/Karim|labc/.test(JSON.stringify(B.publique({ id: 'c1', lieu: 'labc' }, { ...l, code: 'ABC234' }))));
+});
 test('noms', () => { assert.strictEqual(B.cleNom('Zoé'), B.cleNom(' zoe ')); assert.notStrictEqual(B.cleNom('Paul B.'), B.cleNom('Paul')); assert(/^[a-z0-9]{2,40}$/.test(B.cleNom('李'))); assert.deepStrictEqual(B.couper('Paul et Léa'), ['Paul', 'Léa']); assert.deepStrictEqual(B.couper('Juliette'), ['Juliette']); });
 test('séries', () => { const E = {}; ['a', 'a', 'b', 'a', 'a', 'a'].forEach((r, i) => partie(E, 'p' + i, ['Nomads', 'Léa'], ['Karim', 'Zoé'], r, 1e12 + i)); const T = nomme(E); assert.deepStrictEqual([T.Nomads.v, T.Nomads.j, T.Nomads.serie, T.Nomads.record, T.Nomads.rang], [5, 6, 3, 3, 1]); assert.deepStrictEqual([T.Karim.v, T.Karim.serie, T.Karim.record], [1, 0, 1]); });
 test('un nul arrête la série', () => { const E = {}; partie(E, 'p1', ['A'], ['B'], 'a', 1e12); partie(E, 'p2', ['A'], ['B'], 'n', 1e12 + 1); const T = nomme(E); assert.deepStrictEqual([T.A.serie, T.A.record, T.A.n], [0, 1, 1]); });
