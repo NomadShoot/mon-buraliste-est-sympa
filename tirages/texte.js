@@ -7,5 +7,13 @@ self.Textes = {
     const n = (t.n || []).join(' · ');
     return j === 'joker' ? this.joker(t.c) : j === 'loto' ? `${n}, numéro Chance ${t.s[0]}` : j === 'euromillions' ? `${n}, étoiles ${t.s.join(' et ')}` : j === 'eurodreams' ? `${n}, numéro Dream ${t.s[0]}`
       : j === 'crescendo' ? `Tirage de ${t.h.replace(':00', 'h')} : ${n}, lettre ${t.l}` : `${n}, multiplicateur ${t.m}`;
-  }
+  },
+  /* Le tirage à annoncer pour un jeu. Crescendo : seulement le dernier de la journée. */
+  aAnnoncer: (j, L) => (L || []).find(t => j !== 'crescendo' || t.h === '19:00'),
+  reperes(jeux) { return Object.fromEntries(Object.keys(this.noms).map(j => [j, (this.aAnnoncer(j, jeux[j]) || { d: '' }).d])); }
+};
+/* Choix gardé sur le téléphone, lisible par la page et par sw.js */
+self.Reglages = {
+  lire: async () => (await (await caches.open('tirages-reglages')).match('reglages')).json(),
+  ecrire: async r => (await caches.open('tirages-reglages')).put('reglages', new Response(JSON.stringify(r)))
 };

@@ -15,5 +15,5 @@ Voir `actualites/LISEZMOI.md` pour le détail.
 
 ### Résultats des tirages
 `tirages/` : page des résultats du mois. `jeux.js` décrit les jeux, `lecture.js` lit et contrôle les fichiers d'historique de fdj.fr, `maj.mjs` écrit `tirages.json` (action GitHub).
-`serveur-tirages/` : Cloudflare Worker `tirages-monjaux`, qui lit les mêmes fichiers toutes les 10 minutes et envoie les notifications. Mise en ligne : créer la base D1 `tirages-monjaux`, mettre son identifiant dans `wrangler.toml`, appliquer `schema.sql`, puis `npx wrangler deploy`.
+`serveur-tirages/` : Cloudflare Worker `tirages-monjaux`, qui lit les mêmes fichiers toutes les 10 minutes et envoie les notifications. Mise en ligne : `cd serveur-tirages && npx wrangler deploy`.
 Tests : `node tests/tirages.test.mjs`.

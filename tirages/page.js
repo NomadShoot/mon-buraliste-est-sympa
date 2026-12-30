@@ -1,6 +1,6 @@
 import { JEUX, enRetard } from './jeux.js';
 const SERVEUR = 'https://tirages-monjaux.clyra-nomads.workers.dev';
-const $ = id => document.getElementById(id), T = window.Textes, ORDRE = Object.keys(JEUX);
+const $ = id => document.getElementById(id), T = window.Textes, Reglages = window.Reglages, ORDRE = Object.keys(JEUX);
 const garder = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
 const relire = k => { try { const v = localStorage.getItem(k); return v in JEUX ? v : ''; } catch (e) { return ''; } };
 let donnees = null, prefere = relire('tirages-prefere'), filtre = '';
@@ -27,7 +27,7 @@ function dessiner() {
 }
 const lireAdresse = () => { const h = location.hash.slice(1); filtre = h in JEUX ? h : ''; };
 $('filtres').onclick = e => { const b = e.target.closest('button'); if (!b) return; filtre = b.dataset.jeu; history.replaceState(null, '', filtre ? '#' + filtre : location.pathname); dessiner(); $('filtres').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
-$('liste').onclick = e => { const b = e.target.closest('[data-pref]'); if (!b) return; const j = b.dataset.pref; prefere = prefere === j ? '' : j; garder('tirages-prefere', prefere); if (prefere && !abonne) $('choix').value = prefere; dessiner(); const n = $('liste').querySelector(`[data-pref="${j}"]`); if (n) n.focus({ preventScroll: true }); if (prefere && !filtre) scrollTo({ top: 0, behavior: 'smooth' }); };
+$('liste').onclick = e => { const b = e.target.closest('[data-pref]'); if (!b) return; const j = b.dataset.pref; prefere = prefere === j ? '' : j; garder('tirages-prefere', prefere); if (prefere && !abonne.length) cocher([prefere]); dessiner(); const n = $('liste').querySelector(`[data-pref="${j}"]`); if (n) n.focus({ preventScroll: true }); if (prefere && !filtre) scrollTo({ top: 0, behavior: 'smooth' }); };
 addEventListener('hashchange', () => { lireAdresse(); dessiner(); });
 
 /* Deux sources qui disent la même chose : le fichier du site, et le serveur, plus rapide. La plus récente gagne. */
@@ -38,44 +38,52 @@ async function rafraichir() { if (Date.now() - luLe < 60000) return; luLe = Date
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichir(); });
 
 /* ---------- notifications ---------- */
-let abonne = relire('tirages-alerte'), cle = '';
+const relireListe = k => { try { return (localStorage.getItem(k) || '').split(',').filter(j => j in JEUX); } catch (e) { return []; } };
+let abonne = relireListe('tirages-alerte'), cle = '';
 const dire = t => { $('etat').textContent = t; };
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const poster = d => fetch(SERVEUR + '/abonnement', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).then(async r => { if (!r.ok) throw new Error((await r.json()).erreur); });
 const octets = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-function boutons() { $('activer').textContent = abonne ? 'Changer de jeu' : 'J’ai 18 ans ou plus : me prévenir'; $('activer').hidden = !!abonne && $('choix').value === abonne; $('arreter').hidden = !abonne; }
+const cases = () => [...$('choix').querySelectorAll('[name=jeu]')], coches = () => cases().filter(c => c.checked).map(c => c.value);
+const noms = L => L.length === ORDRE.length ? 'tous les jeux' : L.map(j => JEUX[j].nom).join(', ');
+function boutons() {
+  const L = coches(), tous = $('tous'); tous.checked = L.length === ORDRE.length; tous.indeterminate = L.length > 0 && !tous.checked;
+  $('activer').textContent = abonne.length ? 'Enregistrer mon choix' : 'J’ai 18 ans ou plus : me prévenir';
+  $('activer').disabled = !L.length; $('activer').hidden = abonne.length > 0 && L.join() === abonne.join(); $('arreter').hidden = !abonne.length;
+}
+function cocher(L) { cases().forEach(c => { c.checked = L.includes(c.value); }); if (cases().length) boutons(); }
 async function alertes() {
-  $('choix').innerHTML = ORDRE.map(j => `<option value="${j}">${JEUX[j].nom}</option>`).join(''); $('choix').value = abonne || prefere || 'loto';
   if (!possible) {
     if (!iphone) return; // téléphone ou navigateur sans notifications : on n'en parle pas
     $('formule').hidden = true; $('alerte').hidden = false;
-    dire('Sur iPhone : touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ». Ouvrez ensuite la page avec cette nouvelle icône, et revenez ici choisir votre jeu.'); return;
+    dire('Sur iPhone : touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ». Ouvrez ensuite la page avec cette nouvelle icône, et revenez ici cocher vos jeux.'); return;
   }
   try { cle = (await (await fetch(SERVEUR + '/cle')).json()).cle; } catch (e) { return; }
   const reg = await navigator.serviceWorker.getRegistration('./'), s = reg && await reg.pushManager.getSubscription();
-  if (abonne && (!s || Notification.permission !== 'granted')) { abonne = ''; garder('tirages-alerte', ''); }
-  if (abonne) dire(`Vous serez prévenu pour : ${JEUX[abonne].nom}.`);
-  boutons(); $('alerte').hidden = false;
+  if (abonne.length && (!s || Notification.permission !== 'granted')) { abonne = []; garder('tirages-alerte', ''); }
+  if (abonne.length) dire(`Vous serez prévenu pour : ${noms(abonne)}.`);
+  $('choix').insertAdjacentHTML('beforeend', '<label class="tous"><input type="checkbox" id="tous">Tous les jeux</label>' + ORDRE.map(j => `<label><input type="checkbox" name="jeu" value="${j}">${JEUX[j].nom}</label>`).join(''));
+  cocher(abonne.length ? abonne : prefere ? [prefere] : []); $('alerte').hidden = false;
 }
-$('choix').onchange = boutons;
+$('choix').onchange = e => { if (e.target.id === 'tous') cocher(e.target.checked ? ORDRE : []); else boutons(); };
 $('activer').onclick = async () => {
-  const j = $('choix').value, b = $('activer'); b.disabled = true; dire('');
+  const L = coches(), b = $('activer'); if (!L.length) return; b.disabled = true; dire('');
   try {
     /* La permission se demande tout de suite après le toucher, sinon l'iPhone la refuse. */
     if (await Notification.requestPermission() !== 'granted') { dire('Les notifications sont bloquées. Autorisez-les pour cette page dans les réglages du téléphone, puis réessayez.'); return; }
     await navigator.serviceWorker.register('sw.js', { scope: './' }); const reg = await navigator.serviceWorker.ready;
     const s = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(cle) });
-    await (await caches.open('tirages-reglages')).put('reglages', new Response(JSON.stringify({ serveur: SERVEUR, jeu: j })));
-    await poster({ adresse: s.endpoint, jeu: j });
-    abonne = j; garder('tirages-alerte', j); if (!prefere) { prefere = j; garder('tirages-prefere', j); dessiner(); }
-    dire(`C’est noté. Vous serez prévenu pour : ${JEUX[j].nom}.`);
+    await Reglages.ecrire({ serveur: SERVEUR, jeux: L, vus: T.reperes(donnees ? donnees.jeux : {}) });
+    await poster({ adresse: s.endpoint, jeux: L });
+    abonne = L; garder('tirages-alerte', L.join());
+    dire(`C’est noté. Vous serez prévenu pour : ${noms(L)}.`);
   } catch (e) { dire('L’inscription n’a pas marché. Réessayez dans un instant.'); }
-  finally { b.disabled = false; boutons(); }
+  finally { boutons(); }
 };
 $('arreter').onclick = async () => {
   const reg = await navigator.serviceWorker.getRegistration('./'), s = reg && await reg.pushManager.getSubscription();
-  if (s) { poster({ adresse: s.endpoint }).catch(() => {}); await s.unsubscribe().catch(() => {}); }
-  abonne = ''; garder('tirages-alerte', ''); dire('C’est arrêté. Vous ne serez plus prévenu.'); boutons();
+  if (s) { poster({ adresse: s.endpoint, jeux: [] }).catch(() => {}); await s.unsubscribe().catch(() => {}); }
+  abonne = []; garder('tirages-alerte', ''); dire('C’est arrêté. Vous ne serez plus prévenu.'); boutons();
 };
 lireAdresse(); rafraichir(); alertes();

@@ -1,15 +1,18 @@
-/* Notifications des tirages. L'envoi est vide : on lit ici le résultat du jeu choisi, puis on l'affiche. */
+/* Notifications des tirages. L'envoi est vide : on lit ici les résultats des jeux cochés, et on affiche les nouveaux. */
 importScripts('texte.js');
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => e.waitUntil((async () => {
-  let titre = 'Résultats des tirages', corps = 'De nouveaux résultats sont arrivés.', jeu = '';
+  const montrer = (titre, body, jeu) => self.registration.showNotification(titre, { body, tag: 'tirage-' + jeu, icon: '../concours/icone-192.png', lang: 'fr', data: { url: './' + (jeu ? '#' + jeu : '') } });
+  let neufs = 0;
   try {
-    const { serveur, jeu: j } = await (await (await caches.open('tirages-reglages')).match('reglages')).json(); jeu = j;
-    const r = await (await fetch(serveur + '/resultats', { cache: 'no-store' })).json(), t = r.jeux[j][0];
-    titre = `${Textes.noms[j]}, ${Textes.jour(t.d)}`; corps = Textes.resume(j, t);
+    const g = await Reglages.lire(), { jeux } = await (await fetch(g.serveur + '/resultats', { cache: 'no-store' })).json();
+    const L = g.jeux.map(j => [j, Textes.aAnnoncer(j, jeux[j])]).filter(([j, t]) => t && t.d > (g.vus[j] || ''));
+    for (const [j, t] of L) { await montrer(`${Textes.noms[j]}, ${Textes.jour(t.d)}`, Textes.resume(j, t), j); neufs++; }
+    await Reglages.ecrire({ ...g, vus: { ...g.vus, ...Textes.reperes(jeux) } });
   } catch (x) {}
-  await self.registration.showNotification(titre, { body: corps, tag: 'tirage-' + jeu, icon: '../concours/icone-192.png', lang: 'fr', data: { url: './' + (jeu ? '#' + jeu : '') } });
+  /* L'iPhone exige un message à chaque réveil */
+  if (!neufs) await montrer('Résultats des tirages', 'Les derniers résultats de vos jeux sont sur la page.', '');
 })()));
 self.addEventListener('notificationclick', e => {
   e.notification.close();

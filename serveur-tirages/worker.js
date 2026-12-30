@@ -1,5 +1,5 @@
 /* Serveur des tirages (Cloudflare Worker + D1) : lit les résultats dès leur parution et prévient les téléphones inscrits.
-   Un téléphone inscrit = son adresse de notification et le jeu choisi, rien d'autre. L'envoi ne contient aucun texte :
+   Un téléphone inscrit = son adresse de notification et les jeux cochés, rien d'autre. L'envoi ne contient aucun texte :
    le téléphone est réveillé, puis lit lui-même le résultat (tirages/sw.js). */
 import { JEUX, attendu, paris, repere } from '../tirages/jeux.js';
 import { recuperer } from '../tirages/lecture.js';
@@ -52,10 +52,10 @@ async function prevenir(db, { jeux }, maintenant) {
   const h = paris(maintenant).slice(11), hier = paris(maintenant - 864e5).slice(0, 10);
   if (h < '08:00' || h > '22:30') return; // jamais la nuit
   const A = Object.keys(JEUX).map(j => ({ j, r: aAnnoncer(j, jeux[j]) })).filter(x => x.r.slice(0, 10) >= hier); if (!A.length) return;
-  const { results } = await db.prepare("SELECT adresse, jeu, x.value ->> 'r' AS r FROM abonnes JOIN json_each(?1) x ON x.value ->> 'j' = jeu WHERE vu < x.value ->> 'r' LIMIT ?2").bind(JSON.stringify(A), LOT).all();
+  const { results } = await db.prepare("SELECT DISTINCT adresse FROM abonnes JOIN json_each(?1) x ON x.value ->> 'j' = jeu WHERE vu < x.value ->> 'r' LIMIT ?2").bind(JSON.stringify(A), LOT).all();
   if (!results.length) return;
   /* Marqués avant l'envoi : un incident fait manquer une annonce, jamais répéter la même. */
-  await db.prepare("UPDATE abonnes SET vu = (SELECT value ->> 'r' FROM json_each(?1) WHERE value ->> 'j' = jeu) WHERE adresse IN (SELECT value FROM json_each(?2))").bind(JSON.stringify(A), JSON.stringify(results.map(x => x.adresse))).run();
+  await db.prepare("UPDATE abonnes SET vu = (SELECT value ->> 'r' FROM json_each(?1) WHERE value ->> 'j' = jeu) WHERE adresse IN (SELECT value FROM json_each(?2)) AND jeu IN (SELECT value ->> 'j' FROM json_each(?1))").bind(JSON.stringify(A), JSON.stringify(results.map(x => x.adresse))).run();
   const c = await cles(db), cle = await crypto.subtle.importKey('jwk', c.prive, EC, false, ['sign']);
   const S = await Promise.all(results.map(x => envoyer(x.adresse, c, cle).catch(e => String(e))));
   const partis = results.filter((x, i) => S[i] === 404 || S[i] === 410).map(x => x.adresse);
@@ -66,11 +66,11 @@ async function prevenir(db, { jeux }, maintenant) {
 async function abonner(req, db) {
   const t = await req.text(); let d; try { d = JSON.parse(t); } catch (e) {}
   if (t.length > 2000 || !d || typeof d.adresse !== 'string' || !SERVICES.test(d.adresse)) return [400, { erreur: 'Demande illisible.' }];
-  if (!d.jeu) { await db.prepare('DELETE FROM abonnes WHERE adresse = ?').bind(d.adresse).run(); return [200, { ok: true }]; }
-  if (!Object.hasOwn(JEUX, d.jeu)) return [400, { erreur: 'Jeu inconnu.' }];
-  const { n } = await db.prepare('SELECT COUNT(*) AS n FROM abonnes').first(); if (n >= MAX) return [503, { erreur: 'Trop d’inscrits pour le moment.' }];
+  const L = [...new Set(Array.isArray(d.jeux) ? d.jeux : [])]; if (L.some(j => !Object.hasOwn(JEUX, j))) return [400, { erreur: 'Jeu inconnu.' }];
+  const { n } = await db.prepare('SELECT COUNT(DISTINCT adresse) AS n FROM abonnes WHERE adresse <> ?').bind(d.adresse).first(); if (L.length && n >= MAX) return [503, { erreur: 'Trop d’inscrits pour le moment.' }];
   const r = await lireEtat(db, 'resultats');
-  await db.prepare('INSERT INTO abonnes (adresse, jeu, vu) VALUES (?, ?, ?) ON CONFLICT (adresse) DO UPDATE SET jeu = excluded.jeu, vu = excluded.vu').bind(d.adresse, d.jeu, aAnnoncer(d.jeu, r && r.jeux[d.jeu])).run();
+  await db.batch([db.prepare('DELETE FROM abonnes WHERE adresse = ? AND jeu NOT IN (SELECT value FROM json_each(?))').bind(d.adresse, JSON.stringify(L)),
+    ...L.map(j => db.prepare('INSERT INTO abonnes (adresse, jeu, vu) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(d.adresse, j, aAnnoncer(j, r && r.jeux[j])))]);
   return [200, { ok: true }];
 }
 export default {
