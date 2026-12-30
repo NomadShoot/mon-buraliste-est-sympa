@@ -22,7 +22,7 @@ function ouvrir(boite, cfg) {
     x01(r) {
       const mn = manches(r), dr = r.dernier;
       return `<div class="cotes">${[0, 1].map(i => cote(r, i, r.r[i], mn(i) || 'moyenne ' + r.moy[i], !r.fini && r.tour === i)).join('')}</div>
-      <p class="soft" aria-live="polite">${dr ? esc(cfg.noms[dr.e]) + (dr.manche ? ' gagne la manche !' : dr.brule ? ' : tour annulé, il fallait tomber juste' + (o.sortie === 'libre' ? '.' : ' sur un double.') : ' vient de marquer ' + dr.p + '.') : 'Tapez le total des 3 fléchettes.'}</p>` + (r.fini ? '' : `
+      <p class="soft" aria-live="polite">${dr ? esc(cfg.noms[dr.e]) + (dr.manche ? ' gagne la manche !' : dr.brule ? ' : tour annulé, ce total ne compte pas.' : ' vient de marquer ' + dr.p + '.') : 'Tapez le total des 3 fléchettes.'}</p>${!r.fini && !r.ouvert[r.tour] ? `<p><b>${esc(cfg.noms[r.tour])}</b> doit entrer sur un double : comptez à partir de ce double, ou tapez 0 s’il n’y en a pas.</p>` : ''}` + (r.fini ? '' : `
       <div class="affi" aria-live="polite">${saisie || '<span class="soft">Total</span>'}</div>
       <div class="pav">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-q="ch" data-n="${n}">${n}</button>`).join('')}<button data-q="ef" aria-label="Effacer un chiffre">⌫</button><button data-q="ch" data-n="0">0</button><button class="ok" data-q="volee">Valider</button></div>
       <div class="touches">${[26, 41, 45, 60, 85, 100, 140, 180].map(n => `<button data-q="direct" data-n="${n}">${n}</button>`).join('')}</div>`);

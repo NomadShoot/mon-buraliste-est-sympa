@@ -121,7 +121,7 @@ const CHAMPS = [
   { k: 'petite', l: 'Match pour la 3e place', t: 'b', g: 'a', v: 1, si: p => p.format === 'poules' || p.format === 'elimination' || (duel(p) && p.finale > 2) },
   { k: 'classement', l: 'On classe d’abord sur', t: 'c', g: 'a', c: [['victoires', 'Les victoires'], ['points', 'Le total des points marqués']], si: qualif },
   { k: 'departage', l: 'En cas d’égalité', t: 'c', g: 'a', c: [['diff', 'La différence de points'], ['confrontation', 'Le match entre eux'], ['buchholz', 'La force des adversaires (Buchholz)']], si: p => qualif(p) && p.classement === 'victoires' },
-  { k: 'nul', l: 'Match nul autorisé', t: 'b', g: 'a', si: qualif },
+  { k: 'nul', l: 'Match nul autorisé', t: 'b', g: 'a', si: p => qualif(p) && !(p.format === 'poules' && p.typePoule === 'barrage') },
   { k: 'exA', l: 'Points gagnés si exempt', t: 'n', min: 0, max: 5000, g: 'a', aide: 'Quand le nombre est impair', si: p => p.format === 'rondes' },
   { k: 'exB', l: 'Points encaissés si exempt', t: 'n', min: 0, max: 5000, g: 'a', si: p => p.format === 'rondes' },
   { k: 'surnombre', l: 'Compléter avec un joueur en plus', t: 'b', g: 'a', aide: 'Un 3 contre 2 plutôt qu’un exempt', si: (p, c) => p.format === 'rondes' && c.tournante }

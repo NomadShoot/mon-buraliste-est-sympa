@@ -330,7 +330,7 @@ function general(c) {
     classementFinal(c, e).forEach(r => {
       let x = c.general.bareme === 'victoires' ? (e.p.format === 'place' ? (r.rang === 1 ? 1 : 0) : r.v) : c.general.bareme === 'perso' ? perso[r.rang - 1] || 0 : n - r.rang + 1;
       if (e.p.format !== 'place' && !e.matchs.some(m => m.ok)) x = 0;
-      x = Math.round(x * (e.coef || 1) * 100) / 100;
+      x = Math.round(x * (e.coef === undefined ? 1 : e.coef) * 100) / 100;
       const l = idx[r.id]; if (!l) return;
       l.par[e.id] = x; l.total = Math.round((l.total + x) * 100) / 100; l.best += r.rang === 1 ? 1 : 0;
     });
@@ -405,7 +405,7 @@ function scorer(c, e, id, sa, sb, f) {
   if (!m || !m.a || !m.b || m.ex) throw new Error('Ce match n’est pas prêt.');
   if ((m.ph === 'P' || m.ph === 'R') && aTableau(e) && e.p.format !== 'elimination') throw new Error('Les finales sont lancées. Revenez d’une étape pour corriger ce score.');
   if (![sa, sb].every(x => Number.isFinite(x) && x >= 0 && x <= 99999)) throw new Error('Indiquez les deux scores.');
-  if (sa === sb && (!e.p.nul || m.ph === 'A' || m.ph === 'B')) throw new Error('Il faut un vainqueur : les deux scores sont égaux.');
+  if (sa === sb && (!e.p.nul || m.ph === 'A' || m.ph === 'B' || m.nom)) throw new Error('Il faut un vainqueur : les deux scores sont égaux.');
   m.sa = sa; m.sb = sb; m.ok = true; m.lieu = 0; if (f) m.f = f;
   return maj(c);
 }
@@ -439,16 +439,16 @@ const F = {
   menes(f, o, cible) { const s = [0, 0]; f.forEach(x => { s[x.e] += x.p; }); if (cible) s.forEach((x, i) => { s[i] = Math.min(x, cible); }); return { s, fini: !!cible && Math.max(...s) >= cible }; },
   plusun(f, o, cible) { const s = [0, 0]; f.forEach(x => { s[x.e] = Math.max(0, s[x.e] + x.p); }); return { s, fini: !!cible && Math.max(...s) >= cible }; },
   x01(f, o, cible) {
-    const s = [0, 0], d = o.depart || 501; let r = [d, d], tour = 0, prem = 0, vol = [0, 0], tot = [0, 0], dernier = null;
+    const s = [0, 0], d = o.depart || 501; let r = [d, d], tour = 0, prem = 0, vol = [0, 0], tot = [0, 0], dernier = null, ouvert = [o.entree !== 'double', o.entree !== 'double'];
     const strict = o.sortie === 'double' || o.sortie === 'master';
     f.forEach(x => {
-      const e = tour, n = r[e] - x.p, brule = x.brule || n < 0 || (strict && n === 1);
+      const e = tour, n = r[e] - x.p, ferme = !ouvert[e] && x.p === 1, brule = x.brule || ferme || n < 0 || (strict && n === 1);
       dernier = { e, p: x.p, brule }; vol[e]++;
-      if (!brule) { r[e] = n; tot[e] += x.p; }
+      if (!brule) { if (x.p > 0) ouvert[e] = true; r[e] = n; tot[e] += x.p; }
       tour = 1 - e;
-      if (!brule && n === 0) { s[e]++; dernier.manche = true; r = [d, d]; prem = 1 - prem; tour = prem; }
+      if (!brule && n === 0) { s[e]++; dernier.manche = true; ouvert = [o.entree !== 'double', o.entree !== 'double']; r = [d, d]; prem = 1 - prem; tour = prem; }
     });
-    return { s, r, tour, dernier, moy: tot.map((t, i) => (vol[i] ? Math.round(t / vol[i] * 10) / 10 : 0)), fini: !!cible && Math.max(...s) >= cible };
+    return { s, r, tour, dernier, ouvert, moy: tot.map((t, i) => (vol[i] ? Math.round(t / vol[i] * 10) / 10 : 0)), fini: !!cible && Math.max(...s) >= cible };
   },
   cricket(f, o, cible) {
     const N = [20, 19, 18, 17, 16, 15, 25], neuf = () => ({ t: [{}, {}], p: [0, 0] });
