@@ -10,7 +10,6 @@ const ico = j => `<svg viewBox="0 0 52 52" aria-hidden="true">${IC[j]}</svg>`;
 /* Petits dessins au trait pour les boutons */
 const TR = {
   ecran: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', inviter: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.500 2.700-6 6-6s6 2.500 6 6M18 8v6M15 11h6"/>',
-  cadenas: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   plus: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>', lieu: '<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
   carte: '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', retour: '<path d="m14 6-6 6 6 6"/>', suite: '<path d="m9 6 6 6-6 6"/>',
   tableau: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 1.500 4.500 4 5M16 6h4c0 3-1.500 4.500-4 5M12 13v4M8 20h8"/>'
@@ -382,7 +381,7 @@ function vTableau() {
   const { E, l, ro: lecture } = etatT(), jeux = jeuxDe(E); if (T.jeu && !jeux.includes(T.jeu)) T.jeu = '';
   const L = B.tableau(E, { ...periode(T.per), jeu: T.jeu, tri: T.tri }), dm = B.joueurDuMois(E, new Date(), T.jeu), lot = B.recompense(E), passes = B.palmares(E, new Date()), ici = T.per === 'mois', dehors = !suivi && l.id === 'bar' && !l.cle;
   const puces = (k, O, t) => `<div class="puces${k === 'per' ? ' une' : ''}" role="group" aria-label="${t}">${O.map(([v, n]) => `<button data-a="t" data-x="${k}:${esc(v)}" aria-pressed="${v === T[k]}">${esc(n)}</button>`).join('')}</div>`;
-  const outils = suivi ? [['ecran', 'Grand écran', '#/s/' + suivi.code + '/tv']] : [...(dehors ? [] : [['ecran', 'Grand écran', '#/tableau-tv/' + esc(l.id)], ['inviter', 'Inviter', 'lieu-code'], ...(lecture ? [] : [['lieu', 'Ce lieu', 'lieu-plus']])]), ...(l.id === 'bar' && lecture ? [['cadenas', 'Patron', 'patron']] : []), ['carte', 'Carte', '#/carte']];
+  const outils = suivi ? [['ecran', 'Grand écran', '#/s/' + suivi.code + '/tv']] : [...(dehors ? [] : [['ecran', 'Grand écran', '#/tableau-tv/' + esc(l.id)], ['inviter', 'Inviter', 'lieu-code'], ...(lecture ? [] : [['lieu', 'Ce lieu', 'lieu-plus']])]), ['carte', 'Carte', '#/carte']];
   vue.innerHTML = entete(esc(l.nom), { sur: 'Le tableau des joueurs', sous: suivi ? direTemps() : '', idSous: 'dirt', outils, bas: suivi ? '' : puces('lieu', [...B.lieux().map(y => [y.id, y.nom]), ['+', '+ Ajouter']], 'Lieu') })
   + (dehors ? vide(trait('lieu'), 'Rendez-vous au bar', 'Ce tableau s’ouvre quand votre téléphone est au bar, ou avec son code.', '<button class="b pri xl" data-a="ici">Je suis au bar : utiliser ma position</button>')
   : `${!suivi && l.id === 'bar' && l.role === 'master' && l.mdp === false ? '<section class="suite non-imp"><div><b>Protégez ce tableau</b><span>Pour l’instant, le lien de gestion suffit pour entrer. Choisissez un mot de passe : ce lien ne marchera plus.</span></div><button class="b" data-a="mdp">Choisir un mot de passe</button></section>' : ''}<section class="pile filtres non-imp">${puces('per', Object.entries(PER), 'Période')}${jeux.length > 1 ? puces('jeu', [['', 'Tous les jeux'], ...jeux.map(j => [j, jeuNom(j)])], 'Jeu') : ''}</section>
@@ -527,7 +526,7 @@ function dlgLieuPlus() {
 const champMdp = (id, t, auto) => `<label><span class="lab">${t}</span><input type="password" id="${id}" autocomplete="${auto}" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" required></label>`;
 const qui = '<input type="text" name="username" autocomplete="username" value="Patron Monjbar" readonly hidden>', montrer = '<label class="oui"><input type="checkbox" data-montrer><span>Montrer ce que je tape</span></label>';
 function dlgPatron() {
-  dlg.innerHTML = `<form class="dlg" data-f="patron"><h2>Gérer Monjbar</h2><p class="soft">Réservé au patron. Demandé une seule fois sur cet appareil.</p>${qui}${champMdp('m1', 'Mot de passe', 'current-password')}${montrer}<p class="err" role="alert" id="serr"></p><button class="b pri">Entrer</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>`; dlg.showModal(); $('#m1').focus();
+  dlg.innerHTML = `<form class="dlg" data-f="patron"><h2>Monjbar</h2>${qui}${champMdp('m1', 'Mot de passe', 'current-password')}${montrer}<p class="err" role="alert" id="serr"></p><button class="b pri">Entrer</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>`; dlg.showModal(); $('#m1').focus();
 }
 function dlgMdp() {
   const l = B.lieu('bar');
@@ -608,7 +607,7 @@ const A = {
   async ici(x, b) { b.disabled = true; b.textContent = 'Recherche de votre position…'; try { const r = await B.situer(), h = location.hash.split('/')[1]; const l = r.lieu; if (!l) toast('Vous n’êtes pas au bar. Choisissez un lieu perso dans la liste.'); else { toast('Lieu choisi : ' + l.nom + '.'); if (h === 'marque') { vLibre.lieu(l.id); return false; } if (h === 'tableau') { T.lieu = l.id; vTableau(); return false; } const c = courant(); if (c) changer(c, () => { c.lieu = l.id; }); else if (D) D.c.lieu = l.id; } } catch (e) { toast(e.message); } if (location.hash.split('/')[1] === 'marque') { b.disabled = false; b.textContent = 'Je suis au bar : utiliser ma position'; return false; } if (/^#\/tableau/.test(location.hash)) { vTableau(); return false; } },
   t(x) { const i = x.indexOf(':'), k = x.slice(0, i), v = x.slice(i + 1); if (v === '+') { dlgLieu(id => { T.lieu = id; vTableau(); }); return false; } T[k] = v; if (k === 'lieu') B.choisir(v); vTableau(); if (k === 'per' && +v) scrollTo(0, 0); return false; },
   fiche(x) { fiche(x); return false; }, lot() { dlgLot(); return false; }, 'lot-pris'(x) { if (x) { $('#lot').value = x; return false; } B.poserRecompense(T.lieu, ''); dlg.close(); vTableau(); return false; }, 'lieu-code'() { dlgLieuCode(); return false; }, 'lieu-plus'() { dlgLieuPlus(); return false; },
-  patron() { dlgPatron(); return false; }, mdp() { dlg.close(); dlgMdp(); return false; },
+  mdp() { dlg.close(); dlgMdp(); return false; },
   async seul() { try { await B.seulAppareil(); dlg.close(); toast('Les autres appareils sont déconnectés.'); vTableau(); } catch (e) { $('#serr').textContent = e.message; } return false; },
   async sortir() { dlg.close(); if (await confirmer('Vous déconnecter ?', 'Il faudra le mot de passe pour gérer Monjbar sur cet appareil.', 'Oui, me déconnecter')) { try { await B.sortirPatron(); } catch (e) { toast(e.message); } } vTableau(); return false; },
   async 'lieu-ligne'(x, b) { b.disabled = true; try { await B.enLigne(T.lieu); dlgLieuCode(); } catch (e) { b.disabled = false; $('#serr').textContent = e.message; } return false; },
@@ -712,7 +711,7 @@ function route() {
 async function vActiver(id, cle) {
   history.replaceState(null, '', location.pathname + '#/tableau'); vue.innerHTML = '<p>Un instant…</p>';
   if (id === 'bar' && (B.lieu('bar') || {}).role === 'master' && B.lieu('bar').mdp) { T.lieu = 'bar'; vTableau(); return; }
-  try { const l = await B.activer(String(id), String(cle)); T.lieu = l.id; vTableau(); if (id === 'bar' && l.mdp === false) dlgMdp(); else toast('Vous gérez maintenant le tableau « ' + l.nom + ' » sur cet appareil.'); } catch (e) { vue.innerHTML = `<h1>Lien d’accès refusé</h1><p>${id === 'bar' && e.statut === 403 ? 'Ce lien ne marche plus : Monjbar est protégé par un mot de passe.' : esc(e.message)}</p><div class="rang">${id === 'bar' ? '<button class="b pri" data-a="patron">Entrer avec le mot de passe</button>' : ''}<a class="b" href="#/">Accueil</a></div>`; }
+  try { const l = await B.activer(String(id), String(cle)); T.lieu = l.id; vTableau(); if (id === 'bar' && l.mdp === false) dlgMdp(); else toast('Vous gérez maintenant le tableau « ' + l.nom + ' » sur cet appareil.'); } catch (e) { if (id === 'bar' && e.statut === 403) { T.lieu = 'bar'; vTableau(); dlgPatron(); return; } vue.innerHTML = `<h1>Lien d’accès refusé</h1><p>${esc(e.message)}</p><div class="rang"><a class="b" href="#/">Accueil</a></div>`; }
 }
 document.addEventListener('change', e => { if ('montrer' in e.target.dataset) e.target.form.querySelectorAll('#m0,#m1,#m2').forEach(i => { i.type = e.target.checked ? 'text' : 'password'; }); });
 B.ecouter(() => { if (tv) dessineTV(); else if (location.hash.startsWith('#/tableau') && !dlg.open && !/INPUT|SELECT/.test(document.activeElement.tagName)) vTableau(); });
