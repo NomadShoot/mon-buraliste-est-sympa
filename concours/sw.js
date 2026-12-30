@@ -1,5 +1,5 @@
 /* Réseau d'abord, copie locale si le réseau manque : l'appli marche aussi au bord du terrain. */
-const C = 'concours-v5';
+const C = 'concours-v6';
 const BASE = ['./', 'index.html', 'style.css', 'jeux.js', 'moteur.js', 'marque.js', 'qrcode.js', 'bar.js', 'app.js', 'poker.html', 'poker.js', 'poker.css', '../logo.webp', 'icone-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(BASE))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('concours-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
