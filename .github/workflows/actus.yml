@@ -20,8 +20,11 @@ jobs:
       - name: Récupérer les prochains quintés
         if: ${{ !cancelled() }}      # même si les actualités ont échoué
         run: python3 quinte/maj_quinte.py
-      - name: Enregistrer si quelque chose a changé
+      - name: Récupérer les résultats des tirages
         if: ${{ !cancelled() }}
+        run: python3 tirages/maj_tirages.py
+      - name: Enregistrer si quelque chose a changé
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}   # ailleurs : simple essai
         run: |
           git config user.name "actus-brienon"
           git config user.email "actions@users.noreply.github.com"
