@@ -163,7 +163,7 @@ async function unLieu(id) {
     env.forEach(e => { const x = E[e.g + '|' + e.id]; if (x && x.maj === e.maj) delete x.sale; });
     r.entrees.forEach(e => { const k = e.g + '|' + e.id, x = E[k]; if (/^[jr]$/.test(e.g) && /^[a-z0-9]{2,40}$/i.test(e.id) && (!x || e.maj > x.maj)) { E[k] = { maj: e.maj, data: assainir(e.g, e.data) }; recu = true; } });
     if (m.nom === l.nom) { delete m.renomme; if (r.nom && r.nom !== m.nom) { m.nom = r.nom; recu = true; } }
-    m.seq = r.seq; m.code = r.code; m.role = r.master ? 'master' : 'invite'; poserBase(b);
+    m.seq = r.seq; m.code = r.code; m.role = r.master ? 'master' : 'invite'; if (r.commune) m.commune = r.commune; else delete m.commune; poserBase(b);
     if (!r.suite && !Object.values(E).some(x => x.sale)) break;
   }
   if (recu) prevenir();
@@ -184,7 +184,7 @@ async function communes(q) {
   return (await r.json()).filter(c => c.centre).map(c => ({ commune: c.nom, insee: c.code, dep: c.departement ? c.departement.nom : '', lat: Math.round(c.centre.coordinates[1] * 100) / 100, lng: Math.round(c.centre.coordinates[0] * 100) / 100 }));
 }
 async function placer(id, c) { const l = await enLigne(id); await appel('/l/' + id + '/carte', 'PUT', { commune: c.commune, insee: c.insee, lat: c.lat, lng: c.lng }, l.cle); const b = base(); b.lieux[id].commune = c.commune; poserBase(b); }
-async function deplacer(id) { const b = base(), l = b.lieux[id], cle = l && l.role === 'master' ? l.cle : b.lieux.bar.cle; await appel('/l/' + id + '/carte', 'DELETE', null, cle); if (l) { delete b.lieux[id].commune; poserBase(b); } }
+async function deplacer(id) { const b = base(), l = b.lieux[id], cle = l && l.role === 'master' ? l.cle : b.lieux.bar.cle; await appel('/l/' + id + '/carte', 'DELETE', null, cle); const n = base(); if (n.lieux[id]) { delete n.lieux[id].commune; poserBase(n); } }
 const carte = async () => (await appel('/carte')).lieux;
 
 /* ---------- suivi en direct d'un concours ---------- */
