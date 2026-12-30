@@ -100,7 +100,7 @@ function vAccueil() {
   <form class="carte pile" data-f="suivre"><h3>Suivre un concours</h3><p class="soft">Tapez le code donné par le master.</p><div class="ajout"><input type="text" class="code" id="code" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Code du concours"><button class="b pri">Suivre</button></div></form></section>
   ${blocSauve()}
   <section class="rang"><button class="b lien" data-a="importer">Ouvrir un fichier de concours</button><input type="file" id="fic" accept=".json,application/json" hidden></section>
-  <p class="soft petit">Un prénom ou un surnom suffit. Les autres ne voient vos parties que si vous les invitez, et les pseudos sont masqués dans les tableaux partagés.</p>`;
+  <p class="soft petit">Un prénom ou un surnom suffit. Les autres ne voient vos parties que si vous les invitez, et les pseudos sont masqués dans les tableaux partagés. <a href="../mentions-legales.html">Mentions légales</a> · <a href="../confidentialite.html">Confidentialité</a></p>`;
 }
 
 /* ---------- sauvegarde et code de secours ---------- */
