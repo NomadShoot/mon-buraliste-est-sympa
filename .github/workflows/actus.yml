@@ -22,12 +22,12 @@ jobs:
         run: python3 quinte/maj_quinte.py
       - name: Récupérer les résultats des tirages
         if: ${{ !cancelled() }}
-        run: python3 tirages/maj_tirages.py
+        run: node tirages/maj.mjs --tout
       - name: Enregistrer si quelque chose a changé
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}   # ailleurs : simple essai
         run: |
           git config user.name "actus-brienon"
           git config user.email "actions@users.noreply.github.com"
-          git add -A index.html actualites/actus.json quinte
-          git diff --cached --quiet || git commit -m "Actualités et quinté du $(date +'%d/%m %Hh%M')"
+          git add -A index.html actualites/actus.json quinte tirages/tirages.json
+          git diff --cached --quiet || git commit -m "Actualités, quinté et tirages du $(date +'%d/%m %Hh%M')"
           git push
