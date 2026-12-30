@@ -97,7 +97,22 @@ function assainir(g, d) {
 /* Distance en mètres entre deux points */
 function distance(p, q) { const r = Math.PI / 180, x = (q[1] - p[1]) * r * Math.cos((p[0] + q[0]) / 2 * r), y = (q[0] - p[0]) * r; return Math.sqrt(x * x + y * y) * 6371000; }
 
-const pur = { plat, cleNom, propre, provisoire, couper, membresDe, resoudre, suivre, deConcours, dePartie, tableau, joueurDuMois, palmares, recompense, GAIN, proposer, assainir, distance, mois };
+/* ---------- les lieux : un type, un nom pour soi, et ce que les autres en voient ---------- */
+const TYPES = { bar: 'Bar', domicile: 'Domicile', salle: 'Salle des fêtes', autre: 'Autre lieu' }, NP = 'Lieu non précisé';
+const typeDe = l => (TYPES[l.type] ? l.type : l.id === 'bar' ? 'bar' : /^(domicile|chez) /.test(plat(l.nom) + ' ') ? 'domicile' : /^salle /.test(plat(l.nom) + ' ') ? 'salle' : /^(bar|cafe|brasserie) /.test(plat(l.nom) + ' ') ? 'bar' : 'autre');
+function nomLieu(type, n) {
+  n = String(n || '').replace(/\s+/g, ' ').trim(); if (!n) return TYPES[type] || TYPES.autre; const de = /^[aeiouyh]/.test(plat(n)) ? 'd’' : 'de ', p = plat(n) + ' ';
+  if (type === 'domicile') return /^(domicile|chez|maison) /.test(p) ? n : 'Domicile ' + de + n;
+  if (type === 'salle') return /(^| )(salle|foyer) /.test(p) ? n : 'Salle des fêtes ' + de + n;
+  if (type === 'bar') return /(^| )(bar|cafe|brasserie|pub) /.test(p) ? n : 'Bar ' + n;
+  return n;
+}
+/* « nom », « type » ou « rien ». Sans choix, rien n'est montré. Un lieu déjà en ligne avant ce réglage garde le nom qu'il montrait. */
+const vuDe = l => (l.id === 'bar' ? 'nom' : l.id === 'np' ? 'rien' : l.vu || (l.code ? 'nom' : 'rien'));
+const nomPublic = l => ({ nom: l.nom, type: TYPES[typeDe(l)] }[vuDe(l)] || NP);
+/* La copie d'un concours envoyée aux autres : jamais l'identifiant du lieu, seulement ce que son master montre */
+function publique(c, l) { const { lieu, ...x } = c; return { ...x, ou: l && (l.vu || l.id === 'bar') ? nomPublic(l) : NP }; }
+const pur = { TYPES, typeDe, nomLieu, vuDe, nomPublic, publique, plat, cleNom, propre, provisoire, couper, membresDe, resoudre, suivre, deConcours, dePartie, tableau, joueurDuMois, palmares, recompense, GAIN, proposer, assainir, distance, mois };
 if (typeof module !== 'undefined') { module.exports = pur; return; }
 
 /* ---------- enregistrement sur l'appareil ---------- */
@@ -107,19 +122,25 @@ const alea = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => 'abcde
 let mem = null; const ecoute = [];
 const PRES = 12 * 3600000; /* après s'être situé au bar, on peut choisir Monjbar pendant 12 heures */
 function vide() { const id = 'l' + alea(15), b = { lieux: { bar: { id: 'bar', nom: 'Monjbar', seq: 0 }, [id]: { id, nom: 'Chez moi', seq: 0 } }, e: { bar: {}, [id]: {} }, dernier: id }; poserBase(b); return b; }
-function base() { try { const s = localStorage.getItem(CLE); if (s) { const b = JSON.parse(s); if (b && b.lieux && b.e) return b; } } catch (x) {} return mem || vide(); }
+function base() { try { const s = localStorage.getItem(CLE); if (s) { const b = JSON.parse(s); if (b && b.lieux && b.e) return avecNp(b); } } catch (x) {} return avecNp(mem || vide()); }
+/* « Non précisé » est un lieu comme un autre, mais il ne quitte jamais l'appareil */
+function avecNp(b) { if (!b.lieux.np) { b.lieux.np = { id: 'np', nom: 'Non précisé', seq: 0 }; b.e.np = b.e.np || {}; } return b; }
 function poserBase(b) { mem = b; try { localStorage.setItem(CLE, JSON.stringify(b)); } catch (x) {} }
 const prevenir = () => ecoute.forEach(f => f());
-const lieux = () => { const b = base(); return Object.values(b.lieux).sort((x, y) => (y.id === 'bar') - (x.id === 'bar') || x.nom.localeCompare(y.nom, 'fr')); };
+const lieux = () => { const b = base(); return Object.values(b.lieux).sort((x, y) => (y.id === 'bar') - (x.id === 'bar') || (x.id === 'np') - (y.id === 'np') || x.nom.localeCompare(y.nom, 'fr')); };
 const lieu = id => base().lieux[id] || null;
 const auBar = () => { const l = base().lieux.bar; return !!l.cle && (l.role === 'master' || Date.now() - (l.ici || 0) < PRES); };
 const possibles = garde => lieux().filter(l => l.id !== 'bar' || garde === 'bar' || auBar());
 const dernier = () => { const b = base(), L = possibles(); return L.some(l => l.id === b.dernier) ? b.dernier : L[0].id; };
 const choisir = id => { const b = base(); if (b.lieux[id]) { b.dernier = id; poserBase(b); } };
 const entrees = id => base().e[id] || {};
-function ajouterLieu(nom, pos) { nom = String(nom).replace(/\s+/g, ' ').trim().slice(0, 60); const b = base(), deja = Object.values(b.lieux).find(l => l.id !== 'bar' && plat(l.nom) === plat(nom)); const l = deja || { id: 'l' + alea(15), nom, seq: 0 }; if (pos) l.pos = pos; b.lieux[l.id] = l; b.e[l.id] = b.e[l.id] || {}; b.dernier = l.id; poserBase(b); return l.id; }
-function renommerLieu(id, nom) { const b = base(); if (!b.lieux[id] || !nom.trim()) return; b.lieux[id].nom = nom.trim().slice(0, 60); b.lieux[id].renomme = true; poserBase(b); bientot(); }
-function oublierLieu(id) { const b = base(); if (id === 'bar' || Object.keys(b.lieux).length < 3) return; delete b.lieux[id]; delete b.e[id]; poserBase(b); }
+function ajouterLieu(nom, pos, type) { nom = String(nom).replace(/\s+/g, ' ').trim().slice(0, 60); const b = base(), deja = Object.values(b.lieux).find(l => l.id !== 'bar' && plat(l.nom) === plat(nom)); const l = deja || { id: 'l' + alea(15), nom, seq: 0 }; if (TYPES[type] && l.id !== 'np') l.type = type; if (pos) l.pos = pos; b.lieux[l.id] = l; b.e[l.id] = b.e[l.id] || {}; b.dernier = l.id; poserBase(b); return l.id; }
+function renommerLieu(id, nom, type) { const b = base(); if (!b.lieux[id] || id === 'np' || !nom.trim()) return; b.lieux[id].nom = nom.trim().slice(0, 60); if (TYPES[type]) b.lieux[id].type = type; b.lieux[id].renomme = true; poserBase(b); bientot(); redire(id); }
+/* Ce que les autres voient du lieu : « nom », « type » ou « rien » */
+function montrer(id, vu) { const b = base(), l = b.lieux[id]; if (!l || id === 'bar' || id === 'np' || !['nom', 'type', 'rien'].includes(vu)) return; l.vu = vu; l.renomme = true; poserBase(b); bientot(); redire(id); }
+const redire = id => Object.keys(lesDirects()).forEach(k => { const c = lireConcours(k); if (c && c.lieu === id) modifie(k); });
+const persos = () => lieux().filter(l => l.id !== 'bar' && l.id !== 'np');
+function oublierLieu(id) { const b = base(); if (id === 'bar' || id === 'np' || persos().length < 2) return; delete b.lieux[id]; delete b.e[id]; poserBase(b); }
 function poser(b, l, k, data) { const E = b.e[l] = b.e[l] || {}, a = E[k]; if (a && JSON.stringify(a.data) === JSON.stringify(data)) return false; E[k] = { maj: Math.max(Date.now(), a ? a.maj + 1 : 0), data, sale: 1 }; return true; }
 /* Enregistre un résultat dans un lieu et l'enlève des autres. data = null : il ne compte plus. */
 function noter(id, l, data) {
@@ -172,17 +193,17 @@ async function envoyer(id) {
     let b = base(); const l = b.lieux[id]; if (!l || !l.cle) return;
     /* par paquets de 90 entrées et 1,5 Mo */
     const env = []; let poids = 0; for (const k in b.e[id]) { const x = b.e[id][k]; if (!x.sale) continue; const n = JSON.stringify(x.data).length; if (env.length === 90 || (env.length && poids + n > 1.5e6)) break; poids += n; env.push({ g: k[0], id: k.slice(2), maj: x.maj, data: x.data }); }
-    const r = await appel('/l/' + id + '/sync', 'POST', { depuis: l.seq || 0, entrees: env, ...(l.renomme || !l.code ? { nom: l.nom } : {}) }, l.cle);
+    const r = await appel('/l/' + id + '/sync', 'POST', { depuis: l.seq || 0, entrees: env, ...(l.renomme || !l.code ? { nom: nomPublic(l) } : {}) }, l.cle);
     b = base(); const E = b.e[id], m = b.lieux[id]; if (!m) return;
     env.forEach(e => { const x = E[e.g + '|' + e.id]; if (x && x.maj === e.maj) delete x.sale; });
     r.entrees.forEach(e => { const k = e.g + '|' + e.id, x = E[k]; if (/^[jr]$/.test(e.g) && /^[a-z0-9]{2,40}$/i.test(e.id) && (!x || e.maj > x.maj)) { E[k] = { maj: e.maj, data: assainir(e.g, e.data) }; recu = true; } });
-    if (m.nom === l.nom) { delete m.renomme; if (r.nom && r.nom !== m.nom) { m.nom = r.nom; recu = true; } }
+    if (m.nom === l.nom && m.vu === l.vu && m.type === l.type) { delete m.renomme; if (r.nom && r.nom !== m.nom && vuDe(m) === 'nom') { m.nom = r.nom; recu = true; } }
     m.seq = r.seq; m.code = r.code; m.role = r.master ? 'master' : 'invite'; if (r.master && id === 'bar') { if (m.mdp !== r.mdp || m.appareils !== r.appareils) recu = true; m.mdp = r.mdp; m.appareils = r.appareils; } if (r.commune) m.commune = r.commune; else delete m.commune; poserBase(b);
     if (!r.suite && !Object.values(E).some(x => x.sale)) break;
   }
   if (recu) prevenir();
 }
-async function enLigne(id) { const b = base(), l = b.lieux[id]; if (!l.cle) { if (id === 'bar') throw new Error('Il faut être au bar pour voir Monjbar.'); l.cle = alea(40); l.seq = 0; poserBase(b); try { await unLieu(id); } catch (e) { const c = base(); if (!c.lieux[id].code) { delete c.lieux[id].cle; poserBase(c); } throw e; } } else await unLieu(id); return lieu(id); }
+async function enLigne(id) { if (id === 'np') throw new Error('Un lieu non précisé reste sur cet appareil.'); const b = base(), l = b.lieux[id]; if (!l.vu && !l.code && id !== 'bar') l.vu = 'rien'; if (!l.cle) { if (id === 'bar') throw new Error('Il faut être au bar pour voir Monjbar.'); l.cle = alea(40); l.seq = 0; poserBase(b); try { await unLieu(id); } catch (e) { const c = base(); if (!c.lieux[id].code) { delete c.lieux[id].cle; poserBase(c); } throw e; } } else await unLieu(id); return lieu(id); }
 async function activer(id, cle) {
   if (!/^[a-z0-9]{2,40}$/i.test(id) || !/^[A-Za-z0-9_-]{20,100}$/.test(cle)) throw new Error('Ce lien d’accès est incomplet.');
   const r = await appel('/l/' + id + '/sync', 'POST', { depuis: 0, entrees: [] }, cle);
@@ -224,7 +245,7 @@ const direct = id => lesDirects()[id] || null; const minut = {}, vol = {};
 let lireConcours = () => null;
 async function pousser(id) {
   if (vol[id]) { vol[id] = 2; return; } const d = direct(id); if (d && d.fin) return arreter(id); const c = lireConcours(id); if (!d || !c) return; vol[id] = 1;
-  try { const n = d.sale, r = await appel('/c/' + id, 'PUT', c, d.cle), t = lesDirects(); if (t[id]) { t[id].code = r.code; if (t[id].sale === n) delete t[id].sale; poserDirects(t); } }
+  try { const n = d.sale, r = await appel('/c/' + id, 'PUT', publique(c, lieu(c.lieu)), d.cle), t = lesDirects(); if (t[id]) { t[id].code = r.code; if (t[id].sale === n) delete t[id].sale; poserDirects(t); } }
   finally { const e = vol[id] === 2; delete vol[id]; if (e) modifie(id); }
 }
 function modifie(id) { const t = lesDirects(); if (!t[id]) return; t[id].sale = alea(6); poserDirects(t); clearTimeout(minut[id]); minut[id] = setTimeout(() => pousser(id).catch(() => {}), 400); }
@@ -270,5 +291,5 @@ document.addEventListener('keydown', e => { if (!sug || e.target !== sug.i) retu
 window.addEventListener('scroll', fermer, true);
 const qr = t => { const q = racine.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); };
 
-racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, poserRecompense, reunir, effacer, connus, synchro, enLigne, activer, entrerPatron, choisirMdp, seulAppareil, sortirPatron, faible, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
+racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, persos, montrer, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, poserRecompense, reunir, effacer, connus, synchro, enLigne, activer, entrerPatron, choisirMdp, seulAppareil, sortirPatron, faible, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
 })(this);

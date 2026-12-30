@@ -538,7 +538,7 @@ function assainir(d) {
   c.id = id(d.id); c.date = /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : c.date; c.cree = num(d.cree, Date.now(), 0, 1e14);
   c.mode = d.mode === 'tournante' ? 'tournante' : 'equipes'; c.taille = num(d.taille, 2, 1, 6);
   c.lots = txt(d.lots, 1000);
-  if (/^[a-z0-9]{2,40}$/i.test(d.lieu || '')) c.lieu = d.lieu; if (d.suivi === false) c.suivi = false;
+  if (/^[a-z0-9]{2,40}$/i.test(d.lieu || '')) c.lieu = d.lieu; if (d.ou) c.ou = txt(d.ou, 60); if (d.suivi === false) c.suivi = false;
   c.general = { bareme: ['place', 'victoires', 'perso'].includes(d.general && d.general.bareme) ? d.general.bareme : 'place', perso: txt(d.general && d.general.perso, 200) };
   c.participants = d.participants.map(p => ({ id: id(p.id), nom: txt(p.nom, 80), ...(p.tete ? { tete: true } : {}), ...(p.out ? { out: true } : {}), ...(Array.isArray(p.membres) ? { membres: p.membres.slice(0, 6).map(x => txt(x, 40)).filter(Boolean) } : {}) }));
   const connus = new Set(c.participants.map(p => p.id));

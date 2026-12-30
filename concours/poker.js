@@ -142,13 +142,13 @@ const listeLieux = (choisi, garde) => B.possibles(garde).map(l => `<option value
 const lieuProche = () => (B.possibles().some(l => l.id === S.lieu) ? S.lieu : B.dernier());
 function poserLieu(id) { S.lieu = id; B.choisir(id); change(); if (T === 'reglages') dReglages(); }
 function dlgLieu() {
-  dlg.onclose = null; dlg.innerHTML = '<form class="p"><h2>Où joue-t-on ?</h2><label>Nom du lieu<input id="nl" maxlength="60" autocomplete="off" placeholder="Chez Karim"></label><p class="errj" role="alert"></p><button class="b pri">Enregistrer</button><button type="button" class="b" data-d="">Revenir</button></form>';
+  dlg.onclose = null; dlg.innerHTML = '<form class="p"><h2>Où joue-t-on ?</h2><label>Type de lieu<select id="nt">' + Object.entries(B.TYPES).map(([k, t]) => `<option value="${k}" ${k === 'domicile' ? 'selected' : ''}>${t}</option>`).join('') + '</select></label><label>Nom, si vous voulez<input id="nl" maxlength="40" autocomplete="off" placeholder="Karim, le boulodrome…"></label><p class="mut">Ce nom reste sur ce téléphone, sauf si vous choisissez de le montrer.</p><p class="errj" role="alert"></p><button class="b pri">Enregistrer</button><button type="button" class="b" data-d="">Revenir</button></form>';
   dlg.onclick = e => { if (e.target.closest('[data-d]')) dlg.close(); };
-  dlg.firstChild.onsubmit = e => { e.preventDefault(); const v = $('nl').value.trim(), dire = t => { dlg.querySelector('.errj').textContent = t; }; if (!v) return dire('Écrivez un nom.'); if (/^mon ?jbar$/i.test(v)) return dire('Monjbar se choisit depuis le bar, avec votre position.'); const id = B.ajouterLieu(v); dlg.close(); poserLieu(id); };
+  dlg.firstChild.onsubmit = e => { e.preventDefault(); const v = $('nl').value.trim(), dire = t => { dlg.querySelector('.errj').textContent = t; }; if (/^mon ?jbar$/i.test(v)) return dire('Monjbar se choisit depuis le bar, avec votre position.'); const k = $('nt').value, id = B.ajouterLieu(B.nomLieu(k, v), null, k); dlg.close(); poserLieu(id); };
   dlg.showModal(); $('nl').focus();
 }
 function derniers() {
-  const L = []; B.lieux().forEach(l => { const E = B.entrees(l.id); for (const k in E) { const d = k[0] === 'r' && E[k].data, p = d && (d.parties || [])[0]; if (!p || p.j !== 'poker') continue; const g = E['j|' + B.suivre(E, p.a[0])]; L.push({ t: p.t, nom: d.nom, lieu: l.nom, g: g && g.data ? g.data.nom : '' }); } });
+  const L = []; B.lieux().forEach(l => { const E = B.entrees(l.id); for (const k in E) { const d = k[0] === 'r' && E[k].data, p = d && (d.parties || [])[0]; if (!p || p.j !== 'poker') continue; const g = E['j|' + B.suivre(E, p.a[0])]; L.push({ t: p.t, nom: d.nom, lieu: l.id === 'np' ? 'lieu non précisé' : l.nom, g: g && g.data ? g.data.nom : '' }); } });
   return L.sort((x, y) => y.t - x.t).slice(0, 8);
 }
 
