@@ -46,7 +46,10 @@ A_ECARTER = re.compile(
     r"meurtre|tué|\bdécès|décéd|obsèques|s'est éteint|incendie|perd la vie|péri|"
     r"agress|cambriol|vol par|braquage|héroïne|drogue|stupéfiant|\bviol|noyade|"
     r"accident|\bmort|garde à vue|interpell|condamn|tribunal|prison|détention|"
-    r"suicide|fugue|disparus", re.I)
+    r"suicide|fugue|disparus|"
+    # pages automatiques de résultats d'élections, sans vraie nouvelle locale
+    r"élection présidentielle|résultats? (des )?(municipales|législatives|européennes)|"
+    r"\bmesinfos\b", re.I)
 RUBRIQUES = [  # (mot-clé, rubrique) : première correspondance gagnante
     (r"basket|foot|tir à l|archer|pétanque|handball|supercross|SX |rugby|judo|course|sporti", "Sport"),
     (r"noël|téléthon|foire|fête|marché|comité des fêtes|feu d'artifice", "Fêtes"),
