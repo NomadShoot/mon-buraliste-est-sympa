@@ -218,7 +218,6 @@ dialog::backdrop{background:rgba(43,10,7,.6)}
 .codes{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:11px;align-items:center;text-align:center}.qr{background:#fff;border-radius:16px;overflow:hidden;max-width:220px;margin:0 auto;width:100%}.qr svg{display:block;width:100%;height:auto}
 .codes b{overflow-wrap:anywhere}.grand-code{font-family:var(--tit);font-size:clamp(26px,9vw,44px);letter-spacing:.08em;line-height:1.2;color:var(--bd2)}
 .noms-l{align-items:start}.noms-l>div{align-content:start}
-.carte-geo{height:min(60vh,480px);border-radius:var(--r);box-shadow:var(--ombre);background:#efe6cf;z-index:0;isolation:isolate}
 /* feuille de marque */
 .mq{display:grid;gap:13px}
 .mq .carte>div>b{display:block;margin-bottom:6px}
@@ -344,3 +343,7 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
 }
 .src{border-top:1px solid #eadfce;margin-top:13px;padding-top:10px}.src ul{margin:6px 0 0;padding-left:16px;display:grid;gap:8px;font-size:13.5px}.src p{margin:0}
 @media(max-width:360px){.puces.une button{font-size:12px;padding:0 2px}}
+.manche{margin:0;text-align:center;color:var(--bd)}.manche b{font:600 19px/1.2 var(--tit);margin-right:7px}
+.fil{list-style:none;margin:0;padding:0}.fil li{display:flex;flex-wrap:wrap;gap:3px 14px;align-items:baseline;padding:8px 0;border-top:1px solid #efe5d8}.fil li:first-child{border-top:0}.fil span{min-width:62px;color:#6e4a3e}.fil b{font-weight:400}.fil b.g{font-weight:700}.fil small{color:#6e4a3e}
+.suite .rang{gap:9px}.suite.fin .b.moins{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+.croix{position:absolute;top:9px;right:9px;width:42px;height:42px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;font:600 17px/1 "Work Sans",system-ui,sans-serif;cursor:pointer;background:#efe5d8;color:var(--bd)}dialog h2{padding-right:44px}

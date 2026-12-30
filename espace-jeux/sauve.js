@@ -1,4 +1,4 @@
-/* Sauvegarde automatique. Tout est chiffré sur le téléphone avec une clé tirée du code de secours : le serveur ne garde qu'un texte illisible.
+/* Sauvegarde automatique, réservée aux parties jouées à Monjbar : ce qui est joué ailleurs ne quitte pas le téléphone. Tout est chiffré sur le téléphone avec une clé tirée du code de secours : le serveur ne garde qu'un texte illisible.
    Chaque élément porte l'heure de son dernier changement, donc deux téléphones avec le même code se complètent. */
 (function (racine) {
 const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', POKER = 'monjaux-poker-v2', SUIVIS = /^monjaux-(concours|marque|libre):/;
@@ -9,18 +9,20 @@ const beau = c => c.match(/.{4}/g).join('-');
 function vierge(k, v) { try { const d = JSON.parse(v); if (k === 'k:' + POKER) return !d.joue && !(d.js || []).length && !(d.c && d.c.jetons); if (k.startsWith('k:monjaux-libre:')) return !(d.f || []).length; } catch (e) {} return false; }
 /* L'horloge du poker avance sans cesse : le temps qui passe ne compte pas comme un changement */
 function trace(k, v) { if (k === 'k:' + POKER) try { const { reste, joue, ...d } = JSON.parse(v); return hach(JSON.stringify(d) + !!joue); } catch (e) {} return hach(typeof v === 'string' ? v : JSON.stringify(v)); }
-/* a et b : { i: { clé: [heure, valeur ou null] }, e: { lieu: { entrée: { maj, data } } }, d }. Le plus récent gagne. */
+/* Vrai pour une partie, un concours ou un tournoi de poker joué à Monjbar */
+function duBar(v) { try { return JSON.parse(v).lieu === 'bar'; } catch (e) { return false; } }
+/* a et b : { i: { clé: [heure, valeur ou null] }, e: { bar: { entrée: { maj, data } } } }. Le plus récent gagne. */
 function fusion(a, b) {
-  const r = { v: 1, i: { ...a.i }, e: {}, d: a.d || b.d };
+  const r = { v: 1, i: { ...a.i }, e: {} };
   for (const k in b.i) if (!r.i[k] || b.i[k][0] > r.i[k][0]) r.i[k] = b.i[k];
   const vieux = Date.now() - 180 * 864e5; for (const k in r.i) if (r.i[k][1] === null && r.i[k][0] < vieux) delete r.i[k];
   new Set([...Object.keys(a.e), ...Object.keys(b.e)]).forEach(l => {
-    if (l !== 'np' && l !== 'bar' && !(r.i['l:' + l] && r.i['l:' + l][1])) return;
+    if (l !== 'bar') return;
     const E = { ...(a.e[l] || {}) }, F = b.e[l] || {}; for (const k in F) if (!E[k] || F[k].maj > E[k].maj) E[k] = F[k]; r.e[l] = E;
   });
   return r;
 }
-const pur = { hach, lireCode, beau, vierge, trace, fusion };
+const pur = { hach, lireCode, beau, vierge, trace, duBar, fusion };
 if (typeof module !== 'undefined') { module.exports = pur; return; }
 
 const B = racine.Bar, CLE = 'monjaux-sauve', DIR = 'monjaux-direct', ls = localStorage;
@@ -29,26 +31,26 @@ const etat = () => json(CLE, {}), poser = s => { try { ls.setItem(CLE, JSON.stri
 const choisir = (o, L) => Object.fromEntries(L.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
 /* ---------- ce que ce téléphone contient ---------- */
-/* Jamais la clé du patron de Monjbar, ni la position d'un lieu. */
+/* Seulement Monjbar, et jamais la clé de son patron. */
 function contenu() {
-  const I = {}, b = B.brut(), e = {}, D = json(DIR, {});
-  for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (SUIVIS.test(k) || k === POKER) I['k:' + k] = ls.getItem(k); }
-  for (const k in D) I['d:' + k] = choisir(D[k], ['cle', 'code', 'fin']);
-  const patron = b.lieux.bar.role === 'master';
-  for (const id in b.lieux) { if (id === 'np') continue; const l = b.lieux[id]; if (id !== 'bar') I['l:' + id] = choisir(l, ['nom', 'type', 'vu', 'cle', 'code', 'role', 'commune']); else if (l.cle && !patron) I['l:bar'] = { cle: l.cle, role: 'invite' }; }
-  for (const id in b.e) { if (!b.lieux[id] || (id === 'bar' && patron)) continue; const E = {}; for (const k in b.e[id]) E[k] = choisir(b.e[id][k], ['maj', 'data']); if (Object.keys(E).length) e[id] = E; }
-  return { I, e, d: b.dernier };
+  const I = {}, bar = B.brut().lieux.bar, E = B.entrees('bar'), e = {}, D = json(DIR, {}), C = new Set(), F = new Set(), cles = Array.from({ length: ls.length }, (_, i) => ls.key(i));
+  for (const k of cles) { if (k !== POKER && !/^monjaux-(concours|libre):/.test(k)) continue; const v = ls.getItem(k); if (!duBar(v)) continue; I['k:' + k] = v; if (k.startsWith('monjaux-concours:')) { const c = JSON.parse(v); C.add(c.id); (c.epreuves || []).forEach(x => (x.matchs || []).forEach(m => F.add('monjaux-marque:' + m.id))); } }
+  for (const k of cles) if (F.has(k)) I['k:' + k] = ls.getItem(k);
+  for (const k in D) if (C.has(k)) I['d:' + k] = choisir(D[k], ['cle', 'code', 'fin']);
+  if (bar.cle && bar.role !== 'master') { I['l:bar'] = { cle: bar.cle, role: 'invite' }; const x = {}; for (const k in E) x[k] = choisir(E[k], ['maj', 'data']); if (Object.keys(x).length) e.bar = x; }
+  return { I, e };
 }
+/* L'horloge de poker et la partie en cours n'ont qu'une place. Si elle sert maintenant ailleurs, on n'y touche pas, et on n'efface pas la sauvegarde. */
+const seule = k => k === 'k:' + POKER || k.startsWith('k:monjaux-libre:');
 function cliche(s) {
   const c = contenu(), n = Date.now(), T = s.t || {}, i = {};
-  /* Tous les lieux connus ont disparu d'un coup : le téléphone a perdu ses données, ce n'est pas un choix */
-  const lieux = Object.keys(T).filter(k => k.startsWith('l:') && k !== 'l:bar' && T[k][0]); if (lieux.length && !lieux.some(k => c.I[k])) for (const k in T) delete T[k];
+  for (const k in T) if ((/^l:/.test(k) && k !== 'l:bar') || (seule(k) && !(k in c.I) && ls.getItem(k.slice(2)) !== null)) delete T[k];
   for (const k in c.I) { const h = trace(k, c.I[k]), t = T[k]; if (!t || t[0] !== h) T[k] = [h, t ? Math.max(n, t[1] + 1) : vierge(k, c.I[k]) ? 1 : n]; i[k] = [T[k][1], c.I[k]]; }
   for (const k in T) if (!(k in c.I) && k !== 'l:bar') { if (T[k][0]) T[k] = ['', Math.max(n, T[k][1] + 1)]; i[k] = [T[k][1], null]; }
-  s.t = T; return { v: 1, i, e: c.e, d: c.d };
+  s.t = T; return { v: 1, i, e: c.e };
 }
 const signature = x => hach(JSON.stringify([Object.keys(x.i).sort().map(k => [k, x.i[k][0]]), Object.keys(x.e).sort().map(l => [l, Object.keys(x.e[l]).sort().map(k => [k, x.e[l][k].maj])])]));
-const vide = x => !Object.values(x.e).some(E => Object.keys(E).length) && !Object.entries(x.i).some(([k, [, v]]) => v && (k.startsWith('k:') ? !vierge(k, v) : k.startsWith('d:'))) && Object.keys(x.i).filter(k => /^l:(?!bar)/.test(k) && x.i[k][1]).length < 2;
+const vide = x => !Object.values(x.e).some(E => Object.keys(E).length) && !Object.entries(x.i).some(([k, [, v]]) => v && (k.startsWith('k:') ? !vierge(k, v) : k.startsWith('d:')));
 
 /* Pose ici ce que la sauvegarde a de plus récent. Rend vrai si quelque chose a changé. */
 function appliquer(s, avant, r) {
@@ -56,16 +58,15 @@ function appliquer(s, avant, r) {
   const occupe = k => (k === 'k:' + POKER && /poker\.html/.test(location.pathname)) || (k.startsWith('k:monjaux-libre:') && location.hash.startsWith('#/marque'));
   for (const k in r.i) {
     const [t, v] = r.i[k], mien = avant.i[k]; if (mien && mien[0] >= t) continue; if (!mien && v === null) { s.t[k] = ['', t]; continue; } if (occupe(k)) continue;
-    const q = k.slice(2);
+    const q = k.slice(2), ici = k[0] === 'k' ? ls.getItem(q) : null; if (ici !== null && !(mien && mien[1] !== null) && !vierge(k, ici)) continue;
     if (k[0] === 'k') { if (!SUIVIS.test(q) && q !== POKER) continue; if (v === null) ls.removeItem(q); else ls.setItem(q, String(v)); }
     else if (k[0] === 'd') { if (v === null) delete D[q]; else D[q] = { ...(D[q] || {}), ...v }; }
     else if (q === 'bar') { if (bar.cle || !v) continue; Object.assign(bar, { cle: v.cle, role: 'invite', seq: 0 }); }
-    else if (v === null) { delete b.lieux[q]; delete b.e[q]; }
-    else { const l = b.lieux[q]; b.lieux[q] = { seq: 0, ...(l && l.cle === v.cle ? l : l ? { ...l, seq: 0 } : {}), ...v, id: q }; b.e[q] = b.e[q] || {}; }
+    else continue;
     s.t[k] = v === null ? ['', t] : [trace(k, v), t]; ch = true;
   }
   const memeBar = r.i['l:bar'] && r.i['l:bar'][1] && r.i['l:bar'][1].cle === bar.cle && bar.role !== 'master';
-  for (const l in r.e) { if (!b.lieux[l] || (l === 'bar' && !memeBar)) continue; const E = b.e[l] = b.e[l] || {}; for (const k in r.e[l]) { const x = r.e[l][k]; if (!/^[jr]\|[a-z0-9]{2,40}$/i.test(k) || (E[k] && E[k].maj >= x.maj)) continue; E[k] = { maj: x.maj, data: B.assainir(k[0], x.data), sale: 1 }; ch = true; } }
+  if (memeBar) for (const l in r.e) { const E = b.e[l] = b.e[l] || {}; for (const k in r.e[l]) { const x = r.e[l][k]; if (!/^[jr]\|[a-z0-9]{2,40}$/i.test(k) || (E[k] && E[k].maj >= x.maj)) continue; E[k] = { maj: x.maj, data: B.assainir(k[0], x.data), sale: 1 }; ch = true; } }
   if (ch) { ls.setItem(DIR, JSON.stringify(D)); B.poserBrut(b); } return ch;
 }
 
@@ -120,10 +121,7 @@ async function retrouver(texte) {
   const code = lireCode(texte); if (!code) throw new Error('Le code a 16 lettres ou chiffres.'); if (!possible()) throw new Error('Ce navigateur est trop ancien pour la sauvegarde.');
   if (enCours) await enCours.catch(() => {}); const ancien = etat(); if (ancien.code === code) return tour(true);
   const k = await deriver(code), la = await chercher(k); if (!la) throw new Error('Aucune sauvegarde avec ce code. Vérifiez chaque lettre.');
-  /* le « Chez moi » vide d'un téléphone neuf laisse la place */
-  const b = B.brut(), autres = Object.keys(la.x.i).filter(x => /^l:(?!bar)/.test(x) && la.x.i[x][1]).map(x => x.slice(2)), P = B.persos(), T = ancien.t || {};
-  if (autres.length && P.length === 1 && P[0].nom === 'Chez moi' && !P[0].cle && !autres.includes(P[0].id) && !Object.keys(b.e[P[0].id] || {}).length) { delete b.lieux[P[0].id]; delete b.e[P[0].id]; delete T['l:' + P[0].id]; b.dernier = autres.includes(la.x.d) ? la.x.d : autres[0]; const l = la.x.i['l:' + b.dernier][1]; b.lieux[b.dernier] = { ...l, id: b.dernier, seq: 0 }; b.e[b.dernier] = {}; T['l:' + b.dernier] = [trace('', l), la.x.i['l:' + b.dernier][0]]; B.poserBrut(b); }
-  poser({ code, t: T, vu: 1, n: la.n }); await tour(true);
+  poser({ code, t: ancien.t || {}, vu: 1, n: la.n }); await tour(true);
   if (ancien.code) { const v = await deriver(ancien.code); await B.appel('/s/' + v.id, 'DELETE', null, v.jeton).catch(() => {}); }
 }
 async function arreter() { if (enCours) await enCours.catch(() => {}); const s = etat(); if (s.code) { const k = await deriver(s.code); await B.appel('/s/' + k.id, 'DELETE', null, k.jeton).catch(e => { if (e.statut !== 404) throw e; }); } poser({ non: 1 }); prevenir(false); }

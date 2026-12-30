@@ -78,3 +78,6 @@ details>summary{list-style:none;display:flex;align-items:center;min-height:40px;
 .sug li{padding:8px 10px;border-radius:8px;cursor:pointer;min-height:42px;display:grid;align-content:center;line-height:1.25}.sug li span{font-size:13px;color:#6e4a3e}.sug li:hover,.sug li[aria-selected=true]{background:#fde9ac}
 
 @media(max-width:360px){.nv b{font-size:14px}}
+
+.croix{position:absolute;top:9px;right:9px;width:42px;height:42px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;font:600 17px/1 "Work Sans",system-ui,sans-serif;cursor:pointer;background:rgba(253,233,172,.16);color:var(--cr)}dialog h2{padding-right:44px}
+@media(max-width:860px){#bNeuf{grid-column:1/-1;order:1}}
