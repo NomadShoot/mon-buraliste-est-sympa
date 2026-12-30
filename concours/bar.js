@@ -176,6 +176,17 @@ async function activer(id, cle) {
 }
 async function nouveauCode(id) { const l = lieu(id), r = await appel('/l/' + id + '/code', 'POST', {}, l.cle), b = base(); b.lieux[id].code = r.code; poserBase(b); return r.code; }
 
+/* ---------- carte : la commune seulement, choisie à la main ---------- */
+async function communes(q) {
+  q = q.trim(); if (q.length < 2) return []; const cp = /^\d{5}$/.test(q); let r;
+  try { r = await fetch('https://geo.api.gouv.fr/communes?' + (cp ? 'codePostal=' : 'boost=population&nom=') + encodeURIComponent(q) + '&fields=nom,code,centre,departement&limit=8'); } catch (e) { throw new Error('Pas de connexion internet.'); }
+  if (!r.ok) throw new Error('La liste des communes ne répond pas.');
+  return (await r.json()).filter(c => c.centre).map(c => ({ commune: c.nom, insee: c.code, dep: c.departement ? c.departement.nom : '', lat: Math.round(c.centre.coordinates[1] * 100) / 100, lng: Math.round(c.centre.coordinates[0] * 100) / 100 }));
+}
+async function placer(id, c) { const l = await enLigne(id); await appel('/l/' + id + '/carte', 'PUT', { commune: c.commune, insee: c.insee, lat: c.lat, lng: c.lng }, l.cle); const b = base(); b.lieux[id].commune = c.commune; poserBase(b); }
+async function deplacer(id) { const b = base(), l = b.lieux[id], cle = l && l.role === 'master' ? l.cle : b.lieux.bar.cle; await appel('/l/' + id + '/carte', 'DELETE', null, cle); if (l) { delete b.lieux[id].commune; poserBase(b); } }
+const carte = async () => (await appel('/carte')).lieux;
+
 /* ---------- suivi en direct d'un concours ---------- */
 const DIR = 'monjaux-direct'; const lesDirects = () => { try { return JSON.parse(localStorage.getItem(DIR)) || {}; } catch (x) { return {}; } }, poserDirects = d => { try { localStorage.setItem(DIR, JSON.stringify(d)); } catch (x) {} };
 const direct = id => lesDirects()[id] || null; const minut = {}, vol = {};
@@ -226,5 +237,5 @@ document.addEventListener('keydown', e => { if (!sug || e.target !== sug.i) retu
 window.addEventListener('scroll', fermer, true);
 const qr = t => { const q = racine.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); };
 
-racine.Bar = { ...pur, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, reunir, effacer, connus, synchro, enLigne, activer, nouveauCode, direct, modifie, inviter, arreter, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
+racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, reunir, effacer, connus, synchro, enLigne, activer, nouveauCode, direct, modifie, inviter, arreter, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
 })(this);
