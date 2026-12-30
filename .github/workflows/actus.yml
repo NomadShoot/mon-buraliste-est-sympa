@@ -15,14 +15,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Récupérer les résultats des tirages
+        continue-on-error: true      # une panne ici ne bloque pas les actualités
+        timeout-minutes: 3
+        run: node tirages/maj.mjs --tout
       - name: Récupérer les actualités
+        if: ${{ !cancelled() }}
         run: python3 actualites/maj_actus.py index.html
       - name: Récupérer les prochains quintés
         if: ${{ !cancelled() }}      # même si les actualités ont échoué
         run: python3 quinte/maj_quinte.py
-      - name: Récupérer les résultats des tirages
-        if: ${{ !cancelled() }}
-        run: node tirages/maj.mjs --tout
       - name: Enregistrer si quelque chose a changé
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}   # ailleurs : simple essai
         run: |

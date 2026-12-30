@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Résultats Loto, Euromillions, EuroDreams, Crescendo, Keno · Tabac Monjaux</title>
+<meta name="description" content="Les derniers tirages du mois, jeu par jeu : Loto, Euromillions, EuroDreams, Crescendo, Keno et Joker+. Une page du Bar Tabac PMU Monjaux à Brienon-sur-Armançon.">
+<link rel="canonical" href="https://monburalisteestsympa.fr/tirages/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Bar Tabac PMU Monjaux">
+<meta property="og:title" content="Les résultats des tirages du mois">
+<meta property="og:description" content="Loto, Euromillions, EuroDreams, Crescendo, Keno et Joker+, jeu par jeu.">
+<meta property="og:url" content="https://monburalisteestsympa.fr/tirages/">
+<meta property="og:image" content="https://monburalisteestsympa.fr/partage.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#7a0104">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link href="../polices/polices.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<header class="barre">
+  <a class="marque" href="../"><img src="../pelican.webp" alt="" width="60" height="60"><span>Tabac Monjaux</span></a>
+  <nav aria-label="Menu"><a href="../">Accueil</a><a href="../#infos">Horaires</a><a href="../#actus">Actualités</a><a href="../boutique.html">Boutique</a></nav>
+</header>
+<div class="tete"><h1>Résultats des tirages</h1><p id="quand">Les tirages du mois, jeu par jeu.</p></div>
+<main>
+  <div class="filtres" id="filtres" role="group" aria-label="Choisir un jeu"></div>
+  <div id="liste" aria-live="polite"><p class="vide">Chargement des résultats…</p></div>
+  <noscript><p class="vide">Cette page a besoin de JavaScript pour afficher les résultats.</p></noscript>
+  <section class="carte alerte" id="alerte" hidden>
+    <h2>Être prévenu des résultats</h2>
+    <p>Une notification sur votre téléphone quand le résultat de votre jeu est arrivé. Rien d’autre, et jamais la nuit.</p>
+    <div id="formule"><label for="choix">Mon jeu</label><select id="choix"></select><button type="button" class="btn" id="activer">J’ai 18 ans ou plus : me prévenir</button></div>
+    <button type="button" class="btn clair" id="arreter" hidden>Ne plus me prévenir</button>
+    <p class="etat" id="etat" role="status"></p>
+  </section>
+</main>
+<footer>
+  <p>Page du Bar Tabac PMU Monjaux, donnée pour information. Ce n’est pas un site de la FDJ. Seuls les résultats officiels font foi : <a href="https://www.fdj.fr/">fdj.fr</a>, ou au comptoir avec votre reçu.</p>
+  <p>Jeux d’argent interdits aux moins de 18 ans. Jouer comporte des risques : endettement, dépendance… Appelez le <a href="tel:+33974751313">09 74 75 13 13</a> (appel non surtaxé).</p>
+  <p><b>Bar Tabac PMU Monjaux</b>, 5 Grande Rue, 89210 Brienon-sur-Armançon</p>
+</footer>
+<script src="texte.js"></script>
+<script type="module" src="page.js"></script>
+</body>
+</html>
