@@ -218,6 +218,9 @@ $('t-reglages').addEventListener('click', e => { const p = e.target.closest('[da
   change(); dReglages(); });
 document.addEventListener('keydown', e => { if (dlg.open || T !== 'horloge' || /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return; if (e.code === 'Space') { e.preventDefault(); basculer(); } else if (e.key === 'ArrowRight') $('bSuiv').click(); else if (e.key === 'ArrowLeft') $('bPrec').click(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.tourne) eveil(true); });
+/* Sortir de la page arrête l'horloge et garde tout, à la seconde près. Si elle tourne, on prévient d'abord. */
+window.addEventListener('pagehide', () => { if (S.tourne) { battre(); S.tourne = false; dTout(); } garder(); });
+document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a || !S.tourne || a.target || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); demander('Quitter le poker ? L’horloge s’arrête, et vous la reprendrez au même endroit.', () => { location.href = a.href; }); });
 function battre() {
   const n = Date.now(), dt = Math.min(n - last, 216e5); last = n; if (!S.tourne) return;
   const av = S.reste; S.reste -= dt; S.joue += dt;
