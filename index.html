@@ -347,5 +347,6 @@ const t=jour(T0),dot=document.getElementById('dot'),st=document.getElementById('
 if(m>=t[3]&&m<t[4]){dot.className='dot on';st.textContent='Ouvert maintenant, jusqu’à '+t[2]}else{dot.className='dot off';const nx=m<t[3]?t:jour(T0+J);st.textContent='Fermé, ouvre '+(m<t[3]?'aujourd’hui':'demain')+' à '+nx[1]}
 }
 </script>
+<script src="rafraichir.js" defer></script>
 </body>
 </html>
