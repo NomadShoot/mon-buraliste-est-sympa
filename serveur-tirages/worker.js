@@ -2,7 +2,7 @@
    Un téléphone inscrit = son adresse de notification et les jeux cochés, rien d'autre. L'envoi ne contient aucun texte :
    le téléphone est réveillé, puis lit lui-même le résultat (tirages/sw.js). */
 import { JEUX, attendu, paris, repere } from '../tirages/jeux.js';
-import { recuperer } from '../tirages/lecture.js';
+import { ranger, recuperer } from '../tirages/lecture.js';
 const SITE = 'https://monburalisteestsympa.fr', ORIGINES = [SITE, 'https://www.monburalisteestsympa.fr'];
 const SERVICES = /^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//;
 const MAX = 5000, LOT = 35;
@@ -43,8 +43,11 @@ async function mettreAJour(db, maintenant) {
   if (paris(maintenant).slice(11, 13) >= '13' && new Date(maintenant).getUTCDay() === 6 && h < '19:10') f.push('crescendo');
   if (!avant.maj || /^(21|22|07):[0]/.test(h)) f.push('superloto', 'grandloto'); // tirages exceptionnels du Loto
   if (!f.length) return avant;
-  const { jeux, erreurs } = await recuperer(avant.jeux, [...new Set(f)], maintenant);
-  if (erreurs.length) console.log(erreurs.join('\n'));
+  let { jeux, erreurs } = await recuperer(avant.jeux, [...new Set(f)], maintenant);
+  if (erreurs.length) { // en secours : le fichier du site, écrit par l'action GitHub
+    console.log(erreurs.join('\n'));
+    try { const s = await (await fetch(SITE + '/tirages/tirages.json', { signal: AbortSignal.timeout(10000) })).json(); for (const j in JEUX) if (s.jeux[j]) jeux = ranger(jeux, j, s.jeux[j], maintenant); } catch (e) { console.log('secours : ' + e.message); }
+  }
   if (JSON.stringify(jeux) === JSON.stringify(avant.jeux)) return avant;
   const n = { maj: maintenant, jeux }; await ecrireEtat(db, 'resultats', n); return n;
 }
