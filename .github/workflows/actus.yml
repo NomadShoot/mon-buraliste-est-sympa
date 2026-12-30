@@ -18,7 +18,7 @@ jobs:
       - name: Récupérer les résultats des tirages
         continue-on-error: true      # une panne ici ne bloque pas les actualités
         timeout-minutes: 3
-        run: node tirages/maj.mjs --tout
+        run: node tirages/maj.mjs
       - name: Récupérer les actualités
         if: ${{ !cancelled() }}
         run: python3 actualites/maj_actus.py index.html
