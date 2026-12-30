@@ -34,7 +34,7 @@ const JEUX = {
       coinche: { nom: 'Coinche / contrée', aide: 'Avec enchères, on peut contrer', taille: 2, p: { exA: 1500, duree: 55 }, o: { mode: 'coinche', donnes: 12, objectif: 0, compte: 'faits', arrondi: true, annonces: false } },
       moderne: { nom: 'Coinche sans-atout, tout-atout', aide: 'La coinche avec toutes les couleurs', taille: 2, p: { exA: 1500, duree: 55 }, o: { mode: 'coinche', donnes: 12, objectif: 0, compte: 'faits', arrondi: true, annonces: true } },
       annonces: { nom: 'Belote à annonces', aide: 'Tierce, cinquante, cent, carrés', taille: 2, o: { mode: 'classique', donnes: 12, objectif: 0, capot: 252, annonces: true } },
-      mille: { nom: 'Partie en 1 000 points', aide: 'La première équipe à 1 000 gagne', taille: 2, p: { cible: 1000, duree: 60, classement: 'victoires', nul: false }, o: { mode: 'classique', donnes: 0, objectif: 1000, capot: 252, annonces: false } },
+      mille: { nom: 'Partie en 1 000 points', aide: 'La première équipe à 1 000 gagne', taille: 2, p: { cible: 1000, duree: 60, classement: 'victoires', nul: false }, o: { mode: 'classique', donnes: 0, objectif: 1000, capot: 252, annonces: false } },
       deux: { nom: 'Belote à deux', aide: '1 contre 1', taille: 1, p: { duree: 30 }, o: { mode: 'classique', donnes: 12, objectif: 0, capot: 252, annonces: false } }
     },
     regles: [
