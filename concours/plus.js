@@ -20,7 +20,7 @@ const CARTES = [
 ];
 const b = document.querySelector('.bas .creer'); if (!b) return;
 const d = document.createElement('dialog'); d.id = 'plus'; d.setAttribute('aria-labelledby', 'plus-t');
-d.innerHTML = `<h2 id="plus-t">On joue à quoi ?</h2><div class="ev">${CARTES.map(([n, h, s, x, y, a], i) => `<a href="${h}" style="--x:${x};--y:${-y};--a:${a}deg;--i:${i}">${dessin(s)}<span>${n}</span></a>`).join('')}<button type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
+d.innerHTML = `<h2 id="plus-t">Un concours de quoi ?</h2><div class="ev">${CARTES.map(([n, h, s, x, y, a], i) => `<a href="${h}" style="--x:${x};--y:${-y};--a:${a}deg;--i:${i}">${dessin(s)}<span>${n}</span></a>`).join('')}<button type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
 document.body.append(d);
 b.setAttribute('aria-haspopup', 'dialog');
 b.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); d.showModal(); });
