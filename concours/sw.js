@@ -1,9 +1,9 @@
 /* Réseau d'abord, copie locale si le réseau manque : l'appli marche aussi au bord du terrain. */
-const C = 'concours-v11';
-const BASE = ['./', 'index.html', 'style.css', 'jeux.js', 'moteur.js', 'marque.js', 'qrcode.js', 'bar.js', 'app.js', 'plus.js', 'plus.css', 'poker.html', 'poker.js', 'poker.css', '../logo.webp', '../pelican.webp', 'icone-192.png'];
+const C = 'concours-v12';
+const BASE = ['./', 'index.html', 'style.css', 'jeux.js', 'moteur.js', 'marque.js', 'qrcode.js', 'bar.js', 'app.js', 'plus.js', 'plus.css', 'poker.html', 'poker.js', 'poker.css', '../polices/polices.css', '../polices/work.woff2', '../polices/zilla-600.woff2', '../polices/alfa.woff2', '../polices/barlow-600.woff2', '../polices/barlow-700.woff2', '../logo.webp', '../pelican.webp', 'icone-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(BASE))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('concours-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || !(new URL(e.request.url).origin === location.origin || /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(new URL(e.request.url).hostname))) return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') { const k = r.clone(); caches.open(C).then(c => c.put(e.request, k)).catch(() => {}); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error())));
 });

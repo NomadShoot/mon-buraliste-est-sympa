@@ -362,7 +362,7 @@ const blocCode = (code, url) => `<div class="codes"><div><p>Sur <b>${esc(court()
 /* ---------- le tableau d'un lieu ---------- */
 const T = { lieu: null, jeu: '', per: 'mois', tri: 'v' };
 const jeuNom = j => ({ poker: 'Poker', general: 'Concours jumelés' }[j] || (J.JEUX[j] ? J.JEUX[j].nom : j)), pc = x => Math.round(x * 100) + ' %';
-const PER = { mois: 'Ce mois-ci', avant: 'Le mois dernier', an: 'Cette année', tout: 'Depuis le début' };
+const PER = { mois: 'Ce mois-ci', avant: 'Mois dernier', an: 'Cette année', tout: 'Toujours' };
 function periode(k) { const d = new Date(); return k === 'mois' ? { depuis: B.mois(d) } : k === 'avant' ? { depuis: B.mois(d, -1), jusqua: B.mois(d) } : k === 'an' ? { depuis: new Date(d.getFullYear(), 0, 1).getTime() } : {}; }
 const jeuxDe = E => { const S = new Set(); for (const k in E) if (k[0] === 'r' && E[k].data) E[k].data.parties.forEach(p => S.add(p.j)); return [...S]; };
 const etatT = () => { if (suivi) return { E: suivi.E, l: suivi.lieu, ro: true }; if (!T.lieu || !B.lieu(T.lieu)) T.lieu = B.dernier(); const l = B.lieu(T.lieu); return { E: B.entrees(T.lieu), l, ro: l.id === 'bar' && l.role !== 'master' }; };
@@ -378,16 +378,14 @@ function rangsT(L) {
 function vTableau() {
   const { E, l, ro: lecture } = etatT(), jeux = jeuxDe(E); if (T.jeu && !jeux.includes(T.jeu)) T.jeu = '';
   const L = B.tableau(E, { ...periode(T.per), jeu: T.jeu, tri: T.tri }), dm = B.joueurDuMois(E, new Date(), T.jeu), dehors = !suivi && l.id === 'bar' && !l.cle;
-  const puces = (k, O, t) => `<div class="puces" role="group" aria-label="${t}">${O.map(([v, n]) => `<button data-a="t" data-x="${k}:${esc(v)}" aria-pressed="${v === T[k]}">${esc(n)}</button>`).join('')}</div>`;
+  const puces = (k, O, t) => `<div class="puces${k === 'per' ? ' une' : ''}" role="group" aria-label="${t}">${O.map(([v, n]) => `<button data-a="t" data-x="${k}:${esc(v)}" aria-pressed="${v === T[k]}">${esc(n)}</button>`).join('')}</div>`;
   const outils = suivi ? [['ecran', 'Grand écran', '#/s/' + suivi.code + '/tv']] : [...(dehors ? [] : [['ecran', 'Grand écran', '#/tableau-tv/' + esc(l.id)], ['inviter', 'Inviter', 'lieu-code'], ...(lecture ? [] : [['lieu', 'Ce lieu', 'lieu-plus']])]), ['carte', 'Carte', '#/carte']];
-  const gl = [...vue.querySelectorAll('.puces')].map(e => e.scrollLeft);
-  vue.innerHTML = entete(esc(l.nom), { sur: 'Le tableau des joueurs', sous: suivi ? direTemps() : '', idSous: 'dirt', outils, bas: suivi ? '' : puces('lieu', [...B.lieux().map(y => [y.id, y.nom]), ['+', '+ Ajouter un lieu']], 'Lieu') })
+  vue.innerHTML = entete(esc(l.nom), { sur: 'Le tableau des joueurs', sous: suivi ? direTemps() : '', idSous: 'dirt', outils, bas: suivi ? '' : puces('lieu', [...B.lieux().map(y => [y.id, y.nom]), ['+', '+ Ajouter']], 'Lieu') })
   + (dehors ? vide(trait('lieu'), 'Rendez-vous au bar', 'Ce tableau s’ouvre quand votre téléphone est au bar, ou avec son code.', '<button class="b pri xl" data-a="ici">Je suis au bar : utiliser ma position</button>')
   : `<section class="pile filtres non-imp">${puces('per', Object.entries(PER), 'Période')}${jeux.length > 1 ? puces('jeu', [['', 'Tous les jeux'], ...jeux.map(j => [j, jeuNom(j)])], 'Jeu') : ''}</section>
   ${dm.length && T.per !== 'avant' ? `<section class="suite mois">${ico('autre')}<div><span>Joueur du mois${T.jeu ? ', ' + esc(jeuNom(T.jeu).toLowerCase()) : ''}</span><b>${dm.slice(0, 3).map(y => esc(y.nom)).join(' et ')}</b><span>${plur(dm[0].v, 'victoire')} en ${plur(dm[0].j, 'partie')}</span></div></section>` : ''}
   ${L.length ? rangsT(L) + `<label class="tri non-imp"><span>Classer selon</span><select data-t="tri">${Object.entries(TRI).map(([k, [t]]) => `<option value="${k}" ${k === T.tri ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="soft petit">Touchez un nom pour voir le détail. Une série compte les victoires d’affilée ; un match nul ou une défaite l’arrête.${T.tri === 'taux' ? ' Il faut 5 parties pour être classé devant.' : ''}</p>`
     : vide(ico('autre'), jeux.length ? 'Rien sur cette période' : 'La première place est libre', jeux.length ? 'Aucune partie pour ce choix. Touchez une autre période au-dessus.' : 'Le tableau se remplit tout seul avec les concours et les parties où les noms sont écrits.', suivi ? '' : '<a class="b pri xl" href="#/nouveau">Créer un concours</a><a class="b" href="#/">Compter une partie</a>')}`);
-  vue.querySelectorAll('.puces').forEach((e, i) => { e.scrollLeft = gl[i] || 0; const a = e.querySelector('[aria-pressed=true]'); if (a && (a.offsetLeft + a.offsetWidth > e.scrollLeft + e.clientWidth || a.offsetLeft < e.scrollLeft)) e.scrollLeft = a.offsetLeft - 16; });
 }
 function fiche(id) {
   const { E, l, ro: lecture } = etatT(), tot = B.tableau(E, {}).find(x => x.id === id); if (!tot) return;

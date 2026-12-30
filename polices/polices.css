@@ -1,0 +1,6 @@
+/* Polices du site, servies par le site lui-même (licence libre SIL OFL) : Work Sans, Zilla Slab, Alfa Slab One, Barlow Condensed */
+@font-face{font-family:"Work Sans";font-weight:400 700;font-display:swap;src:url(work.woff2) format("woff2")}
+@font-face{font-family:"Zilla Slab";font-weight:400 700;font-display:swap;src:url(zilla-600.woff2) format("woff2")}
+@font-face{font-family:"Alfa Slab One";font-display:swap;src:url(alfa.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500 600;font-display:swap;src:url(barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(barlow-700.woff2) format("woff2")}
