@@ -82,6 +82,16 @@ a.info:hover,.n:hover{box-shadow:var(--ombre),0 0 0 2px var(--dore)}
 .texte{display:grid;gap:11px}.texte h2{margin-bottom:4px}.texte small{font-size:13.5px;color:var(--soft)}
 .svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .s{background:var(--card);border-radius:var(--r);box-shadow:var(--ombre);padding:11px 13px;display:flex;gap:11px;align-items:center;line-height:1.35}
+button.s{border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}button.s:active{transform:scale(.98)}button.s:focus-visible,.fermer:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+@media(hover:hover){button.s:hover{box-shadow:inset 0 0 0 1.5px var(--dore),var(--ombre)}}
+#fiche{border:0;padding:0;background:transparent;color:var(--ink);width:min(440px,100vw - 28px);max-height:calc(100dvh - 40px);margin:auto;overflow:visible}
+#fiche::backdrop{background:rgba(30,8,5,.55)}
+.fin{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);max-height:calc(100dvh - 40px);overflow:auto;border-top:5px solid var(--dore)}
+.ftete{display:flex;align-items:center;gap:12px;margin-bottom:10px}.ftete h3{font:600 21px/1.15 var(--tit);margin:0}
+.fic svg{display:block;width:46px;height:46px;padding:11px;border-radius:15px;background:var(--tuile)}
+.ftxt{margin:0;font-size:15px;line-height:1.5}
+.fmention{margin:12px 0 0;padding:9px 11px;border-radius:12px;background:light-dark(#f6efe6,#3a1812);color:var(--soft);font-size:13px;line-height:1.4}
+.fbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.fbtns .btn{flex:1 1 150px}.fbtns [hidden]{display:none}
 .s svg{flex:none;width:46px;height:46px;padding:11px;border-radius:15px;background:var(--tuile)}
 .s b{display:block;font-size:15px}.s span{font-size:13.5px;color:var(--soft)}
 .jeu{background:radial-gradient(60% 120% at 90% 50%,rgba(190,24,24,.6),transparent),linear-gradient(100deg,var(--bd),var(--bd2));color:#fff6dc;border-radius:26px;padding:clamp(18px,4vw,44px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:center}
@@ -210,6 +220,15 @@ var spread_shop_config = { shopName: 'monburalisteestsympa', locale: 'fr_FR', pr
 </script>
 <script src="https://monburalisteestsympa.myspreadshop.fr/shopfiles/shopclient/shopclient.nocache.js"></script>
 
+<dialog id="fiche" aria-labelledby="fiche-t">
+  <div class="fin">
+    <div class="ftete"><span class="fic"></span><h3 id="fiche-t"></h3></div>
+    <p class="ftxt"></p>
+    <p class="fmention" hidden></p>
+    <div class="fbtns"><a class="btn flien" hidden></a><button type="button" class="btn clair fermer">Fermer</button></div>
+  </div>
+</dialog>
+
 <footer>
   <div class="in">
     <img src="pelican.webp" alt="" width="84" height="84" loading="lazy">
@@ -222,18 +241,18 @@ var spread_shop_config = { shopName: 'monburalisteestsympa', locale: 'fr_FR', pr
 {
 const H=[["Lundi","6h30","19h00",390,1140],["Mardi","6h30","19h00",390,1140],["Mercredi","6h30","19h00",390,1140],["Jeudi","6h30","19h00",390,1140],["Vendredi","6h30","19h00",390,1140],["Samedi","7h00","19h00",420,1140],["Dimanche","8h00","13h30",480,810]];
 const SV=[
-["Bar & café","Le petit noir du matin, en terrasse ou au comptoir","cup"],
-["Tabac","Réservé aux majeurs","leaf"],
-["Presse","Journaux et magazines au coin presse","paper"],
-["FDJ","Loto, Euromillions, jeux de grattage","clover"],
-["PMU","Paris hippiques et sportifs","horse"],
-["Relais colis","Dépôt et retrait de vos colis","box"],
-["Vapotage & CBD","Cigarettes électroniques, e-liquides, CBD","vape"],
-["Pêche","Cartes de pêche et accessoires","fish"],
-["Paiement de proximité","Amendes, factures d'énergie, cantine, loyers","card"],
-["Compte Nickel","Ouverture d'un compte bancaire en quelques minutes","bank"],
-["Timbres","Timbres postaux","stamp"],
-["Concerts","Soirées musique de temps en temps","note"]];
+["Bar & café","Le petit noir du matin, en terrasse ou au comptoir","cup","Un café, une boisson fraîche ou une bière, au comptoir, en salle ou en terrasse. Le bar est ouvert tous les jours de l’année.","L’abus d’alcool est dangereux pour la santé, à consommer avec modération. Vente d’alcool interdite aux moins de 18 ans."],
+["Tabac","Vente interdite aux moins de 18 ans","leaf","Bureau de tabac agréé. Une pièce d’identité peut vous être demandée.","Vente interdite aux moins de 18 ans. Fumer tue. Pour arrêter : Tabac info service, 39 89."],
+["Presse","Journaux et magazines au coin presse","paper","Le journal du jour et les magazines sont au coin presse."],
+["FDJ","Loto, Euromillions, jeux de grattage","clover","Jeux de tirage comme le Loto et l’Euromillions, et jeux de grattage. Vous validez votre grille au comptoir.","Jeux d’argent interdits aux moins de 18 ans. Jouer comporte des risques : endettement, dépendance… Appelez le 09 74 75 13 13 (appel non surtaxé)."],
+["PMU","Paris sur les courses de chevaux","horse","Point de vente PMU : vous pariez sur les courses de chevaux au comptoir.","Jeux d’argent interdits aux moins de 18 ans. Jouer comporte des risques : endettement, dépendance… Appelez le 09 74 75 13 13 (appel non surtaxé)."],
+["Relais colis","Dépôt et retrait de vos colis","box","Vous déposez ou retirez vos colis au comptoir. Pour un retrait, venez avec le code ou le message reçu et une pièce d’identité."],
+["Vapotage & CBD","Cigarettes électroniques, e-liquides, CBD","vape","Cigarettes électroniques, e-liquides et produits au CBD sont vendus au comptoir. Une pièce d’identité peut vous être demandée.","Vente interdite aux moins de 18 ans."],
+["Pêche","Cartes de pêche et accessoires","fish","La carte de pêche est obligatoire pour pêcher en rivière. Vous la prenez ici, à l’année, à la semaine ou à la journée, avec quelques accessoires."],
+["Paiement de proximité","Amendes, impôts, factures de cantine ou d’hôpital","card","Payez ici vos amendes, vos impôts et vos factures de cantine, de crèche ou d’hôpital, si l’avis porte le QR code « paiement de proximité ». En espèces jusqu’à 300 €, ou par carte bancaire. Les impôts : jusqu’à 300 €. Pas de chèque. Un reçu vous est remis."],
+["Compte Nickel","Un compte et une carte en quelques minutes","bank","Ouvrez un compte Nickel au comptoir en quelques minutes, sans condition de revenus. Il vous faut une pièce d’identité originale et un numéro de téléphone mobile. Vous repartez avec votre carte et votre RIB."],
+["Timbres","Timbres postaux","stamp","Des timbres postaux pour vos lettres et vos cartes."],
+["Concerts","Soirées musique de temps en temps","note","De temps en temps, le bar organise une soirée musique. Pour connaître la prochaine, demandez au comptoir ou regardez notre page Facebook.","",["Page Facebook","https://www.facebook.com/bartabacmonjauxbrienon/"]]];
 const IC={cup:'<path d="M5 10h18v8a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z" fill="#640d09"/><path d="M23 12h3a3 3 0 0 1 0 6h-3" fill="none" stroke="#640d09" stroke-width="2.5"/><path d="M10 3c-2 2 2 3 0 5M16 3c-2 2 2 3 0 5" stroke="#c07017" stroke-width="2" fill="none"/>',
 leaf:'<path d="M17 2 30 10 17 18 4 10Z" fill="#d81e1e"/><path d="M17 16 30 24 17 32 4 24Z" fill="#d81e1e" opacity=".7"/>',
 paper:'<rect x="4" y="5" width="24" height="24" rx="2" fill="#fde9ac" stroke="#640d09" stroke-width="2"/><path d="M8 10h16M8 15h16M8 20h10" stroke="#640d09" stroke-width="2"/>',
@@ -247,7 +266,15 @@ bank:'<path d="M16 3 29 10H3z" fill="#c07017"/><path d="M6 12h3v12H6zM14.5 12h3v
 stamp:'<rect x="5" y="5" width="22" height="22" fill="#fde9ac" stroke="#d81e1e" stroke-width="2" stroke-dasharray="3 2"/><circle cx="16" cy="16" r="5" fill="#d81e1e"/>',
 note:'<path d="M12 6v16a4 4 0 1 1-2-3.5V6l14-3v15a4 4 0 1 1-2-3.5V6z" fill="#640d09"/>'};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-document.getElementById('svc').innerHTML=SV.map(s=>`<div class="s"><svg viewBox="0 0 32 32" aria-hidden="true">${IC[s[2]]}</svg><div><b>${esc(s[0])}${s[3]?' <span class="tag">'+esc(s[3])+'</span>':''}</b><span>${esc(s[1])}</span></div></div>`).join('');
+document.getElementById('svc').innerHTML=SV.map((s,i)=>`<button type="button" class="s" data-i="${i}" aria-haspopup="dialog"><svg viewBox="0 0 32 32" aria-hidden="true">${IC[s[2]]}</svg><div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div></button>`).join('');
+const fiche=document.getElementById('fiche');
+document.getElementById('svc').onclick=e=>{const b=e.target.closest('.s');if(!b||!fiche.showModal)return;const s=SV[b.dataset.i];
+ fiche.querySelector('.fic').innerHTML=`<svg viewBox="0 0 32 32" aria-hidden="true">${IC[s[2]]}</svg>`;
+ fiche.querySelector('h3').textContent=s[0];fiche.querySelector('.ftxt').textContent=s[3];
+ const m=fiche.querySelector('.fmention');m.textContent=s[4]||'';m.hidden=!s[4];
+ const l=fiche.querySelector('.flien');l.hidden=!s[5];if(s[5]){l.textContent=s[5][0];l.href=s[5][1]}
+ fiche.showModal()};
+fiche.onclick=e=>{if(e.target===fiche||e.target.closest('.fermer'))fiche.close()};
 
 /* ACTUS-DEBUT : liste remplacée à chaque mise à jour */
 const MAJ="30 décembre 2026 à 07 h 55";
