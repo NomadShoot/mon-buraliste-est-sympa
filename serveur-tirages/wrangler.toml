@@ -1,0 +1,15 @@
+name = "tirages-monjaux"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tirages-monjaux"
+database_id = "22a985b6-ecc5-4158-9eb3-37d10289ec17"
