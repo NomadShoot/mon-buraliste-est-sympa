@@ -1,7 +1,7 @@
 {
  "courses": [
   {
-   "depart": 1798635300000,
+   "depart": 1798635420000,
    "nom": "Prix de Giverny",
    "hippodrome": "Deauville",
    "reunion": 1,
@@ -19,6 +19,26 @@
    "discipline": "Trot attelé",
    "distance": 2700,
    "partants": 15
+  },
+  {
+   "depart": 1798812900000,
+   "nom": "Prix Dominik Cordeau",
+   "hippodrome": "Vincennes",
+   "reunion": 1,
+   "course": 6,
+   "discipline": "Trot attelé",
+   "distance": 2100,
+   "partants": 16
+  },
+  {
+   "depart": 1798899300000,
+   "nom": "Prix de Nozay",
+   "hippodrome": "Vincennes",
+   "reunion": 1,
+   "course": 4,
+   "discipline": "Trot attelé",
+   "distance": 2700,
+   "partants": 18
   }
  ]
 }
