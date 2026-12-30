@@ -90,6 +90,8 @@ button.s{border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;widt
 .ftete{display:flex;align-items:center;gap:12px;margin-bottom:10px}.ftete h3{font:600 21px/1.15 var(--tit);margin:0}
 .fic svg{display:block;width:46px;height:46px;padding:11px;border-radius:15px;background:var(--tuile)}
 .ftxt{margin:0;font-size:15px;line-height:1.5}
+.quinte{margin-top:12px;padding:11px 13px;border-radius:14px;background:var(--tuile);color:#27100c;line-height:1.4}
+.quinte small{display:block;font-size:13px;font-weight:600;color:#7a0104}.quinte b{display:block;font:600 18px/1.25 var(--tit);margin:2px 0 3px}.quinte span{display:block;font-size:14px}
 .fmention{margin:12px 0 0;padding:9px 11px;border-radius:12px;background:light-dark(#f6efe6,#3a1812);color:var(--soft);font-size:13px;line-height:1.4}
 .fbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.fbtns .btn{flex:1 1 150px}.fbtns [hidden]{display:none}
 .s svg{flex:none;width:46px;height:46px;padding:11px;border-radius:15px;background:var(--tuile)}
@@ -224,6 +226,7 @@ var spread_shop_config = { shopName: 'monburalisteestsympa', locale: 'fr_FR', pr
   <div class="fin">
     <div class="ftete"><span class="fic"></span><h3 id="fiche-t"></h3></div>
     <p class="ftxt"></p>
+    <div class="quinte" hidden></div>
     <p class="fmention" hidden></p>
     <div class="fbtns"><a class="btn flien" hidden></a><button type="button" class="btn clair fermer">Fermer</button></div>
   </div>
@@ -273,7 +276,17 @@ document.getElementById('svc').onclick=e=>{const b=e.target.closest('.s');if(!b|
  fiche.querySelector('h3').textContent=s[0];fiche.querySelector('.ftxt').textContent=s[3];
  const m=fiche.querySelector('.fmention');m.textContent=s[4]||'';m.hidden=!s[4];
  const l=fiche.querySelector('.flien');l.hidden=!s[5];if(s[5]){l.textContent=s[5][0];l.href=s[5][1]}
+ fiche.dataset.f=s[2];montrerQuinte();if(s[2]==='horse')lireQuinte();
  fiche.showModal()};
+/* Prochain quinté : quinte/quinte.json, réécrit par l'action GitHub. Rien ne s'affiche si toutes les courses connues sont parties. */
+let quintes=[],quinteLu=0;
+const paris=(t,o)=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',...o}).format(t);
+const lireQuinte=()=>{if(Date.now()-quinteLu<6e5)return;quinteLu=Date.now();fetch('quinte/quinte.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{quintes=d.courses;montrerQuinte()}).catch(()=>{quinteLu=0})};
+const montrerQuinte=()=>{const q=fiche.querySelector('.quinte'),c=fiche.dataset.f==='horse'&&quintes.find(c=>c.depart>Date.now());q.hidden=!c;if(!c)return;
+ const j=t=>paris(t,{day:'numeric',month:'numeric',year:'numeric'}),jour=paris(c.depart,{weekday:'long',day:'numeric',month:'long'}).replace(' 1 ',' 1er ');
+ const titre=j(c.depart)===j(Date.now())?'Le quinté du jour':'Le prochain quinté';
+ q.innerHTML=`<small>${titre} · ${esc(jour)}</small><b>${esc(c.nom)}</b><span>${esc(c.hippodrome)}, départ à ${esc(paris(c.depart,{hour:'2-digit',minute:'2-digit'}).replace(':','h'))}</span><span>${esc([`Réunion ${c.reunion}, course ${c.course}`,c.discipline,c.distance&&c.distance.toLocaleString('fr-FR')+' m',c.partants&&c.partants+' partants'].filter(Boolean).join(' · '))}</span>`};
+lireQuinte();
 fiche.onclick=e=>{if(e.target===fiche||e.target.closest('.fermer'))fiche.close()};
 
 /* ACTUS-DEBUT : liste remplacée à chaque mise à jour */

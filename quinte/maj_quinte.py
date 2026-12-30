@@ -34,6 +34,20 @@ DISCIPLINES = {
 }
 
 
+PETITS_MOTS = {"de", "du", "des", "la", "le", "les", "l", "d", "et", "en", "au", "aux", "sur", "a"}
+SIGLES = {"PMU", "RTL", "RMC", "UNIRE", "II", "III", "IV"}
+
+
+def joli(texte):
+    """« PRIX DE GIVERNY » devient « Prix de Giverny »."""
+    def mot(m):
+        t = m.group()
+        if t in SIGLES:
+            return t
+        return t.lower() if m.start() and t.lower() in PETITS_MOTS else t.capitalize()
+    return re.sub(r"[^\W\d_]+", mot, texte.strip())
+
+
 def lire_programme(jour):
     """Programme du jour, ou None s'il n'est pas encore publié."""
     req = urllib.request.Request(SOURCE + jour.strftime("%d%m%Y"),
@@ -73,8 +87,8 @@ def quintes(programme, jour):
                 raise ValueError(f"heure de départ incohérente le {jour}")
             yield {
                 "depart": c["heureDepart"],
-                "nom": c["libelle"].strip(),
-                "hippodrome": reunion["hippodrome"]["libelleCourt"].strip(),
+                "nom": joli(c["libelle"]),
+                "hippodrome": joli(reunion["hippodrome"]["libelleCourt"]),
                 "reunion": reunion["numOfficiel"],
                 "course": c["numOrdre"],
                 "discipline": DISCIPLINES.get(c.get("discipline"), ""),

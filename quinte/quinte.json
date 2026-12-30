@@ -2,8 +2,8 @@
  "courses": [
   {
    "depart": 1798635300000,
-   "nom": "PRIX DE GIVERNY",
-   "hippodrome": "DEAUVILLE",
+   "nom": "Prix de Giverny",
+   "hippodrome": "Deauville",
    "reunion": 1,
    "course": 1,
    "discipline": "Galop, plat",
@@ -12,8 +12,8 @@
   },
   {
    "depart": 1798726500000,
-   "nom": "PRIX DE SALVANHAC",
-   "hippodrome": "VINCENNES",
+   "nom": "Prix de Salvanhac",
+   "hippodrome": "Vincennes",
    "reunion": 1,
    "course": 6,
    "discipline": "Trot attelé",
