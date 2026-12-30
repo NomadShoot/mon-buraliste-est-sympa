@@ -83,16 +83,21 @@ const estime = (c, e, n) => { const r = M.estimer(c, e, n); return e.p.format ==
 
 /* ---------- accueil ---------- */
 function vAccueil() {
-  const L = lireTout();
-  vue.innerHTML = `<header class="tetiere accueil"><img src="../logo.webp" alt="" width="240" height="228"><div><h1>On fait un concours ?</h1><p class="sous">Choisissez les jeux, tapez les noms, lancez le tirage. L’appli s’occupe du reste.</p><a class="b or xl" href="#/nouveau">Créer un concours</a></div></header>
-  ${L.length ? `<section class="pile"><h2>Vos concours</h2><ul class="liste">${L.map(c => { const f = c.epreuves.every(e => M.etape(c, e) === 'fini'), l = c.epreuves.some(e => e.lance); return `<li><a class="conc" href="#/c/${esc(c.id)}">${ico(c.epreuves[0] ? c.epreuves[0].jeu : 'autre')}<span><b>${esc(c.nom)}</b><small>${plur(M.actifs(c).length, gens(c))}</small></span><span class="puce ${l && !f ? 'vert' : ''}">${f ? 'Terminé' : l ? 'En cours' : 'Inscriptions'}</span></a></li>`; }).join('')}</ul></section>` : ''}
-  <section class="deux"><form class="carte pile" data-f="suivre"><h2>Suivre un concours</h2><p class="soft">Tapez le code donné par le master.</p><div class="ajout"><input type="text" class="code" id="code" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Code du concours"><button class="b pri">Suivre</button></div></form>
-  <a class="conc grand" href="#/tableau">${ico('autre')}<span><b>Le tableau des joueurs</b><small>Les Pélicoins de chaque lieu.</small></span>${trait('suite')}</a></section>
-  <section class="pile"><div><h2>Compter une partie</h2><p class="soft">Sans concours. Avec les noms, chacun gagne des Pélicoins.</p></div><div class="jeux duo">
+  const L = lireTout().map(c => { const f = c.epreuves.every(e => M.etape(c, e) === 'fini'); return { c, e: f ? 'Terminé' : c.epreuves.some(e => e.lance) ? 'En cours' : 'Inscriptions' }; });
+  const liste = L => `<ul class="liste">${L.map(({ c, e }) => `<li><a class="conc" href="#/c/${esc(c.id)}">${ico(c.epreuves[0] ? c.epreuves[0].jeu : 'autre')}<span><b>${esc(c.nom)}</b><small>${plur(M.actifs(c).length, gens(c))}</small></span><span class="puce ${e === 'En cours' ? 'vert' : ''}">${e}</span></a></li>`).join('')}</ul>`;
+  /* Un concours commencé reste en haut, pour le reprendre d'un geste */
+  const vifs = L.filter(x => x.e === 'En cours'), reste = L.filter(x => x.e !== 'En cours');
+  vue.innerHTML = `<header class="tetiere accueil"><img src="../logo.webp" alt="" width="240" height="228"><div><h1>Espace jeux</h1><p class="sous">Choisissez un jeu, l’appli compte les points. Avec les noms, chacun gagne des Pélicoins.</p></div></header>
+  ${vifs.length ? `<section class="pile"><h2>À reprendre</h2>${liste(vifs)}</section>` : ''}
+  <section class="pile"><h2>On joue à quoi ?</h2><div class="jeux duo">
     ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}/${v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
     <a class="jeu" style="--jeu:#7a0104" href="poker.html">${ico('poker')}<b>Poker</b><span>Horloge, blindes et tables</span></a></div></section>
+  <section><a class="conc grand" href="#/tableau">${ico('autre')}<span><b>Le tableau des joueurs</b><small>Les Pélicoins de chaque lieu.</small></span>${trait('suite')}</a></section>
+  <section class="pile" id="concours"><div class="rang entre"><h2>Concours</h2><a class="b" href="#/nouveau">Faire un concours</a></div>
+  ${reste.length ? liste(reste) : ''}
+  <form class="carte pile" data-f="suivre"><h3>Suivre un concours</h3><p class="soft">Tapez le code donné par le master.</p><div class="ajout"><input type="text" class="code" id="code" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Code du concours"><button class="b pri">Suivre</button></div></form></section>
   <section class="rang"><button class="b lien" data-a="importer">Ouvrir une sauvegarde</button><input type="file" id="fic" accept=".json,application/json" hidden></section>
-  <p class="soft petit">Vos concours restent sur cet appareil. Ils ne vont sur internet que si vous invitez des gens à les suivre, ou si le tableau du lieu est en ligne. Un prénom ou un surnom suffit.</p>`;
+  <p class="soft petit">Vos parties et vos concours restent sur cet appareil. Ils ne vont sur internet que si vous invitez des gens à les suivre, ou si le tableau du lieu est en ligne. Un prénom ou un surnom suffit.</p>`;
 }
 
 /* ---------- création ---------- */
