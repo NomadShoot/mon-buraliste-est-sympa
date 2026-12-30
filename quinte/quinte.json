@@ -1,0 +1,24 @@
+{
+ "courses": [
+  {
+   "depart": 1798635300000,
+   "nom": "Prix de Giverny",
+   "hippodrome": "Deauville",
+   "reunion": 1,
+   "course": 1,
+   "discipline": "Galop, plat",
+   "distance": 1900,
+   "partants": 16
+  },
+  {
+   "depart": 1798726500000,
+   "nom": "Prix de Salvanhac",
+   "hippodrome": "Vincennes",
+   "reunion": 1,
+   "course": 6,
+   "discipline": "Trot attelé",
+   "distance": 2700,
+   "partants": 15
+  }
+ ]
+}

@@ -17,10 +17,14 @@ jobs:
           python-version: "3.12"
       - name: Récupérer les actualités
         run: python3 actualites/maj_actus.py index.html
+      - name: Récupérer les prochains quintés
+        if: ${{ !cancelled() }}      # même si les actualités ont échoué
+        run: python3 quinte/maj_quinte.py
       - name: Enregistrer si quelque chose a changé
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "actus-brienon"
           git config user.email "actions@users.noreply.github.com"
-          git add -A index.html actualites/actus.json
-          git diff --cached --quiet || git commit -m "Actualités du $(date +'%d/%m %Hh%M')"
+          git add -A index.html actualites/actus.json quinte
+          git diff --cached --quiet || git commit -m "Actualités et quinté du $(date +'%d/%m %Hh%M')"
           git push
