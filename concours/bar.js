@@ -192,13 +192,15 @@ const DIR = 'monjaux-direct'; const lesDirects = () => { try { return JSON.parse
 const direct = id => lesDirects()[id] || null; const minut = {}, vol = {};
 let lireConcours = () => null;
 async function pousser(id) {
-  if (vol[id]) { vol[id] = 2; return; } const d = direct(id), c = lireConcours(id); if (!d || !c) return; vol[id] = 1;
+  if (vol[id]) { vol[id] = 2; return; } const d = direct(id); if (d && d.fin) return arreter(id); const c = lireConcours(id); if (!d || !c) return; vol[id] = 1;
   try { const n = d.sale, r = await appel('/c/' + id, 'PUT', c, d.cle), t = lesDirects(); if (t[id]) { t[id].code = r.code; if (t[id].sale === n) delete t[id].sale; poserDirects(t); } }
   finally { const e = vol[id] === 2; delete vol[id]; if (e) modifie(id); }
 }
 function modifie(id) { const t = lesDirects(); if (!t[id]) return; t[id].sale = alea(6); poserDirects(t); clearTimeout(minut[id]); minut[id] = setTimeout(() => pousser(id).catch(() => {}), 400); }
 async function inviter(id) { const t = lesDirects(); if (!t[id]) { t[id] = { cle: alea(40), sale: 'x' }; poserDirects(t); } try { await pousser(id); } catch (e) { const u = lesDirects(); if (u[id] && !u[id].code) { delete u[id]; poserDirects(u); } throw e; } return direct(id); }
 async function arreter(id) { const d = direct(id); if (!d) return; await appel('/c/' + id, 'DELETE', null, d.cle).catch(e => { if (e.statut !== 404) throw e; }); const t = lesDirects(); delete t[id]; poserDirects(t); }
+/* Concours supprimé : le suivi s'arrête aussi, tout de suite ou dès que la connexion revient. */
+function supprimerDirect(id) { const t = lesDirects(); if (!t[id]) return; t[id].fin = 1; poserDirects(t); modifie(id); }
 const rattraper = () => { Object.entries(lesDirects()).forEach(([id, d]) => { if (d.sale) pousser(id).catch(() => {}); }); synchro().catch(() => {}); };
 const voir = (code, maj) => appel('/v/' + encodeURIComponent(code) + (maj === undefined ? '' : '?maj=' + maj));
 function demarrer(f) { lireConcours = f || lireConcours; rattraper(); window.addEventListener('online', rattraper); setInterval(() => { if (!document.hidden) rattraper(); }, 45000); document.addEventListener('visibilitychange', () => { if (!document.hidden) rattraper(); }); }
@@ -237,5 +239,5 @@ document.addEventListener('keydown', e => { if (!sug || e.target !== sug.i) retu
 window.addEventListener('scroll', fermer, true);
 const qr = t => { const q = racine.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); };
 
-racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, reunir, effacer, connus, synchro, enLigne, activer, nouveauCode, direct, modifie, inviter, arreter, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
+racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, reunir, effacer, connus, synchro, enLigne, activer, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
 })(this);
