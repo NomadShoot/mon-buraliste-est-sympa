@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Horloge de tournoi de poker · Bar Tabac PMU Monjaux</title>
+<meta name="description" content="Horloge de tournoi de poker : blindes, pauses, joueurs, tirage des tables et jetons. Par le Bar Tabac PMU Monjaux à Brienon-sur-Armançon.">
+<meta name="theme-color" content="#350503">
+<link rel="canonical" href="https://monburalisteestsympa.fr/espace-jeux/poker.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Bar Tabac PMU Monjaux">
+<meta property="og:title" content="Horloge de tournoi de poker">
+<meta property="og:description" content="Blindes, pauses, joueurs, tirage des tables et jetons. Gratuit, par le Bar Tabac PMU Monjaux.">
+<meta property="og:url" content="https://monburalisteestsympa.fr/espace-jeux/poker.html">
+<meta property="og:image" content="https://monburalisteestsympa.fr/partage.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link href="../polices/polices.css" rel="stylesheet">
+<link rel="stylesheet" href="poker.css">
+<link rel="stylesheet" href="plus.css">
+</head>
+<body>
+<header class="barre">
+  <a class="marque" href="./" aria-label="Retour à l’espace jeux"><img src="../pelican.webp" alt="" width="60" height="60"></a>
+  <h1 id="titre">Monjbar Poker</h1>
+  <button class="b" id="bSon"></button>
+  <button class="b plein" id="bPlein">Plein écran</button>
+</header>
+<nav class="ongl" role="tablist" aria-label="Poker"><button role="tab" data-t="horloge">Horloge</button><button role="tab" data-t="joueurs">Joueurs</button><button role="tab" data-t="jetons">Jetons</button><button role="tab" data-t="reglages">Réglages</button><button role="tab" data-t="aide">Aide</button></nav>
+<main>
+<section id="t-horloge">
+  <div class="horloge" id="horloge">
+    <div class="niv"><span id="niv">Niveau 1</span><span class="puce" id="etat">Prêt</span></div>
+    <div class="temps" id="temps" role="timer">20:00</div>
+    <div class="piste"><i id="prog"></i></div>
+    <div class="blab" id="blab">Blindes</div>
+    <div class="blindes" id="blindes">50 / 100</div>
+    <div class="ante" id="ante"></div>
+    <div class="suivant" id="suivant"></div>
+    <div class="cmd"><button class="b" id="bPrec">Niveau préc.</button><button class="b" id="bMoins">−1 min</button><button class="b go" id="bGo">Lancer</button><button class="b" id="bPlus">+1 min</button><button class="b" id="bSuiv">Niveau suiv.</button></div>
+  </div>
+  <aside class="infos">
+    <div class="inf large"><span class="k">Joueurs en jeu</span><span class="v" id="iJ"></span><button class="b rouge" id="bElim">Un joueur est éliminé</button></div>
+    <div class="inf"><span class="k">Tapis moyen</span><span class="v" id="iT"></span><span class="s" id="iTb"></span></div>
+    <div class="inf"><span class="k">Prochaine pause</span><span class="v" id="iP"></span></div>
+    <div class="inf"><span class="k">Temps de jeu</span><span class="v" id="iE"></span></div>
+    <div class="inf"><span class="k">Recaves</span><span class="v" id="iR"></span><span class="pm"><button class="b" id="bRm" aria-label="Retirer une recave">−</button><button class="b" id="bRp" aria-label="Ajouter une recave">+</button></span></div>
+    <div class="inf large" id="iLots"></div>
+  </aside>
+  <div class="bande" id="bande" aria-label="Niveaux"></div>
+</section>
+<section id="t-joueurs" hidden></section>
+<section id="t-jetons" hidden></section>
+<section id="t-reglages" hidden></section>
+<section id="t-aide" hidden></section>
+</main>
+<nav class="bas" aria-label="Menu principal">
+  <a href="./#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7M5.500 9.500V20h13V9.500M10 20v-6h4v6"/></svg>Accueil</a>
+  <a href="./#/tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 1.500 4.500 4 5M16 6h4c0 3-1.500 4.500-4 5M12 13v4M8 20h8"/></svg>Tableau</a>
+  <a class="creer" href="./#/nouveau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Concours</a>
+  <a href="poker.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 4.500 8 6.800 8 10.500a4 4 0 0 1-7 2.600L14.500 21h-5l1.500-4.900a4 4 0 0 1-7-2.600C4 9.800 8 7.500 12 3z"/></svg>Poker</a>
+  <a href="./#/regles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>Règles</a>
+</nav>
+<dialog id="dlg"></dialog>
+<script src="jeux.js"></script>
+<script src="moteur.js"></script>
+<script src="bar.js"></script>
+<script src="sauve.js"></script>
+<script src="poker.js"></script>
+<script src="plus.js"></script>
+<script src="../rafraichir.js" defer></script>
+</body>
+</html>

@@ -5,7 +5,8 @@ Page du Bar Tabac Monjaux à Brienon-sur-Armançon (89210).
 - `index.html` + `logo.webp` : la page, servie par GitHub Pages.
 - `actualites/maj_actus.py` : récupère les actualités de Brienon et alentours.
 - `.github/workflows/actus.yml` : relance la mise à jour toutes les 3 heures.
-- `concours/` : appli de concours (pétanque, belote, fléchettes, jumelés) et horloge de poker, sans serveur ; tout est gardé sur l'appareil.
+- `espace-jeux/` : l'Espace jeux (parties, concours, tableaux des joueurs, poker). Serveur dans `serveur/`. Tests : `node tests/moteur.test.js`, `node tests/bar.test.js`, `node tests/sauve.test.js`.
+- `concours/` : l'ancienne adresse. Elle mène à `espace-jeux/` et fait marcher les applis déjà installées ; ne pas la supprimer.
 - `tests/moteur.test.js` : vérifie tirages, tableaux et classements (`node tests/moteur.test.js`).
 
 Voir `actualites/LISEZMOI.md` pour le détail.

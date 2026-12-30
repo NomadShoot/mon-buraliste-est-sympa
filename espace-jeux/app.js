@@ -26,6 +26,8 @@ const couleur = e => J.JEUX[e.jeu].couleur;
 
 /* ---------- enregistrement ---------- */
 const PRE = 'monjaux-concours:';
+/* L'adresse à partager, même quand l'appli est ouverte depuis une ancienne icône (/concours/) */
+const CHEMIN = location.pathname.replace(/\/concours\/.*$/, '/espace-jeux/');
 let vus = {}, annul = [], refus = false;
 function lireTout() { const L = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { L.push(JSON.parse(localStorage.getItem(k))); } catch (e) {} } } catch (e) {} return L.sort((a, b) => b.cree - a.cree); }
 function lire(id) { try { const s = localStorage.getItem(PRE + id); if (s) return JSON.parse(s); } catch (e) {} return vus[id] || null; }
@@ -96,9 +98,27 @@ function vAccueil() {
   <section class="pile" id="concours"><div class="rang entre"><h2>Concours</h2><a class="b" href="#/nouveau">Faire un concours</a></div>
   ${reste.length ? liste(reste) : ''}
   <form class="carte pile" data-f="suivre"><h3>Suivre un concours</h3><p class="soft">Tapez le code donné par le master.</p><div class="ajout"><input type="text" class="code" id="code" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Code du concours"><button class="b pri">Suivre</button></div></form></section>
-  <section class="rang"><button class="b lien" data-a="importer">Ouvrir une sauvegarde</button><input type="file" id="fic" accept=".json,application/json" hidden></section>
-  <p class="soft petit">Vos parties et vos concours restent sur cet appareil. Ils ne vont sur internet que si vous invitez des gens à les suivre, ou si le tableau du lieu est en ligne. Un prénom ou un surnom suffit.</p>`;
+  ${blocSauve()}
+  <section class="rang"><button class="b lien" data-a="importer">Ouvrir un fichier de concours</button><input type="file" id="fic" accept=".json,application/json" hidden></section>
+  <p class="soft petit">Un prénom ou un surnom suffit. Les autres ne voient vos parties que si vous les invitez, et les pseudos sont masqués dans les tableaux partagés.</p>`;
 }
+
+/* ---------- sauvegarde et code de secours ---------- */
+const S = window.Sauve;
+function blocSauve() {
+  if (!S.possible()) return ''; const s = S.etat(), rendre = '<button class="b" data-a="retrouver">Retrouver mes parties</button>';
+  if (s.non) return `<section class="carte pile" id="sauve"><h2>Sauvegarde arrêtée</h2><p class="soft">Vos parties sont seulement sur ce téléphone.</p><div class="rang"><button class="b" data-a="sauve-oui">Reprendre la sauvegarde</button>${rendre}</div></section>`;
+  if (!s.code) return `<section class="carte pile" id="sauve"><h2>Vos parties, sauvegardées</h2><p class="soft">La sauvegarde commence à la première partie. Vous avez déjà joué sur un autre téléphone ?</p><div class="rang">${rendre}</div></section>`;
+  return `<section class="carte pile" id="sauve"><h2>${s.vu ? 'Vos parties sont sauvegardées' : 'Notez votre code de secours'}</h2><p class="soft">${s.vu ? direSauve(s) : 'Il sert à retrouver vos parties si vous changez de téléphone.'}</p><div class="rang"><button class="b ${s.vu ? '' : 'pri'}" data-a="secours">Voir mon code</button>${rendre}</div></section>`;
+}
+const direSauve = s => (s.err ? (s.le ? 'Dernière sauvegarde ' + quand(s.le) + '. ' : '') + 'La suite partira dès que possible.' : s.le ? 'Dernière sauvegarde ' + quand(s.le) + '.' : 'La sauvegarde est en route.');
+const quand = t => (new Date(t).toDateString() === new Date().toDateString() ? 'à ' : 'le ' + new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ') + new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function dlgSecours() {
+  const s = S.etat(); if (!s.code) { toast('Le code arrive après la première partie.'); return; }
+  dlg.innerHTML = `<div class="dlg"><h2>Votre code de secours</h2><input type="text" class="secours" readonly value="${esc(s.code)}" aria-label="Code de secours"><p>Sur un autre téléphone, touchez « Retrouver mes parties » et tapez ce code. Les deux téléphones restent ensuite à jour ensemble.</p><p><b>Notez-le et gardez-le pour vous.</b> Avec ce code, on voit et on change toutes vos parties. Si vous perdez le code et le téléphone, personne ne pourra les récupérer.</p><p class="soft petit">${direSauve(s)} Tout est chiffré sur votre téléphone : le serveur ne peut lire ni les noms ni les lieux.${(B.lieu('bar') || {}).role === 'master' ? ' La gestion de Monjbar n’en fait pas partie : il faut toujours le lien et le mot de passe.' : ''}</p><p class="err" id="serr"></p><button class="b pri xl" data-a="copie-lien">Copier le code</button><button class="b danger" data-a="sauve-non">Arrêter et effacer la sauvegarde</button><button class="b lien" data-a="fermer">Fermer</button></div>`;
+  if (!dlg.open) dlg.showModal(); S.vu();
+}
+function dlgRetrouver() { dlg.innerHTML = '<form class="dlg" data-f="retrouver"><h2>Retrouver mes parties</h2><p>Tapez le code de secours de votre autre téléphone. Les parties déjà ici sont gardées.</p><input type="text" class="secours" id="cs" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM-NPQR" aria-label="Code de secours"><p class="err" role="alert" id="serr"></p><button class="b pri xl">Retrouver</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>'; dlg.showModal(); $('#cs').focus(); }
 
 /* ---------- création ---------- */
 let D = null;
@@ -193,7 +213,7 @@ function champLieu(c, attr) {
   <div class="pile">${c.lieu === 'bar' ? '' : '<button type="button" class="b" data-a="ici">Je suis au bar : utiliser ma position</button>'}${c.participants ? `<label class="oui"><input type="checkbox" data-suivi ${c.suivi === false ? '' : 'checked'}><span>Compter dans le tableau du lieu</span></label>` : ''}</div></section>`;
 }
 function dlgLieu(apres) {
-  dlg.innerHTML = `<form class="dlg" data-f="lieu"><h2>Ajouter un lieu</h2><div class="choix">${Object.entries(B.TYPES).map(([v, t], i) => `<label class="ch"><span class="rang"><input type="radio" name="g" value="${v}" ${v === 'domicile' ? 'checked' : ''}><b>${t}</b></span></label>`).join('')}</div><label><span class="lab">Nom, si vous voulez</span><input type="text" id="ln" maxlength="40" autocomplete="off" placeholder="Karim, le boulodrome…"><small>Ce nom reste sur ce téléphone, sauf si vous choisissez de le montrer.</small></label><label class="oui"><input type="checkbox" id="lp"><span>Me le proposer quand j’y suis<small class="soft" style="display:block">La position reste sur ce téléphone.</small></span></label><p class="err" id="serr"></p><button class="b pri">Ajouter</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>`;
+  dlg.innerHTML = `<form class="dlg" data-f="lieu"><h2>Ajouter un lieu</h2><div class="choix">${Object.entries(B.TYPES).map(([v, t], i) => `<label class="ch"><span class="rang"><input type="radio" name="g" value="${v}" ${v === 'domicile' ? 'checked' : ''}><b>${t}</b></span></label>`).join('')}</div><label><span class="lab">Nom, si vous voulez</span><input type="text" id="ln" maxlength="40" autocomplete="off" placeholder="Karim, le boulodrome…"><small>Les autres ne voient pas ce nom, sauf si vous choisissez de le montrer.</small></label><label class="oui"><input type="checkbox" id="lp"><span>Me le proposer quand j’y suis<small class="soft" style="display:block">La position reste sur ce téléphone.</small></span></label><p class="err" id="serr"></p><button class="b pri">Ajouter</button><button type="button" class="b lien" data-a="fermer">Fermer</button></form>`;
   dlgLieu.apres = apres; dlg.showModal(); $('#ln').focus();
 }
 const formats = (c, e) => (J.JEUX[e.jeu].variantes[e.variante].format === 'place' ? ['place'] : M.estTournante(c) && e.taille > 1 ? ['rondes', 'place'] : ['rondes', 'poules', 'elimination', 'championnat', 'place']);
@@ -355,7 +375,7 @@ async function relever(s) {
   const r = await B.voir(s.code, s.maj); if (suivi !== s) return; const premier = s.maj === undefined; s.recu = Date.now(); s.maj = r.maj; s.err = false;
   if (!r.meme) {
     if (r.g === 'c') { ro = M.assainir(r.data); vus[ro.id] = ro; if (premier) { epi = ro.epreuves.length > 1 ? 'g' : 0; const i = ro.epreuves.findIndex(e => e.lance && M.etape(ro, e) !== 'fini'); if (i >= 0) epi = i; onglet = 'matchs'; } }
-    else { s.lieu = { nom: r.nom, ro: true }; s.E = {}; r.entrees.forEach(e => { s.E[e.g + '|' + e.id] = { data: B.assainir(e.g, e.data) }; }); }
+    else { s.lieu = { nom: r.nom, ro: true }; s.E = {}; r.entrees.forEach(e => { s.E[e.g + '|' + e.id] = { data: B.assainir(e.g, e.data) }; }); s.E = B.voiler(s.E); }
     if (s.tele) { if (premier) ouvrirTV(() => (ro ? { nom: ro.nom, sous: sousTV(ro), P: pagesTV(ro, s.code) } : pagesTableau(s.E, s.lieu.nom, s.code)), '#/s/' + s.code); else if (tv) dessineTV(); }
     else if (!dlg.open && !(document.activeElement && document.activeElement.tagName === 'SELECT')) { const x = scrollY; if (ro) vConcours(ro); else vTableau(); scrollTo(0, premier ? 0 : x); }
   }
@@ -363,7 +383,7 @@ async function relever(s) {
 }
 const actualiser = s => relever(s).catch(e => { if (suivi !== s) return; s.err = true; const d = $('#dirt'); if (d) d.textContent = e.statut === 404 ? 'Le master a arrêté le suivi ou supprimé le concours.' : direTemps(); if (e.statut === 404) clearInterval(s.h); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && suivi && suivi.h) actualiser(suivi); });
-const adresse = code => location.origin + location.pathname + '#/s/' + code, court = () => (location.host + location.pathname).replace(/^www\.|\/$/g, '').replace(/\/index\.html$/, '');
+const adresse = code => location.origin + CHEMIN + '#/s/' + code, court = () => (location.host + CHEMIN).replace(/^www\.|\/$/g, '').replace(/\/index\.html$/, '');
 const blocCode = (code, url) => `<div class="codes"><div><p>Sur <b>${esc(court())}</b>, taper le code</p><p class="grand-code">${esc(code)}</p></div><div class="qr">${B.qr(url)}</div></div><input type="text" readonly value="${esc(url)}" aria-label="Lien"><div class="rang"><button class="b pri" data-a="envoyer-lien">Envoyer le lien</button><button class="b" data-a="copie-lien">Copier</button></div>`;
 
 /* ---------- le tableau d'un lieu ---------- */
@@ -374,7 +394,7 @@ const PER = { mois: 'Ce mois-ci', tout: 'Depuis le début' };
 const nomMois = t => new Date(+t).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), peli = n => plur(n, 'Pélicoin');
 const periode = k => (k === 'mois' ? { depuis: B.mois(new Date()) } : k === 'tout' ? {} : { depuis: +k, jusqua: B.mois(new Date(+k), 1) });
 const jeuxDe = E => { const S = new Set(); for (const k in E) if (k[0] === 'r' && E[k].data) E[k].data.parties.forEach(p => S.add(p.j)); return [...S]; };
-const etatT = () => { if (suivi) return { E: suivi.E, l: suivi.lieu, ro: true }; if (!T.lieu || !B.lieu(T.lieu)) T.lieu = B.dernier(); const l = B.lieu(T.lieu); return { E: B.entrees(T.lieu), l, ro: l.id === 'bar' && l.role !== 'master' }; };
+const etatT = () => { if (suivi) return { E: suivi.E, l: suivi.lieu, ro: true }; if (!T.lieu || !B.lieu(T.lieu)) T.lieu = B.dernier(); const l = B.lieu(T.lieu); return { E: B.vue(T.lieu), l, ro: l.id === 'bar' && l.role !== 'master' }; };
 const TRI = { p: ['Pélicoins', l => l.p, 'Pélicoin'], v: ['Victoires', l => l.v, 'victoire'], taux: ['Réussite', l => pc(l.taux), ''], c: ['Concours gagnés', l => l.c, 'concours'], serie: ['Série en cours', l => l.serie, 'de suite'], record: ['Plus longue série', l => l.record, 'de suite'] };
 /* Les trois premiers sur un podium, les autres en liste. On touche un nom pour voir sa fiche. */
 function rangsT(L) {
@@ -394,7 +414,7 @@ function vTableau() {
   : `${!suivi && l.id === 'bar' && l.role === 'master' && l.mdp === false ? '<section class="suite non-imp"><div><b>Protégez ce tableau</b><span>Pour l’instant, le lien de gestion suffit pour entrer. Choisissez un mot de passe : ce lien ne marchera plus.</span></div><button class="b" data-a="mdp">Choisir un mot de passe</button></section>' : ''}<section class="pile filtres non-imp">${puces('per', Object.entries(PER), 'Période')}${jeux.length > 1 ? puces('jeu', [['', 'Tous les jeux'], ...jeux.map(j => [j, jeuNom(j)])], 'Jeu') : ''}</section>
   ${T.per !== 'mois' && T.per !== 'tout' ? `<div class="rang"><h2>${esc(nomMois(T.per))}</h2></div>` : ''}
   ${ici ? `<section class="suite mois">${ico('autre')}<div><span>${dm.length ? 'En tête ce mois-ci' : 'À gagner ce mois-ci'}${dm.length && T.jeu ? ', ' + esc(jeuNom(T.jeu).toLowerCase()) : ''}</span><b>${dm.length ? dm.slice(0, 3).map(y => esc(y.nom)).join(' et ') : esc(lot || 'Une place à prendre')}</b>${dm.length && lot ? `<span>À gagner : ${esc(lot)}</span>` : ''}${lecture ? '' : `<button class="lot non-imp" data-a="lot">${lot ? 'Changer la récompense' : 'Choisir la récompense'}</button>`}</div></section>` : ''}
-  ${L.length ? rangsT(L) + `<label class="tri non-imp"><span>Classer selon</span><select data-t="tri">${Object.entries(TRI).map(([k, [t]]) => `<option value="${k}" ${k === T.tri ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="soft petit">Une partie jouée rapporte 1 Pélicoin, une victoire 3 de plus. En équipe, chacun les reçoit. ${ici ? 'Le tableau du mois repart de zéro le 1er. ' : ''}Touchez un nom pour voir le détail.</p><p class="soft petit" ${T.tri === 'serie' || T.tri === 'record' || T.tri === 'taux' ? '' : 'hidden'}>Une série compte les victoires d’affilée ; un match nul ou une défaite l’arrête.${T.tri === 'taux' ? ' Il faut 5 parties pour être classé devant.' : ''}</p>`
+  ${L.length ? rangsT(L) + `<label class="tri non-imp"><span>Classer selon</span><select data-t="tri">${Object.entries(TRI).map(([k, [t]]) => `<option value="${k}" ${k === T.tri ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="soft petit">Une partie jouée rapporte 1 Pélicoin, une victoire 3 de plus. En équipe, chacun les reçoit. ${ici ? 'Le tableau du mois repart de zéro le 1er. ' : ''}Touchez un nom pour voir le détail.</p>${lecture ? `<p class="soft petit">Les pseudos sont masqués.${suivi ? '' : ' Ceux que vous avez notés sur ce téléphone restent lisibles pour vous.'}</p>` : l.role === 'master' ? '<p class="soft petit">Vous seul lisez les pseudos en entier. Les autres voient par exemple « N****s », et le grand écran aussi.</p>' : ''}<p class="soft petit" ${T.tri === 'serie' || T.tri === 'record' || T.tri === 'taux' ? '' : 'hidden'}>Une série compte les victoires d’affilée ; un match nul ou une défaite l’arrête.${T.tri === 'taux' ? ' Il faut 5 parties pour être classé devant.' : ''}</p>`
     : vide(ico('autre'), jeux.length ? 'Rien sur cette période' : 'La première place est libre', jeux.length ? 'Le tableau est reparti de zéro. La prochaine partie rapporte les premiers Pélicoins.' : 'Le tableau se remplit tout seul avec les concours et les parties où les noms sont écrits.', suivi ? '' : '<a class="b pri xl" href="#/nouveau">Créer un concours</a><a class="b" href="#/">Compter une partie</a>')}
   ${passes.length ? `<section class="pile"><h2>Les gagnants des mois passés</h2><ol class="joueurs">${passes.slice(0, 24).map(x => `<li><button class="ligne nomj" data-a="t" data-x="per:${x.t}" aria-pressed="${String(x.t) === T.per}">${rond(x.L[0].nom)}<span><b>${x.L.slice(0, 3).map(y => esc(y.nom)).join(' et ')}</b><small>${esc(nomMois(x.t))}</small></span><strong>${x.L[0].p}</strong></button></li>`).join('')}</ol></section>` : ''}`);
 }
@@ -505,7 +525,7 @@ const alleger = c => { const d = JSON.parse(JSON.stringify(c)); d.epreuves.forEa
 async function lien(c) {
   const u = new TextEncoder().encode(JSON.stringify(alleger(ro === c ? c : B.publique(c, B.lieu(c.lieu)))));
   const z = window.CompressionStream ? 'z' + b64(await flux(u, new CompressionStream('deflate-raw'))) : 'j' + b64(u);
-  return location.origin + location.pathname + '#/voir/' + z;
+  return location.origin + CHEMIN + '#/voir/' + z;
 }
 async function vVoir(z) {
   try {
@@ -523,10 +543,10 @@ function partager(c) {
 }
 async function fige(c) { const url = await lien(c); dlg.innerHTML = `<div class="dlg"><h2>Copie figée</h2><p>Ce lien montre le concours tel qu’il est maintenant. Il marche sans code, mais ne se met pas à jour.</p><input type="text" readonly value="${esc(url)}" aria-label="Lien"><div class="rang"><button class="b pri" data-a="envoyer-lien">Envoyer</button><button class="b" data-a="copie-lien">Copier</button><button class="b lien pousse" data-a="fermer">Fermer</button></div></div>`; }
 function dlgLieuCode() {
-  const l = etatT().l; dlg.innerHTML = `<div class="dlg"><h2>Inviter à voir le tableau</h2>${l.code ? `<p>Avec ce code, on voit ce tableau sans pouvoir le changer.</p>${blocCode(l.code, adresse(l.code))}${l.role === 'master' ? champVu(l) : ''}` : `<p>Le tableau « ${esc(l.nom)} » n’existe que sur cet appareil. En le mettant en ligne, vous obtenez un code à donner à qui vous voulez. Les noms des joueurs seront visibles par ceux qui ont le code.</p>${champVu(l)}<p class="err" id="serr"></p><button class="b pri xl" data-a="lieu-ligne">Mettre en ligne</button>`}<button class="b lien" data-a="fermer">Fermer</button></div>`; if (!dlg.open) dlg.showModal();
+  const l = etatT().l; dlg.innerHTML = `<div class="dlg"><h2>Inviter à voir le tableau</h2>${l.code ? `<p>Avec ce code, on voit ce tableau sans pouvoir le changer.</p>${blocCode(l.code, adresse(l.code))}${l.role === 'master' ? champVu(l) : ''}` : `<p>Le tableau « ${esc(l.nom)} » n’est visible que par vous. En le mettant en ligne, vous obtenez un code à donner à qui vous voulez. Les autres verront les pseudos masqués, comme « N****s ».</p>${champVu(l)}<p class="err" id="serr"></p><button class="b pri xl" data-a="lieu-ligne">Mettre en ligne</button>`}<button class="b lien" data-a="fermer">Fermer</button></div>`; if (!dlg.open) dlg.showModal();
 }
 function dlgLieuPlus() {
-  const l = etatT().l, u = l.cle && l.id !== 'bar' && location.origin + location.pathname + '#/lieu/' + l.id + '/' + l.cle;
+  const l = etatT().l, u = l.cle && l.id !== 'bar' && location.origin + CHEMIN + '#/lieu/' + l.id + '/' + l.cle;
   dlg.innerHTML = `<div class="dlg"><h2>${esc(l.nom)}</h2>${l.id === 'bar' ? '' : `<label><span class="lab">Nom du lieu</span><input type="text" id="ln" maxlength="60" value="${esc(l.nom)}"></label><label><span class="lab">Type de lieu</span><select id="lt">${Object.entries(B.TYPES).map(([k, t]) => `<option value="${k}" ${B.typeDe(l) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label><div class="rang"><button class="b" data-a="lieu-nom">Enregistrer</button></div>${champVu(l)}`}${u ? `<details><summary>Gérer ce tableau depuis un autre appareil</summary><div class="pile"><p>Ce lien donne tous les droits sur le tableau. Ne le donnez qu’à une personne de confiance.</p><div class="qr">${B.qr(u)}</div><input type="text" readonly value="${esc(u)}" aria-label="Lien de gestion"><div class="rang"><button class="b" data-a="copie-lien">Copier le lien</button></div></div></details><button class="b" data-a="lieu-neuf">Changer le code d’invitation</button>` : ''}${l.id === 'bar' ? `<p>${l.mdp ? 'Tableau protégé par mot de passe. ' + plur(l.appareils || 1, 'appareil connecté', 'appareils connectés') + '.' : 'Ce tableau n’a pas encore de mot de passe.'}</p>${l.mdp && l.appareils > 1 ? '<button class="b" data-a="seul">Déconnecter les autres appareils</button>' : ''}<button class="b" data-a="mdp">${l.mdp ? 'Changer le mot de passe' : 'Choisir un mot de passe'}</button><button class="b" data-a="lieu-neuf">Changer le code d’invitation</button>${l.mdp ? '<button class="b danger" data-a="sortir">Me déconnecter de cet appareil</button>' : ''}` : `<details ${l.commune ? 'open' : ''}><summary>Sur la carte des lieux</summary><div class="pile">${l.commune ? `<p>Ce lieu est montré à ${esc(l.commune)}.</p><div class="rang"><button class="b" data-a="lieu-cache">Retirer de la carte</button></div>` : `<p>Tout le monde verra la commune, jamais l’adresse, et du lieu seulement ce que vous avez choisi ci-dessus. Le tableau reste protégé par son code.</p><form class="ajout" data-f="commune"><input type="text" id="com" maxlength="60" autocomplete="off" placeholder="Commune ou code postal" aria-label="Commune"><button class="b">Chercher</button></form><div class="rang" id="coms"></div>`}</div></details>`}${l.id === 'bar' ? '' : '<button class="b danger" data-a="lieu-oter">Retirer ce lieu de l’appareil</button>'}<p class="err" id="serr"></p><button class="b lien" data-a="fermer">Fermer</button></div>`; dlg.showModal();
 }
 /* Mot de passe du patron. Le champ « username » sert au trousseau du téléphone, qui propose de le retenir. */
@@ -613,6 +633,8 @@ const A = {
   async arreter() { const c = courant(); dlg.close(); if (await confirmer('Arrêter le suivi ?', 'Le code ne marchera plus. Le concours reste sur cet appareil.', 'Oui, arrêter', true)) { await B.arreter(c.id); toast('Suivi arrêté.'); } },
   async ici(x, b) { b.disabled = true; b.textContent = 'Recherche de votre position…'; try { const r = await B.situer(), h = location.hash.split('/')[1]; const l = r.lieu; if (!l) toast('Vous n’êtes pas au bar. Choisissez un lieu perso dans la liste.'); else { toast('Lieu choisi : ' + l.nom + '.'); if (h === 'marque') { vLibre.lieu(l.id); return false; } if (h === 'tableau') { T.lieu = l.id; vTableau(); return false; } const c = courant(); if (c) changer(c, () => { c.lieu = l.id; }); else if (D) D.c.lieu = l.id; } } catch (e) { toast(e.message); } if (location.hash.split('/')[1] === 'marque') { b.disabled = false; b.textContent = 'Je suis au bar : utiliser ma position'; return false; } if (/^#\/tableau/.test(location.hash)) { vTableau(); return false; } },
   t(x) { const i = x.indexOf(':'), k = x.slice(0, i), v = x.slice(i + 1); if (v === '+') { dlgLieu(id => { T.lieu = id; vTableau(); }); return false; } T[k] = v; if (k === 'lieu') B.choisir(v); vTableau(); if (k === 'per' && +v) scrollTo(0, 0); return false; },
+  secours() { dlgSecours(); return false; }, retrouver() { dlgRetrouver(); return false; }, async 'sauve-oui'(x, b) { b.disabled = true; await S.reprendre().catch(() => {}); },
+  async 'sauve-non'() { dlg.close(); if (await confirmer('Arrêter la sauvegarde ?', 'Le code ne marchera plus. Les parties restent sur ce téléphone, mais elles seront perdues avec lui.', 'Oui, arrêter', true)) { try { await S.arreter(); } catch (e) { toast(e.message); } } },
   fiche(x) { fiche(x); return false; }, lot() { dlgLot(); return false; }, 'lot-pris'(x) { if (x) { $('#lot').value = x; return false; } B.poserRecompense(T.lieu, ''); dlg.close(); vTableau(); return false; }, 'lieu-code'() { dlgLieuCode(); return false; }, 'lieu-plus'() { dlgLieuPlus(); return false; },
   mdp() { dlg.close(); dlgMdp(); return false; },
   async seul() { try { await B.seulAppareil(); dlg.close(); toast('Les autres appareils sont déconnectés.'); vTableau(); } catch (e) { $('#serr').textContent = e.message; } return false; },
@@ -670,6 +692,7 @@ document.addEventListener('paste', ev => { if (ev.target.id === 'code' && lienCo
 document.addEventListener('submit', ev => {
   const f = ev.target.dataset.f; if (!f) return; ev.preventDefault();
   if (f === 'patron' || f === 'mdp') { envoiMdp(f, ev.target); return; }
+  if (f === 'retrouver') { const b = ev.target.querySelector('.pri'); b.disabled = true; b.textContent = 'Recherche…'; $('#serr').textContent = ''; S.retrouver($('#cs').value).then(() => { dlg.close(); T.lieu = null; route(); toast('Vos parties sont revenues.'); }, e => { b.disabled = false; b.textContent = 'Retrouver'; $('#serr').textContent = e.message; }); return; }
   if (f === 'lot') { B.poserRecompense(T.lieu, $('#lot').value); dlg.close(); vTableau(); return; }
   if (f === 'suivre') { if (lienColle($('#code').value)) return; const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length !== 6) { toast('Le code a 6 lettres ou chiffres.'); return; } if (location.hash === '#/s/' + v) route(); else location.hash = '#/s/' + v; }
   else if (f === 'commune') { const z = $('#coms'); z.textContent = 'Recherche…'; B.communes($('#com').value).then(C => { dlgLieuPlus.C = C; z.innerHTML = C.map((c, i) => `<button type="button" class="b" data-a="lieu-place" data-x="${i}">${esc(c.commune)}${c.dep ? ' (' + esc(c.dep) + ')' : ''}</button>`).join('') || 'Commune introuvable.'; }, e => { z.textContent = e.message; }); }
@@ -713,7 +736,8 @@ function route() {
   const h = location.hash.split('/'), r = h[1] || ''; document.body.dataset.r = r;
   document.querySelectorAll('[data-n]').forEach(a => { if ((a.dataset.n || '') === ({ carte: 'tableau', c: '', m: '', s: '', voir: '', marque: '' }[r] ?? r)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (r === 'nouveau') { if (h[2]) depart(h[2], h[3]); vNouveau(); const v = h[2] && D.n === 1 && D.c.epreuves.length && $('#variantes'); if (v) { v.scrollIntoView(); return; } } else if (r === 'c') { const c = lire(h[2]); if (!c) { location.hash = '#/'; return; } vConcours(c); }
-  else if (r === 'tv') vTV(h[2]); else if (r === 's') vSuivi(h[2], h[3] === 'tv'); else if (r === 'tableau') { T.lieu = h[2] || B.dernier(); vTableau(); } else if (r === 'tableau-tv') { const id = h[2]; if (!B.lieu(id)) { location.hash = '#/tableau'; return; } ouvrirTV(() => pagesTableau(B.entrees(id), B.lieu(id).nom, B.lieu(id).code), '#/tableau/' + id, () => null); } else if (r === 'carte') vCarte(); else if (r === 'lieu') vActiver(h[2], h[3]); else if (r === 'regles') vRegles(h[2]); else if (r === 'marque') vLibre(h[2], h[3]); else if (r === 'voir') vVoir(h[2] || '');
+  else if (r === 'secours') { history.replaceState(null, '', '#/'); vAccueil(); dlgSecours(); }
+  else if (r === 'tv') vTV(h[2]); else if (r === 's') vSuivi(h[2], h[3] === 'tv'); else if (r === 'tableau') { T.lieu = h[2] || B.dernier(); vTableau(); } else if (r === 'tableau-tv') { const id = h[2]; if (!B.lieu(id)) { location.hash = '#/tableau'; return; } ouvrirTV(() => pagesTableau(B.voiler(B.vue(id)), B.lieu(id).nom, B.lieu(id).code), '#/tableau/' + id, () => null); } else if (r === 'carte') vCarte(); else if (r === 'lieu') vActiver(h[2], h[3]); else if (r === 'regles') vRegles(h[2]); else if (r === 'marque') vLibre(h[2], h[3]); else if (r === 'voir') vVoir(h[2] || '');
   else if (r === 'm') { const c = lire(h[2]), e = c && c.epreuves.find(x => x.id === h[3]), m = e && e.matchs.find(x => x.id === h[4]); if (m && m.a && m.b && !m.ex) vMarque(c, e, m); else { location.hash = '#/'; return; } }
   else vAccueil();
   scrollTo(0, 0);
@@ -725,6 +749,8 @@ async function vActiver(id, cle) {
 }
 document.addEventListener('change', e => { if ('montrer' in e.target.dataset) e.target.form.querySelectorAll('#m0,#m1,#m2').forEach(i => { i.type = e.target.checked ? 'text' : 'password'; }); });
 B.ecouter(() => { if (tv) dessineTV(); else if (location.hash.startsWith('#/tableau') && !dlg.open && !/INPUT|SELECT/.test(document.activeElement.tagName)) vTableau(); });
+S.ecouter(ch => { if (dlg.open || tv || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; const h = location.hash.split('/')[1]; if (!h) { if (ch) vAccueil(); else { const z = $('#sauve'); if (z) z.outerHTML = blocSauve(); else if (S.etat().code) vAccueil(); } } else if (ch && (h === 'c' || h === 'tableau')) redessinerTout(h); });
+const redessinerTout = h => (h === 'tableau' ? vTableau() : redessiner());
 B.demarrer(lire);
 let avant = location.hash;
 window.addEventListener('hashchange', () => { const id = h => (/^#\/(c|m|tv|s)\//.test(h) ? h.split('/')[2] : ''); if (id(avant) !== id(location.hash)) { epi = 0; onglet = 'matchs'; annul = []; } avant = location.hash; route(); });

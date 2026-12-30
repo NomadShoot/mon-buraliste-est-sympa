@@ -1,4 +1,4 @@
-const assert = require('assert'), M = require('../concours/moteur.js'), B = require('../concours/bar.js');
+const assert = require('assert'), M = require('../espace-jeux/moteur.js'), B = require('../espace-jeux/bar.js');
 let ok = 0; const test = (n, f) => { try { f(); ok++; } catch (e) { console.error('ÉCHEC ' + n); throw e; } };
 const J = o => { const E = {}; for (const k in o) E['j|' + k] = { data: o[k] }; return E; };
 const range = (E, id, d) => { const { noms, ...r } = d; for (const j in noms) if (!E['j|' + j]) E['j|' + j] = { data: { nom: noms[j] } }; E['r|' + id] = { data: r }; return E; };
@@ -10,6 +10,16 @@ test('lieux', () => {
   const l = { id: 'labc', nom: 'Domicile de Karim' };
   assert.deepStrictEqual([B.nomPublic(l), B.nomPublic({ ...l, vu: 'type' }), B.nomPublic({ ...l, vu: 'nom' }), B.nomPublic({ id: 'np', nom: 'Non précisé', vu: 'nom' }), B.nomPublic({ id: 'bar', nom: 'Monjbar' })], ['Lieu non précisé', 'Domicile', 'Domicile de Karim', 'Lieu non précisé', 'Monjbar']);
   const p = B.publique({ id: 'c1', nom: 'x', lieu: 'labc' }, l); assert(!('lieu' in p) && p.ou === 'Lieu non précisé'); assert(!/Karim|labc/.test(JSON.stringify(B.publique({ id: 'c1', lieu: 'labc' }, { ...l, code: 'ABC234' }))));
+});
+test('pseudos masqués', () => {
+  assert.deepStrictEqual(['Nomads', 'Al', 'É', 'Zoé', 'Paul B.', '李', 'N****s'].map(B.masque), ['N****s', 'A****', 'É****', 'Z****é', 'P****B', '李****', 'N****s']);
+  const E = {}; partie(E, 'p1', ['Nomads'], ['Nicolas'], 'a', 1e12); partie(E, 'p2', ['Nomads'], ['Karim'], 'a', 1e12 + 1); const T = B.tableau(B.voiler(E));
+  assert.deepStrictEqual(T.map(x => [x.nom, x.v, x.j]).sort(), [['K****m', 0, 1], ['N****s 2', 2, 2], ['N****s', 0, 1]]); assert(!/Nomads|Nicolas|Karim/.test(JSON.stringify(Object.values(B.voiler(E)).map(x => x.data.nom))));
+});
+test('vue d’un invité', () => {
+  const V = { 'j|mA': { data: { nom: 'N****s' } }, 'j|mB': { data: { nom: 'K****m' } }, 'r|p1': { data: { nom: '', t: 1e12, parties: [{ t: 1e12, j: 'belote', v: '', a: ['mA'], b: ['mB'], r: 'a' }], gains: [] } } }, E = {};
+  partie(E, 'p2', ['Nomads'], ['Léa'], 'a', 1e12 + 1); E['r|p2'].sale = 1; const T = nomme(B.vueInvite(V, E, { jnomads: 'mA' }));
+  assert.deepStrictEqual([T.Nomads.v, T.Nomads.j, T['K****m'].j, T['Léa'].j], [2, 2, 1, 1]);
 });
 test('noms', () => { assert.strictEqual(B.cleNom('Zoé'), B.cleNom(' zoe ')); assert.notStrictEqual(B.cleNom('Paul B.'), B.cleNom('Paul')); assert(/^[a-z0-9]{2,40}$/.test(B.cleNom('李'))); assert.deepStrictEqual(B.couper('Paul et Léa'), ['Paul', 'Léa']); assert.deepStrictEqual(B.couper('Juliette'), ['Juliette']); });
 test('séries', () => { const E = {}; ['a', 'a', 'b', 'a', 'a', 'a'].forEach((r, i) => partie(E, 'p' + i, ['Nomads', 'Léa'], ['Karim', 'Zoé'], r, 1e12 + i)); const T = nomme(E); assert.deepStrictEqual([T.Nomads.v, T.Nomads.j, T.Nomads.serie, T.Nomads.record, T.Nomads.rang], [5, 6, 3, 3, 1]); assert.deepStrictEqual([T.Karim.v, T.Karim.serie, T.Karim.record], [1, 0, 1]); });

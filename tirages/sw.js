@@ -3,7 +3,7 @@ importScripts('texte.js');
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => e.waitUntil((async () => {
-  const montrer = (titre, body, jeu) => self.registration.showNotification(titre, { body, tag: 'tirage-' + jeu, icon: '../concours/icone-192.png', lang: 'fr', data: { url: './' + (jeu ? '#' + jeu : '') } });
+  const montrer = (titre, body, jeu) => self.registration.showNotification(titre, { body, tag: 'tirage-' + jeu, icon: '../espace-jeux/icone-192.png', lang: 'fr', data: { url: './' + (jeu ? '#' + jeu : '') } });
   let neufs = 0;
   try {
     const g = await Reglages.lire(), { jeux } = await (await fetch(g.serveur + '/resultats', { cache: 'no-store' })).json();
