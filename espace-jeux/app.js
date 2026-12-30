@@ -421,7 +421,7 @@ function vTableau() {
 const LOTS = ['Un t-shirt de la boutique', 'Un mug de la boutique', 'Un café offert', 'Sa photo au bar'];
 function dlgLot() {
   const x = B.recompense(etatT().E);
-  dlg.innerHTML = `<form class="dlg" data-f="lot"><h2>La récompense du mois</h2><p class="soft">Pour le premier du tableau à la fin du mois.</p><div class="puces">${LOTS.map(t => `<button type="button" data-a="lot-pris" data-x="${t}">${t}</button>`).join('')}</div><label><span class="lab">Ou ce que vous voulez</span><input type="text" id="lot" maxlength="80" value="${esc(x)}"></label><p class="soft petit">Un objet, un café, un honneur. Pas d’argent, pas d’alcool, pas de tabac ni de vapotage. Les Pélicoins ne s’achètent pas et ne s’échangent pas.</p><button class="b pri">Enregistrer</button>${x ? '<button type="button" class="b lien" data-a="lot-pris" data-x="">Sans récompense</button>' : ''}<button type="button" class="b lien" data-a="fermer">Fermer</button></form>`;
+  dlg.innerHTML = `<form class="dlg" data-f="lot"><h2>La récompense du mois</h2><p class="soft">Pour le premier du tableau à la fin du mois.</p><div class="puces">${LOTS.map(t => `<button type="button" data-a="lot-pris" data-x="${t}">${t}</button>`).join('')}</div><label><span class="lab">Ou ce que vous voulez</span><input type="text" id="lot" maxlength="80" value="${esc(x)}"></label><p class="soft petit">Un objet, un café, un honneur. Pas d’argent, pas d’alcool, pas de tabac. Les Pélicoins ne s’achètent pas et ne s’échangent pas.</p><button class="b pri">Enregistrer</button>${x ? '<button type="button" class="b lien" data-a="lot-pris" data-x="">Sans récompense</button>' : ''}<button type="button" class="b lien" data-a="fermer">Fermer</button></form>`;
   dlg.showModal();
 }
 function fiche(id) {
