@@ -92,7 +92,7 @@ function vAccueil() {
   vue.innerHTML = `<header class="tetiere accueil"><img src="../logo.webp" alt="" width="240" height="228"><div><h1>Espace jeux</h1><p class="sous">Choisissez un jeu, l’appli compte les points. À Monjbar, on gagne des Pélicoins.</p></div></header>
   ${vifs.length ? `<section class="pile"><h2>À reprendre</h2>${liste(vifs)}</section>` : ''}
   <section class="pile"><h2>On joue à quoi ?</h2><div class="jeux duo">
-    ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}/${v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
+    ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}${j === 'petanque' ? '' : '/' + v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
     <a class="jeu" style="--jeu:#7a0104" href="poker.html">${ico('poker')}<b>Poker</b><span>Horloge, blindes et tables</span></a></div></section>
   <section><a class="conc grand" href="#/tableau">${ico('autre')}<span><b>Le tableau de Monjbar</b><small>Les Pélicoins gagnés au bar.</small></span>${trait('suite')}</a></section>
   <section class="pile" id="concours"><div class="rang entre"><h2>Concours</h2><a class="b" href="#/nouveau">Faire un concours</a></div>
@@ -328,13 +328,20 @@ function dlgScore(c, e, m) {
 function vMarque(c, e, m) {
   vue.innerHTML = `${entete(esc(M.nomVariante(e)), { retour: ['#/c/' + esc(c.id), 'Retour aux matchs'], sous: m.lieu ? J.JEUX[e.jeu].lieu + ' ' + m.lieu : '' })}<div id="mq"></div>`;
   const k = PRE.replace('concours', 'marque') + m.id; let f = m.f || []; try { f = JSON.parse(localStorage.getItem(k)) || f; } catch (x) {}
-  window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: e.o, cible: e.p.cible, noms: [noms(c, m.a), noms(c, m.b)], couleur: couleur(e), f, change: x => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (y) {} f = x; },
+  window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: e.o, cible: e.p.cible, noms: [noms(c, m.a), noms(c, m.b)], max: maxMene(e), couleur: couleur(e), f, change: x => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (y) {} f = x; },
     fini: (a, b) => { const d = lire(c.id), ed = d.epreuves.find(x => x.id === e.id); try { changer(d, () => M.scorer(d, ed, m.id, a, b, f), 'Score enregistré : ' + a + ' à ' + b); try { localStorage.removeItem(k); } catch (y) {} epi = d.epreuves.indexOf(ed); onglet = 'matchs'; location.hash = '#/c/' + c.id; } catch (x) { toast(x.message); } } });
 }
 /* Une partie sans concours. Ailleurs qu'à Monjbar, on compte et c'est tout : ni nom, ni lieu. À Monjbar, les noms font entrer la partie au tableau.
    Les parties finies s'ajoutent à une petite liste (fil), gardée sur ce téléphone. Celles d'une même rencontre portent le même numéro m : partie, revanche, belle. */
 let libre = null;
+/* Une mène vaut au plus le nombre de boules d'une équipe : 3 en tête-à-tête, 6 en doublette et en triplette */
+const maxMene = e => (e.jeu === 'petanque' && e.taille === 1 ? 3 : 6);
+/* À la pétanque, on choisit en haut de la partie si on joue seul, à deux ou à trois. Le dernier choix revient la fois suivante. */
+const FORMES = { petanque: [['tete', '1 contre 1', '3 boules chacun'], ['doublette', '2 contre 2', '3 boules chacun'], ['triplette', '3 contre 3', '2 boules chacun']] }, cleForme = j => 'monjaux-forme:' + j;
 function vLibre(jeu, v) {
+  const F = Object.prototype.hasOwnProperty.call(FORMES, jeu) ? FORMES[jeu] : null;
+  if (F && !v) { let d = ''; try { d = localStorage.getItem(cleForme(jeu)); } catch (x) {} location.replace('#/marque/' + jeu + '/' + (F.some(x => x[0] === d) ? d : 'doublette')); return; }
+  if (F && F.some(x => x[0] === v)) try { localStorage.setItem(cleForme(jeu), v); } catch (x) {}
   const js = Object.prototype.hasOwnProperty.call(J.JEUX, jeu) && J.JEUX[jeu]; if (!js || !Object.prototype.hasOwnProperty.call(js.variantes, v)) { location.hash = '#/'; return; }
   const lireK = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (x) { return d; } }, ecrire = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (y) {} };
   const e = M.nouvelleEpreuve(jeu, v), k = 'monjaux-libre:' + jeu + v, kf = 'monjaux-fil:' + jeu + v, n = js.variantes[v].taille, s = lireK(k, {});
@@ -362,11 +369,12 @@ function vLibre(jeu, v) {
     const w = gagnees(libre.m), joue = fil.some(x => x.m === libre.m && x.id !== libre.id && !x.arret), fini = calc().fini; $('#manche').innerHTML = joue && !fini ? `<p class="manche"><b>${w[0] && w[1] ? 'La belle' : 'Revanche'}</b> ${esc(dite(w))}</p>` : '';
     $('#fil').innerHTML = fil.length ? `<section class="carte pile"><div class="rang entre"><h2>Parties jouées</h2><button class="b lien" data-a="fil-vider">Effacer</button></div><ol class="fil">${fil.map((x, i) => { const N = x.n || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2']); return `<li><span>Partie ${i + 1}</span><b class="${x.g === 0 && !x.arret ? 'g' : ''}">${esc(N[0])} ${x.s[0]}</b><b class="${x.g === 1 && !x.arret ? 'g' : ''}">${esc(N[1])} ${x.s[1]}</b>${x.arret ? '<small>arrêtée</small>' : ''}</li>`; }).reverse().join('')}</ol></section>` : '';
   };
-  const feuille = () => { window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: libre.o, cible: libre.cible, noms: [nom(0), nom(1)], couleur: couleur(e), f: libre.f, libre: true, apres, suite, change: f => { libre.f = f; sauver(); noterFil(); dFil(); if (compter()) toast('Partie ajoutée au tableau de Monjbar.'); },
+  const feuille = () => { window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: libre.o, cible: libre.cible, noms: [nom(0), nom(1)], max: maxMene(e), couleur: couleur(e), f: libre.f, libre: true, apres, suite, change: f => { libre.f = f; sauver(); noterFil(); dFil(); if (compter()) toast('Partie ajoutée au tableau de Monjbar.'); },
     neuve: async () => { const r = calc(); if (await confirmer('Nouvelle partie ?', `Celle-ci s’arrête là. Son score, ${r.s[0]} à ${r.s[1]}, est gardé dans la liste.`, 'Oui, nouvelle partie')) { noterFil(true); suite(false); } } }); dFil(); };
   const ed = () => ({ ...e, o: libre.o, p: { ...e.p, cible: libre.cible } });
   const champN = (i, m) => `<input type="text" data-joueur maxlength="40" autocomplete="off" data-l="${i}" data-m="${m}" value="${esc(libre.eq[i][m])}" placeholder="Joueur ${(libre.eq[i].length > 1 ? m : i) + 1}" aria-label="Joueur ${m + 1}, ${i ? 'deuxième' : 'première'} équipe">`;
-  vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'], sous: esc(M.nomVariante(e)) + '. ' + esc(js.variantes[v].aide) + '.' })}
+  vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'], sous: F && F.some(x => x[0] === v) ? '' : esc(M.nomVariante(e)) + '. ' + esc(js.variantes[v].aide) + '.' })}
+  ${F ? `<nav class="formes" aria-label="Combien êtes-vous ?">${F.map(([x, t, b]) => `<a href="#/marque/${jeu}/${x}" ${x === v ? 'aria-current="true"' : ''}><b>${esc(js.variantes[x].nom)}</b><span>${t}</span><small>${b}</small></a>`).join('')}</nav>` : ''}
   ${bar ? `<section class="carte pile" id="lj"><h2>Qui joue à Monjbar ?</h2><div class="duel noms-l">${[0, 1].map(i => `<div>${n > 1 ? `<b>${i ? 'Équipe 2' : 'Équipe 1'}</b>` : ''}${libre.eq[i].map((_, m) => champN(i, m)).join('')}</div>`).join('')}</div><p class="soft petit">Avec les noms, la partie rapporte des Pélicoins. <button class="b lien" data-a="hors-bar">Jouer sans les noms</button></p></section>` : ''}
   <div id="manche"></div><div id="mq"></div><div id="fil"></div>
   <details class="carte"><summary>Règles de la partie</summary><div class="pile"><div class="champs">${jeu !== 'belote' ? champ(J.CHAMPS.find(x => x.k === 'cible'), libre.cible, 'data-ch="p.cible"', e) : ''}${champsOptions(ed(), 0)}</div><div><a class="b lien" href="#/regles/${esc(jeu)}">Lire les règles du jeu</a></div></div></details>

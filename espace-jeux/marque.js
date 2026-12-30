@@ -4,7 +4,7 @@ const M = racine.Moteur;
 const esc = t => String(t === undefined || t === null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* « Nous gagnons », « Paul gagne », « Ana & Léa gagnent » */
 const gagne = n => (n === 'Nous' ? 'Nous gagnons' : n === 'Eux' ? 'Ils gagnent' : n + (n.includes(' & ') ? ' gagnent' : ' gagne'));
-/* cfg : { type, o, cible, noms:[a,b], f, couleur, change(f), fini(sa,sb) }, et pour une partie libre : { libre, apres(r) : [phrase, bouton ou null], suite(meme), neuve() } */
+/* cfg : { type, o, cible, noms:[a,b], f, couleur, max (points possibles dans une mène), change(f), fini(sa,sb) }, et pour une partie libre : { libre, apres(r) : [phrase, bouton ou null], suite(meme), neuve() } */
 function ouvrir(boite, cfg) {
   let f = cfg.f || [], saisie = '', mult = 1, d = neuve();
   const o = cfg.o || {}, coinche = o.mode === 'coinche';
@@ -16,7 +16,7 @@ function ouvrir(boite, cfg) {
 
   const vues = {
     menes(r) {
-      return `<div class="cotes">${[0, 1].map(i => cote(r, i, r.s[i], cfg.cible ? 'en ' + cfg.cible : '')).join('')}</div>` + (r.fini ? '' : `<p class="soft">Qui a gagné la mène, et de combien de points ?</p><div class="cotes">${[0, 1].map(i => `<div class="touches">${[1, 2, 3, 4, 5, 6].map(n => `<button data-q="mene" data-e="${i}" data-n="${n}" aria-label="${n} pour ${esc(cfg.noms[i])}">+${n}</button>`).join('')}</div>`).join('')}</div>`) + histo(f.map((x, i) => `Mène ${i + 1} : ${x.p} pour ${esc(cfg.noms[x.e])}`));
+      return `<div class="cotes">${[0, 1].map(i => cote(r, i, r.s[i], cfg.cible ? 'en ' + cfg.cible : '')).join('')}</div>` + (r.fini ? '' : `<p class="soft">Qui a gagné la mène, et de combien de points ?</p><div class="cotes">${[0, 1].map(i => `<div class="touches">${Array.from({ length: cfg.max || 6 }, (_, k) => k + 1).map(n => `<button data-q="mene" data-e="${i}" data-n="${n}" aria-label="${n} pour ${esc(cfg.noms[i])}">+${n}</button>`).join('')}</div>`).join('')}</div>`) + histo(f.map((x, i) => `Mène ${i + 1} : ${x.p} pour ${esc(cfg.noms[x.e])}`));
     },
     plusun(r) {
       return `<div class="cotes">${[0, 1].map(i => cote(r, i, r.s[i], cfg.cible ? 'en ' + cfg.cible : '')).join('')}</div><div class="cotes">${[0, 1].map(i => `<div class="touches"><button data-q="mene" data-e="${i}" data-n="-1" aria-label="Moins 1 pour ${esc(cfg.noms[i])}">−1</button><button data-q="mene" data-e="${i}" data-n="1" aria-label="Plus 1 pour ${esc(cfg.noms[i])}">+1</button></div>`).join('')}</div>`;
