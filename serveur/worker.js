@@ -21,6 +21,22 @@ async function corps(req, max) {
   try { const d = JSON.parse(t); if (d && typeof d === 'object') return d; } catch (e) {}
   throw new Refus(400, 'Demande illisible.');
 }
+/* ---------- pseudos masqués ----------
+   Hors du compte qui gère le lieu, un pseudo ne sort qu'avec sa première et sa dernière lettre, et son identifiant est remplacé par une empreinte secrète. */
+function masque(nom) { const L = [...String(nom || '').normalize('NFC')].filter(x => /[\p{L}\p{N}]/u.test(x)); return (L[0] || '') + '****' + (L.length > 2 ? L[L.length - 1] : ''); }
+async function voile(db, lieu) {
+  const q = "SELECT hash FROM secrets WHERE ref = 'masque'"; let s = await db.prepare(q).first();
+  if (!s) { await db.prepare("INSERT INTO secrets (ref, hash, maj) VALUES ('masque', ?, ?) ON CONFLICT DO NOTHING").bind([...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join(''), Date.now()).run(); s = await db.prepare(q).first(); }
+  const T = new TextEncoder(), k = await crypto.subtle.importKey('raw', T.encode(s.hash), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), vus = {};
+  const id = i => (i === 'retire' ? i : vus[i] = vus[i] || crypto.subtle.sign('HMAC', k, T.encode(lieu + '|' + i)).then(u => 'm' + [...new Uint8Array(u)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('')));
+  const ids = L => Promise.all((Array.isArray(L) ? L : []).filter(x => typeof x === 'string').map(id)), liste = L => (Array.isArray(L) ? L : []).filter(x => x && typeof x === 'object');
+  const entree = async e => {
+    const d = e.data; if (e.g === 'j') return { ...e, id: await id(e.id), data: d && { nom: masque(d.nom), ...(d.vers ? { vers: await id(String(d.vers)) } : {}) } };
+    if (!d || e.id === 'recompense') return e;
+    return { ...e, data: { nom: '', date: d.date, t: d.t, parties: await Promise.all(liste(d.parties).map(async p => ({ t: p.t, j: p.j, v: p.v, r: p.r, a: await ids(p.a), b: await ids(p.b) }))), gains: await Promise.all(liste(d.gains).map(async g => ({ j: g.j, a: await ids(g.a), ...(g.s ? { s: 1 } : {}) }))) } };
+  };
+  return { id, tout: L => Promise.all(L.map(entree)) };
+}
 const idOk = x => typeof x === 'string' && /^[a-z0-9]{2,40}$/i.test(x);
 
 /* Compteur par adresse et par tranche de dix minutes. L'adresse n'est gardée que sous forme d'empreinte. */
@@ -116,7 +132,17 @@ async function synchroniser(req, db, id) {
   const { results } = await db.prepare('SELECT g, id, maj, seq, data FROM entrees WHERE lieu = ? AND seq > ? ORDER BY seq LIMIT 500').bind(id, depuis).all();
   const n = await db.prepare('SELECT data, (SELECT commune FROM carte WHERE id = ?1) AS commune FROM espaces WHERE ref = ?2').bind(id, l.ref).first();
   const mdp = id === 'bar' && l.master ? await db.prepare("SELECT (SELECT COUNT(*) FROM secrets WHERE ref = 'lbar') AS s, (SELECT COUNT(*) FROM patrons WHERE ref = 'lbar') AS p").first() : null;
-  return { ...(mdp ? { mdp: !!mdp.s, appareils: mdp.p } : {}), code: l.code, master: l.master, nom: JSON.parse(n.data).nom, commune: n.commune, entrees: results.map(lire), seq: results.length ? results[results.length - 1].seq : depuis, suite: results.length === 500 };
+  let E = results.map(lire), miens;
+  if (!l.master) {
+    const v = await voile(db, id); E = await v.tout(E);
+    /* Ce que ce téléphone a noté lui-même : il connaît déjà ces pseudos, il peut les reconnaître dans le tableau */
+    if (L.length || E.length || !depuis) {
+      const R = (await db.prepare("SELECT id, data FROM entrees WHERE lieu = ? AND par = ? AND g = 'r'").bind(id, l.h).all()).results, S = new Set();
+      R.forEach(r => { const d = JSON.parse(r.data); if (d) [...(d.parties || []).flatMap(p => [...(p.a || []), ...(p.b || [])]), ...(d.gains || []).flatMap(g => g.a || [])].forEach(i => { if (idOk(i)) S.add(i); }); });
+      miens = { r: R.map(r => r.id), j: Object.fromEntries(await Promise.all([...S].slice(0, 3000).map(async i => [i, await v.id(i)]))) };
+    }
+  }
+  return { ...(mdp ? { mdp: !!mdp.s, appareils: mdp.p } : {}), ...(miens ? { miens } : {}), code: l.code, master: l.master, nom: JSON.parse(n.data).nom, commune: n.commune, entrees: E, seq: results.length ? results[results.length - 1].seq : depuis, suite: results.length === 500 };
 }
 async function accesBar(req, db) {
   const d = await corps(req, 500), h = await cle(req), rad = Math.PI / 180;
@@ -155,7 +181,27 @@ async function voir(req, url, code, db) {
   const id = p.ref.slice(1), s = (await db.prepare('SELECT COALESCE(MAX(seq), 0) AS s FROM entrees WHERE lieu = ?').bind(id).first()).s;
   if (vu === s) return { g: 'l', maj: s, meme: true };
   const { results } = await db.prepare("SELECT g, id, maj, data FROM entrees WHERE lieu = ? AND data <> 'null'").bind(id).all();
-  return { g: 'l', maj: s, nom: JSON.parse(p.data).nom, entrees: results.map(lire) };
+  return { g: 'l', maj: s, nom: JSON.parse(p.data).nom, entrees: await (await voile(db, id)).tout(results.map(lire)) };
+}
+
+/* ---------- sauvegardes ----------
+   Un texte chiffré sur le téléphone, rangé sous un numéro tiré du code de secours. Le serveur ne peut ni le lire ni savoir à qui il est. */
+async function sauvegarde(req, db, id) {
+  const h = await cle(req), m = req.method;
+  if (m === 'PUT') {
+    const d = await corps(req, 1.9e6), n = Date.now(), v = Number(d.v) || 0; if (typeof d.data !== 'string' || d.data.length < 30 || !/^[01][A-Za-z0-9+/=]+$/.test(d.data)) throw new Refus(400, 'Sauvegarde illisible.');
+    let x;
+    if (v) x = await db.prepare('UPDATE sauvegardes SET data = ?, maj = ?, n = n + 1 WHERE ref = ? AND hash = ? AND n = ? RETURNING n').bind(d.data, n, id, h, v).first();
+    else {
+      const compter = await compteur(req, db, 's', 60); await compter(); await db.prepare('DELETE FROM sauvegardes WHERE maj < ?').bind(n - 730 * JOUR).run();
+      x = await db.prepare('INSERT INTO sauvegardes (ref, hash, n, data, maj) VALUES (?, ?, 1, ?, ?) ON CONFLICT DO NOTHING RETURNING n').bind(id, h, d.data, n).first();
+    }
+    if (!x) throw new Refus(409, 'La sauvegarde a changé entre-temps.'); return { n: x.n };
+  }
+  const rater = await compteur(req, db, 'sr', 100), e = await db.prepare('SELECT n, data FROM sauvegardes WHERE ref = ? AND hash = ?').bind(id, h).first();
+  if (!e) { await rater(); throw new Refus(404, 'Aucune sauvegarde avec ce code.'); }
+  if (m === 'DELETE') { await db.prepare('DELETE FROM sauvegardes WHERE ref = ? AND hash = ?').bind(id, h).run(); return { ok: true }; }
+  return { n: e.n, data: e.data };
 }
 
 export default {
@@ -170,6 +216,7 @@ export default {
       if (m === 'GET' && !a) return rep({ service: 'Concours Monjaux', ok: true });
       if (m === 'GET' && a === 'carte') return rep(await carte(db));
       if (m === 'GET' && a === 'v') return rep(await voir(req, url, String(b || '').toUpperCase(), db));
+      if (a === 's' && /^[0-9a-f]{32}$/.test(b || '') && ['GET', 'PUT', 'DELETE'].includes(m)) return rep(await sauvegarde(req, db, b));
       if ((a === 'c' || a === 'l') && idOk(b)) {
         if (m === 'PUT' && a === 'c' && !c) return rep(await publier(req, db, b));
         if (m === 'DELETE' && !c) {

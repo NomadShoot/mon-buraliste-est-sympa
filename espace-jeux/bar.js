@@ -79,6 +79,21 @@ function palmares(E, d) {
   const S = new Set(), fin = mois(d); for (const k in E) { const r = k[0] === 'r' && E[k].data; if (r) (r.parties || []).forEach(p => { if (p.t && p.t < fin) S.add(mois(new Date(p.t))); }); }
   return [...S].sort((a, b) => b - a).map(t => ({ t, L: joueurDuMois(E, new Date(t)) })).filter(x => x.L.length);
 }
+/* ---------- pseudos masqués : première et dernière lettre, toujours quatre étoiles ---------- */
+function masque(nom) { nom = String(nom || ''); if (nom.includes('****')) return nom; const L = [...nom.normalize('NFC')].filter(x => /[\p{L}\p{N}]/u.test(x)); return (L[0] || '') + '****' + (L.length > 2 ? L[L.length - 1] : ''); }
+/* Une copie du tableau à montrer. Deux joueurs au même masque restent séparés : le second porte un numéro. clairs : ceux qu'on laisse lisibles. */
+function voiler(E, clairs) {
+  const F = {}, n = {}; Object.keys(E).sort().forEach(k => { const x = E[k], d = x.data; if (k[0] !== 'j' || !d) { F[k] = x; return; } let nom = clairs && clairs.has(k.slice(2)) ? d.nom : masque(d.nom); if (nom.includes('****') && !d.vers) { n[nom] = (n[nom] || 0) + 1; if (n[nom] > 1) nom += ' ' + n[nom]; } F[k] = { ...x, data: { ...d, nom } }; });
+  return F;
+}
+/* Ce que voit un invité : le tableau masqué du serveur, ses propres joueurs en clair, et ses parties pas encore envoyées. V : reçu, E : noté ici, T : identifiant d'ici vers celui du tableau */
+function vueInvite(V, E, T) {
+  const F = {}, clairs = new Set(), tr = L => L.map(i => T[i] || i); for (const k in V) F[k] = V[k];
+  for (const i in T) { const nom = nomJoueur(E, i), q = suivre(F, T[i]), x = F['j|' + q]; if (nom && x && x.data) { F['j|' + q] = { ...x, data: { ...x.data, nom } }; clairs.add(q); } }
+  for (const k in E) { const x = E[k], d = x.data; if (!x.sale) continue; if (k[0] === 'r') F[k] = { data: d && { ...d, parties: d.parties.map(p => ({ ...p, a: tr(p.a), b: tr(p.b) })), gains: d.gains.map(g => ({ ...g, a: tr(g.a) })) } }; }
+  for (const k in E) if (k[0] === 'j' && E[k].data && !T[k.slice(2)]) { F[k] = E[k]; clairs.add(k.slice(2)); }
+  return voiler(F, clairs);
+}
 /* La récompense du mois, un texte libre rangé avec les résultats pour suivre le lieu en ligne */
 const RECOMPENSE = 'recompense';
 const recompense = E => { const x = E['r|' + RECOMPENSE]; return x && x.data ? String(x.data.nom || '') : ''; };
@@ -112,7 +127,7 @@ const vuDe = l => (l.id === 'bar' ? 'nom' : l.id === 'np' ? 'rien' : l.vu || (l.
 const nomPublic = l => ({ nom: l.nom, type: TYPES[typeDe(l)] }[vuDe(l)] || NP);
 /* La copie d'un concours envoyée aux autres : jamais l'identifiant du lieu, seulement ce que son master montre */
 function publique(c, l) { const { lieu, ...x } = c; return { ...x, ou: l && (l.vu || l.id === 'bar') ? nomPublic(l) : NP }; }
-const pur = { TYPES, typeDe, nomLieu, vuDe, nomPublic, publique, plat, cleNom, propre, provisoire, couper, membresDe, resoudre, suivre, deConcours, dePartie, tableau, joueurDuMois, palmares, recompense, GAIN, proposer, assainir, distance, mois };
+const pur = { masque, voiler, vueInvite, TYPES, typeDe, nomLieu, vuDe, nomPublic, publique, plat, cleNom, propre, provisoire, couper, membresDe, resoudre, suivre, deConcours, dePartie, tableau, joueurDuMois, palmares, recompense, GAIN, proposer, assainir, distance, mois };
 if (typeof module !== 'undefined') { module.exports = pur; return; }
 
 /* ---------- enregistrement sur l'appareil ---------- */
@@ -134,6 +149,8 @@ const possibles = garde => lieux().filter(l => l.id !== 'bar' || garde === 'bar'
 const dernier = () => { const b = base(), L = possibles(); return L.some(l => l.id === b.dernier) ? b.dernier : L[0].id; };
 const choisir = id => { const b = base(); if (b.lieux[id]) { b.dernier = id; poserBase(b); } };
 const entrees = id => base().e[id] || {};
+/* Le tableau à afficher ici : en clair pour qui gère le lieu, masqué pour un invité */
+const vue = id => { const b = base(), l = b.lieux[id], E = b.e[id] || {}; return !l || id !== 'bar' || l.role === 'master' ? E : vueInvite((b.v || {})[id] || {}, E, (b.miens || {})[id] || {}); };
 function ajouterLieu(nom, pos, type) { nom = String(nom).replace(/\s+/g, ' ').trim().slice(0, 60); const b = base(), deja = Object.values(b.lieux).find(l => l.id !== 'bar' && plat(l.nom) === plat(nom)); const l = deja || { id: 'l' + alea(15), nom, seq: 0 }; if (TYPES[type] && l.id !== 'np') l.type = type; if (pos) l.pos = pos; b.lieux[l.id] = l; b.e[l.id] = b.e[l.id] || {}; b.dernier = l.id; poserBase(b); return l.id; }
 function renommerLieu(id, nom, type) { const b = base(); if (!b.lieux[id] || id === 'np' || !nom.trim()) return; b.lieux[id].nom = nom.trim().slice(0, 60); if (TYPES[type]) b.lieux[id].type = type; b.lieux[id].renomme = true; poserBase(b); bientot(); redire(id); }
 /* Ce que les autres voient du lieu : « nom », « type » ou « rien » */
@@ -185,7 +202,7 @@ const bientot = () => { clearTimeout(mt); mt = setTimeout(() => synchro().catch(
 function synchro() { if (enCours) { encore = true; return enCours; } enCours = tout().finally(() => { enCours = null; if (encore) { encore = false; bientot(); } }); return enCours; }
 async function tout() { for (const l of lieux()) if (l.cle) await unLieu(l.id); }
 /* Le serveur ne reconnaît plus cet appareil (mot de passe changé, appareil déconnecté) : on oublie la clé et ce qui venait du serveur, on garde ce qui n'est pas encore envoyé. */
-function fermerBar() { const b = base(), l = b.lieux.bar, E = b.e.bar || {}; for (const k in E) if (!E[k].sale) delete E[k]; b.e.bar = E; b.lieux.bar = { id: 'bar', nom: l.nom, seq: 0 }; poserBase(b); prevenir(); }
+function fermerBar() { const b = base(), l = b.lieux.bar, E = b.e.bar || {}; for (const k in E) if (!E[k].sale) delete E[k]; b.e.bar = E; if (b.v) delete b.v.bar; if (b.miens) delete b.miens.bar; b.lieux.bar = { id: 'bar', nom: l.nom, seq: 0 }; poserBase(b); prevenir(); }
 async function unLieu(id) { const l = lieu(id); try { await envoyer(id); } catch (e) { const m = lieu(id); if (id === 'bar' && e.statut === 403 && l && m && l.cle === m.cle) fermerBar(); throw e; } }
 async function envoyer(id) {
   let recu = false;
@@ -193,17 +210,22 @@ async function envoyer(id) {
     let b = base(); const l = b.lieux[id]; if (!l || !l.cle) return;
     /* par paquets de 90 entrées et 1,5 Mo */
     const env = []; let poids = 0; for (const k in b.e[id]) { const x = b.e[id][k]; if (!x.sale) continue; const n = JSON.stringify(x.data).length; if (env.length === 90 || (env.length && poids + n > 1.5e6)) break; poids += n; env.push({ g: k[0], id: k.slice(2), maj: x.maj, data: x.data }); }
-    const r = await appel('/l/' + id + '/sync', 'POST', { depuis: l.seq || 0, entrees: env, ...(l.renomme || !l.code ? { nom: nomPublic(l) } : {}) }, l.cle);
+    const r = await appel('/l/' + id + '/sync', 'POST', { depuis: l.role === 'invite' && !(b.v && b.v[id]) ? 0 : l.seq || 0, entrees: env, ...(l.renomme || !l.code ? { nom: nomPublic(l) } : {}) }, l.cle);
     b = base(); const E = b.e[id], m = b.lieux[id]; if (!m) return;
     env.forEach(e => { const x = E[e.g + '|' + e.id]; if (x && x.maj === e.maj) delete x.sale; });
-    r.entrees.forEach(e => { const k = e.g + '|' + e.id, x = E[k]; if (/^[jr]$/.test(e.g) && /^[a-z0-9]{2,40}$/i.test(e.id) && (!x || e.maj > x.maj)) { E[k] = { maj: e.maj, data: assainir(e.g, e.data) }; recu = true; } });
+    let C = E; if (!r.master) { b.v = b.v || {}; C = b.v[id] = b.v[id] || {}; } else if (b.v) delete b.v[id];
+    if (r.miens && Array.isArray(r.miens.r)) {
+      /* On ne garde en clair que ce qu'on a noté soi-même */
+      (b.miens = b.miens || {})[id] = r.miens.j; const R = new Set(r.miens.r), J = new Set(Object.keys(r.miens.j)); for (const k in E) if (!E[k].sale && !(k[0] === 'r' ? R : J).has(k.slice(2))) { delete E[k]; recu = true; }
+    }
+    r.entrees.forEach(e => { const k = e.g + '|' + e.id, x = C[k]; if (/^[jr]$/.test(e.g) && /^[a-z0-9]{2,40}$/i.test(e.id) && (!x || e.maj > x.maj)) { C[k] = { maj: e.maj, data: assainir(e.g, e.data) }; recu = true; } });
     if (m.nom === l.nom && m.vu === l.vu && m.type === l.type) { delete m.renomme; if (r.nom && r.nom !== m.nom && vuDe(m) === 'nom') { m.nom = r.nom; recu = true; } }
     m.seq = r.seq; m.code = r.code; m.role = r.master ? 'master' : 'invite'; if (r.master && id === 'bar') { if (m.mdp !== r.mdp || m.appareils !== r.appareils) recu = true; m.mdp = r.mdp; m.appareils = r.appareils; } if (r.commune) m.commune = r.commune; else delete m.commune; poserBase(b);
     if (!r.suite && !Object.values(E).some(x => x.sale)) break;
   }
   if (recu) prevenir();
 }
-async function enLigne(id) { if (id === 'np') throw new Error('Un lieu non précisé reste sur cet appareil.'); const b = base(), l = b.lieux[id]; if (!l.vu && !l.code && id !== 'bar') l.vu = 'rien'; if (!l.cle) { if (id === 'bar') throw new Error('Il faut être au bar pour voir Monjbar.'); l.cle = alea(40); l.seq = 0; poserBase(b); try { await unLieu(id); } catch (e) { const c = base(); if (!c.lieux[id].code) { delete c.lieux[id].cle; poserBase(c); } throw e; } } else await unLieu(id); return lieu(id); }
+async function enLigne(id) { if (id === 'np') throw new Error('Un lieu non précisé ne se partage pas.'); const b = base(), l = b.lieux[id]; if (!l.vu && !l.code && id !== 'bar') l.vu = 'rien'; if (!l.cle) { if (id === 'bar') throw new Error('Il faut être au bar pour voir Monjbar.'); l.cle = alea(40); l.seq = 0; poserBase(b); try { await unLieu(id); } catch (e) { const c = base(); if (!c.lieux[id].code) { delete c.lieux[id].cle; poserBase(c); } throw e; } } else await unLieu(id); return lieu(id); }
 async function activer(id, cle) {
   if (!/^[a-z0-9]{2,40}$/i.test(id) || !/^[A-Za-z0-9_-]{20,100}$/.test(cle)) throw new Error('Ce lien d’accès est incomplet.');
   const r = await appel('/l/' + id + '/sync', 'POST', { depuis: 0, entrees: [] }, cle);
@@ -291,5 +313,5 @@ document.addEventListener('keydown', e => { if (!sug || e.target !== sug.i) retu
 window.addEventListener('scroll', fermer, true);
 const qr = t => { const q = racine.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); };
 
-racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, ajouterLieu, persos, montrer, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, poserRecompense, reunir, effacer, connus, synchro, enLigne, activer, entrerPatron, choisirMdp, seulAppareil, sortirPatron, faible, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
+racine.Bar = { ...pur, communes, placer, deplacer, carte, lieux, possibles, auBar, lieu, dernier, choisir, entrees, vue, appel, brut: base, poserBrut: b => { poserBase(b); prevenir(); }, ajouterLieu, persos, montrer, renommerLieu, oublierLieu, noterConcours, noterPartie, noter, renommer, poserRecompense, reunir, effacer, connus, synchro, enLigne, activer, entrerPatron, choisirMdp, seulAppareil, sortirPatron, faible, nouveauCode, direct, modifie, inviter, arreter, supprimerDirect, voir, demarrer, situer, qr, alea, ecouter: f => ecoute.push(f) };
 })(this);

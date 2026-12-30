@@ -8,3 +8,8 @@ CREATE TABLE IF NOT EXISTS carte (id TEXT PRIMARY KEY, insee TEXT NOT NULL, comm
 -- Mot de passe oublié : effacer la ligne de secrets et celles de patrons pour 'lbar', puis mettre dans espaces.hash l'empreinte d'une nouvelle clé. Le lien #/lieu/bar/<clé> demande alors un nouveau mot de passe.
 CREATE TABLE IF NOT EXISTS secrets (ref TEXT PRIMARY KEY, hash TEXT NOT NULL, maj INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS patrons (ref TEXT NOT NULL, hash TEXT NOT NULL, cree INTEGER NOT NULL, PRIMARY KEY (ref, hash));
+-- La ligne « masque » de secrets sert à remplacer les identifiants des joueurs dans ce que reçoit le public. Ne pas l'effacer.
+CREATE INDEX IF NOT EXISTS entrees_par ON entrees (lieu, par);
+-- Sauvegardes chiffrées sur les téléphones. ref et hash viennent du code de secours, que le serveur ne connaît pas.
+CREATE TABLE IF NOT EXISTS sauvegardes (ref TEXT PRIMARY KEY, hash TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, maj INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS sauvegardes_maj ON sauvegardes (maj);

@@ -1,5 +1,5 @@
 /* Lancer : node tests/moteur.test.js */
-const assert = require('assert'), M = require('../concours/moteur.js'), J = require('../concours/jeux.js');
+const assert = require('assert'), M = require('../espace-jeux/moteur.js'), J = require('../espace-jeux/jeux.js');
 let ok = 0; const test = (n, f) => { try { f(); ok++; } catch (e) { console.error('ÉCHEC ' + n + '\n', e.stack); process.exitCode = 1; } };
 const creer = (n, jeu, variante, p, mode, k) => { const c = M.nouveauConcours('t'); c.mode = mode || 'equipes'; for (let i = 0; i < n; i++) c.participants.push({ id: 'p' + i, nom: 'P' + i }); for (let i = 0; i < (k || 1); i++) { const e = M.nouvelleEpreuve(jeu, variante); Object.assign(e.p, p); c.epreuves.push(e); } return c; };
 const invariants = c => {
