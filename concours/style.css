@@ -147,6 +147,7 @@ dialog::backdrop{background:rgba(43,10,7,.6)}
 .noms-l{align-items:start}.noms-l>div{align-content:start}
 .nomj{border:0;background:none;padding:10px 0;margin:-10px 0;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;overflow-wrap:anywhere}
 .suite.mois span{display:block}
+.carte-geo{height:min(60vh,480px);border-radius:14px;border:1px solid var(--line);background:#efe6cf;z-index:0;isolation:isolate}
 .chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}.chiffres div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;display:flex;flex-direction:column-reverse}.chiffres dd{margin:0;font-family:var(--tit);font-size:26px}.chiffres dt{font-size:14px;color:var(--soft);line-height:1.2}
 .parjeu{list-style:none;margin:0;padding:0;display:grid;gap:6px}.parjeu li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
 .ch input[type=radio]{width:22px;height:22px;accent-color:var(--bd2)}

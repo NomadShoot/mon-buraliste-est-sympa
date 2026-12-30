@@ -83,6 +83,23 @@ async function accesBar(req, db) {
 }
 const lire = r => ({ g: r.g, id: r.id, maj: r.maj, data: JSON.parse(r.data) });
 
+/* La carte ne connaît que la commune. Le point est arrondi au centième de degré, soit environ un kilomètre. */
+async function surCarte(req, db, id) {
+  await espace(req, db, 'l', id); const d = await corps(req, 1000), n = x => Math.round(x * 100) / 100, commune = String(d.commune || '').slice(0, 60), insee = String(d.insee || '');
+  if (!commune || !/^[0-9AB]{5}$/.test(insee) || !Number.isFinite(d.lat) || !Number.isFinite(d.lng) || Math.abs(d.lat) > 90 || Math.abs(d.lng) > 180) throw new Refus(400, 'Commune illisible.');
+  await db.prepare('INSERT INTO carte (id, insee, commune, lat, lng) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET insee = excluded.insee, commune = excluded.commune, lat = excluded.lat, lng = excluded.lng').bind(id, insee, commune, n(d.lat), n(d.lng)).run();
+  return { ok: true };
+}
+/* Le lieu lui-même peut se retirer, et le patron du bar peut retirer n'importe quel lieu. */
+async function horsCarte(req, db, id) {
+  const h = await cle(req), e = await db.prepare("SELECT 1 FROM espaces WHERE hash = ? AND ref IN (?, 'lbar')").bind(h, 'l' + id).first(); if (!e) throw new Refus(403, 'Seul le master peut modifier.');
+  await db.prepare('DELETE FROM carte WHERE id = ?').bind(id).run(); return { ok: true };
+}
+async function carte(db) {
+  const { results } = await db.prepare("SELECT c.id, c.insee, c.commune, c.lat, c.lng, e.data FROM carte c JOIN espaces e ON e.ref = 'l' || c.id ORDER BY c.commune LIMIT 1000").all();
+  return { lieux: results.map(({ data, ...x }) => ({ ...x, nom: JSON.parse(data).nom })) };
+}
+
 async function voir(req, url, code, db) {
   const rater = await compteur(req, db, 'v', 300);
   const p = /^[A-Z0-9]{6}$/.test(code) && await db.prepare('SELECT ref, g, maj, data FROM espaces WHERE code = ?').bind(code).first();
@@ -105,15 +122,18 @@ export default {
     try {
       const [, a, b, c] = url.pathname.split('/'), m = req.method;
       if (m === 'GET' && !a) return rep({ service: 'Concours Monjaux', ok: true });
+      if (m === 'GET' && a === 'carte') return rep(await carte(db));
       if (m === 'GET' && a === 'v') return rep(await voir(req, url, String(b || '').toUpperCase(), db));
       if ((a === 'c' || a === 'l') && idOk(b)) {
         if (m === 'PUT' && a === 'c' && !c) return rep(await publier(req, db, b));
         if (m === 'DELETE' && !c) {
           const e = await espace(req, db, a, b); if (a === 'l' && b === 'bar') throw new Refus(403, 'Ce lieu reste en ligne.');
-          await db.batch([db.prepare('DELETE FROM espaces WHERE ref = ?').bind(e.ref), ...(a === 'l' ? [db.prepare('DELETE FROM entrees WHERE lieu = ?').bind(b)] : [])]); return rep({ ok: true });
+          await db.batch([db.prepare('DELETE FROM espaces WHERE ref = ?').bind(e.ref), ...(a === 'l' ? [db.prepare('DELETE FROM entrees WHERE lieu = ?').bind(b), db.prepare('DELETE FROM carte WHERE id = ?').bind(b)] : [])]); return rep({ ok: true });
         }
         if (m === 'POST' && a === 'l' && b === 'bar' && c === 'acces') return rep(await accesBar(req, db));
         if (m === 'POST' && a === 'l' && c === 'sync') return rep(await synchroniser(req, db, b));
+        if (m === 'PUT' && a === 'l' && c === 'carte') return rep(await surCarte(req, db, b));
+        if (m === 'DELETE' && a === 'l' && c === 'carte') return rep(await horsCarte(req, db, b));
         if (m === 'POST' && c === 'code') { const e = await espace(req, db, a, b), code = nouveauCode(); await db.prepare('UPDATE espaces SET code = ? WHERE ref = ?').bind(code, e.ref).run(); return rep({ code }); }
       }
       return rep({ erreur: 'Inconnu.' }, 404);
