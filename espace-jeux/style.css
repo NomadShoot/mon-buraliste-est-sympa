@@ -389,3 +389,4 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
 .fixe.multi span{flex-direction:column;gap:1px;min-height:40px;padding:2px}.fixe.multi i{font-size:12px;max-width:100%}.fixe.multi b{font-size:17px}.fixe.multi>div{gap:4px}
 @media(max-width:360px){.formes b{font-size:13px}}
 .marque span{font-size:15.5px}@media(max-width:360px){.marque span{font-size:13.5px}.marque img{display:none}}
+.quij .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}.quij .seg button{min-width:0;min-height:42px;padding:3px 4px;font-weight:600;font-size:14.5px;line-height:1.15;background:#f3ebe1;box-shadow:none}.quij .seg button[aria-pressed=true]{background:var(--bd2);color:#fff}.quij .noms-t>div{display:grid;gap:7px;align-content:start;min-width:0}.quij .noms-t>div .lab{font-size:13.5px;font-weight:600;margin-bottom:-4px}
