@@ -8,7 +8,8 @@ const gagne = n => (n === 'Nous' ? 'Nous gagnons' : n === 'Eux' ? 'Ils gagnent' 
 function ouvrir(boite, cfg) {
   let f = cfg.f || [], mult = 1, d = neuve();
   const o = cfg.o || {}, coinche = o.mode === 'coinche';
-  function neuve() { return { e: null, p: null, c: 80, k: 1, belote: -1, capot: -1, an: [0, 0] }; }
+  function neuve() { return { e: null, pa: null, c: 80, k: 1, belote: -1, capot: -1, an: [0, 0] }; }
+  const ptsDe = i => (d.pa === null ? '' : i ? 162 - d.pa : d.pa); /* pa : points de la première équipe, sur 162 */
   const calc = () => M.F[cfg.type](f, o, cfg.cible);
   const poser = x => { if (!calc().fini) { f = [...f, x]; cfg.change(f); } dessiner(); };
   const cote = (r, i, gros, sous, tour) => `<div class="cote${tour ? ' tour' : ''}"><div class="nom">${esc(cfg.noms[i])}</div><div class="gros">${gros}</div><div class="soft petit">${sous || '&nbsp;'}</div></div>`;
@@ -49,12 +50,25 @@ function ouvrir(boite, cfg) {
         <div><b>Qui a pris ?</b>${seg('e', d.e, [[0, A], [1, B]])}</div>
         ${coinche ? `<div><b>Contrat</b>${seg('c', d.c, [80, 90, 100, 110, 120, 130, 140, 150, 160].map(n => [n, n]).concat([[250, 'Capot']]))}</div><div><b>Contré ?</b>${seg('k', d.k, [[1, 'Non'], [2, 'Coinché'], [4, 'Surcoinché']])}</div>` : ''}
         <div><b>Capot (tous les plis) ?</b>${seg('capot', d.capot, [[-1, 'Non'], [0, A], [1, B]])}</div>
-        ${d.capot < 0 ? `<label><span class="lab">Points des preneurs, sur ${max}</span><div class="pas" style="max-width:260px"><button type="button" data-q="pp" data-n="-1" aria-label="Moins">−</button><input id="mqp" type="number" inputmode="numeric" min="0" max="${max}" value="${d.p === null ? '' : d.p}"><button type="button" data-q="pp" data-n="1" aria-label="Plus">+</button></div><small class="soft" id="mqa">${d.p === null ? '' : 'La défense a ' + (max - d.p)}</small></label>` : ''}
+        ${d.capot < 0 ? `<div role="group" aria-label="Points de la donne"><b>Points de la donne</b><div class="cotes">${[0, 1].map(i => `<label><span class="lab">${esc(cfg.noms[i])}</span><input type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-pt="${i}" value="${ptsDe(i)}"></label>`).join('')}</div><small class="soft">Notez une seule équipe, celle que vous voulez : l’autre se remplit toute seule. Le total fait ${max}.</small></div>` : ''}
         <div><b>Belote et rebelote ?</b>${seg('belote', d.belote, [[-1, 'Non'], [0, A], [1, B]])}</div>
         ${o.annonces ? `<div class="cotes">${[0, 1].map(i => `<label><span class="lab">Annonces ${esc(cfg.noms[i])}</span><input type="text" inputmode="numeric" data-an="${i}" value="${d.an[i] || ''}" placeholder="0"></label>`).join('')}</div>` : ''}
         <p class="err" id="mqe"></p><button class="b pri" data-q="donne">Ajouter la donne</button>
-      </div>`) + histo(r.lignes.map((l, i) => `Donne ${i + 1} : ${l.x[0]} à ${l.x[1]}${l.etat === 'fait' ? '' : ', ' + { chute: 'contrat chuté', dedans: 'preneurs dedans', litige: 'litige' }[l.etat]}`));
+      </div>`) + tableau(r);
     }
+  };
+  /* Belote : une ligne par donne, avec les points marqués et le total qui monte */
+  const tableau = r => {
+    if (!r.lignes.length) return ''; const t = [0, 0], N = cfg.noms;
+    const L = r.lignes.map((l, i) => {
+      const x = f[i], e = +x.e ? 1 : 0, cap = x.capot === undefined ? -1 : +x.capot, bel = x.belote === undefined ? -1 : +x.belote, p = +x.p || 0, D = []; t[0] += l.x[0]; t[1] += l.x[1];
+      if (coinche) D.push((+x.c >= 250 ? 'capot demandé' : 'contrat ' + (+x.c || 80)) + (+x.k === 4 ? ', surcoinché' : +x.k === 2 ? ', coinché' : ''));
+      if (cap >= 0) D.push('capot pour ' + esc(N[cap])); else D.push(`cartes ${e ? 162 - p : p}&nbsp;à&nbsp;${e ? p : 162 - p}`);
+      if (bel >= 0) D.push('belote pour ' + esc(N[bel])); if (o.annonces && x.an) [0, 1].forEach(k => { if (+x.an[k]) D.push('annonces ' + esc(N[k]) + ' ' + +x.an[k]); });
+      if (l.etat !== 'fait') D.push(`<b>${{ chute: 'contrat chuté', dedans: 'dedans', litige: 'litige' }[l.etat]}</b>`);
+      return `<tr><td>${i + 1}</td><td><b>${esc(N[e])}</b><small>${D.join(', ')}</small></td>${[0, 1].map(k => `<td><b>${l.x[k]}</b><small>${t[k]}</small></td>`).join('')}</tr>`;
+    });
+    return `<section class="carte pile dn"><h2>Donne par donne</h2><table><thead><tr><th scope="col"><abbr title="Donne">N°</abbr></th><th scope="col">Preneur</th>${N.map(n => `<th scope="col">${esc(n)}</th>`).join('')}</tr></thead><tbody>${L.join('')}</tbody><tfoot><tr><th scope="row" colspan="2">Total</th><td>${r.s[0]}</td><td>${r.s[1]}</td></tr></tfoot></table><p class="soft petit">En gras, les points de la donne. En dessous, le total à ce moment.</p></section>`;
   };
   const histo = L => (L.length ? `<details class="hist"><summary>Voir le détail</summary><ol reversed class="soft">${L.slice().reverse().map(x => `<li>${x}</li>`).join('')}</ol></details>` : '');
   function dessiner() {
@@ -63,7 +77,7 @@ function ouvrir(boite, cfg) {
     <div class="rang"><button class="b" data-q="annuler" ${f.length ? '' : 'disabled'}>Annuler le dernier coup</button>${r.fini || (cfg.libre && !f.length) ? '' : cfg.libre ? '<button class="b" data-q="neuve">Nouvelle partie</button>' : '<button class="b" data-q="fini">Arrêter là et enregistrer</button>'}</div></div>`;
   }
   boite.oninput = e => {
-    if (e.target.id === 'mqp') { const v = parseInt(e.target.value, 10); d.p = Number.isFinite(v) ? Math.max(0, Math.min(162, v)) : null; boite.querySelector('#mqa').textContent = d.p === null ? '' : 'La défense a ' + (162 - d.p); }
+    if (e.target.dataset.pt) { const i = +e.target.dataset.pt, v = parseInt(e.target.value.replace(/\D/g, ''), 10), n = Number.isFinite(v) ? Math.min(162, v) : null; d.pa = n === null ? null : i ? 162 - n : n; if (e.target.value !== String(n === null ? '' : n)) e.target.value = n === null ? '' : n; boite.querySelector(`[data-pt="${1 - i}"]`).value = ptsDe(1 - i); }
     if (e.target.dataset.an) d.an[+e.target.dataset.an] = Math.max(0, parseInt(e.target.value, 10) || 0);
   };
   boite.onclick = e => {
@@ -76,8 +90,7 @@ function ouvrir(boite, cfg) {
     else if (q === 'rate') { mult = 1; poser({ n: 0, m: 1 }); }
     else if (q === 'passe') { mult = 1; poser({ passe: 1 }); }
     else if (q === 'set') { d[b.dataset.k] = n; dessiner(); }
-    else if (q === 'pp') { d.p = Math.max(0, Math.min(162, (d.p === null ? 81 : d.p) + n)); dessiner(); }
-    else if (q === 'donne') { if (d.e === null) { boite.querySelector('#mqe').textContent = 'Indiquez qui a pris.'; return; } if (d.capot < 0 && d.p === null) { boite.querySelector('#mqe').textContent = 'Indiquez les points des preneurs.'; boite.querySelector('#mqp').focus(); return; } const x = d; d = neuve(); poser({ ...x, p: x.p || 0 }); }
+    else if (q === 'donne') { if (d.e === null) { boite.querySelector('#mqe').textContent = 'Indiquez qui a pris.'; return; } if (d.capot < 0 && d.pa === null) { boite.querySelector('#mqe').textContent = 'Indiquez les points d’une des deux équipes.'; boite.querySelector('[data-pt]').focus(); return; } const { pa, ...x } = d; d = neuve(); poser({ ...x, p: x.capot < 0 ? (x.e ? 162 - pa : pa) : 0 }); }
     else if (q === 'annuler') { f = f.slice(0, -1); mult = 1; cfg.change(f); dessiner(); }
     else if (q === 'fini') { const r = calc(); cfg.fini(r.s[0], r.s[1]); }
     else if (q === 'suite') cfg.suite(!!n);
