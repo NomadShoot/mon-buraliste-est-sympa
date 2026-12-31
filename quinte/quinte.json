@@ -29,6 +29,16 @@
    "discipline": "Trot attelé",
    "distance": 2700,
    "partants": 18
+  },
+  {
+   "depart": 1798985700000,
+   "nom": "Prix de Bourgogne-Amerique Races Q5",
+   "hippodrome": "Vincennes",
+   "reunion": 1,
+   "course": 4,
+   "discipline": "Trot attelé",
+   "distance": 2100,
+   "partants": 18
   }
  ]
 }
