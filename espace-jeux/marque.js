@@ -36,16 +36,15 @@ function ouvrir(boite, cfg) {
       const mn = manches(r), mk = n => ['', '╱', '╳', '⊗'][n || 0];
       return `<div class="cotes">${[0, 1].map(i => cote(r, i, r.p[i], mn(i), !r.fini && r.tour === i)).join('')}</div>` + (r.fini ? '' : `
       <p><b>${esc(cfg.noms[r.tour])}</b>, fléchette ${r.darts + 1} sur 3</p>
-      <div class="seg">${[[1, 'Simple'], [2, 'Double'], [3, 'Triple']].map(([n, t]) => `<button data-q="mult" data-n="${n}" aria-pressed="${mult === n}">${t}</button>`).join('')}</div>
+      <div class="seg trois">${[[1, 'Simple'], [2, 'Double'], [3, 'Triple']].map(([n, t]) => `<button data-q="mult" data-n="${n}" aria-pressed="${mult === n}">${t}</button>`).join('')}</div>
       <table class="cri"><tbody>${r.N.map(n => `<tr><td class="mk">${mk(r.t[0][n])}</td><td><button class="b num" style="width:100%" data-q="cri" data-n="${n}">${n === 25 ? 'Centre' : n}</button></td><td class="mk">${mk(r.t[1][n])}</td></tr>`).join('')}</tbody></table>
       <div class="rang"><button class="b" data-q="rate">Fléchette ratée</button><button class="b" data-q="passe">Fin du tour</button></div>`);
     },
     belote(r) {
-      const seg = (k, val, L) => `<div class="seg">${L.map(([v, t]) => `<button data-q="set" data-k="${k}" data-n="${v}" aria-pressed="${String(val) === String(v)}">${esc(t)}</button>`).join('')}</div>`;
+      const seg = (k, val, L) => `<div class="seg" style="--n:${Math.min(5, L.length)}">${L.map(([v, t]) => `<button data-q="set" data-k="${k}" data-n="${v}" aria-pressed="${String(val) === String(v)}"><span>${esc(t)}</span></button>`).join('')}</div>`;
       const [A, B] = cfg.noms, max = 162;
       return `<div class="cotes">${[0, 1].map(i => cote(r, i, r.s[i], '')).join('')}</div>
-      <p class="soft">${o.donnes ? 'Donne ' + Math.min(f.length + (r.fini ? 0 : 1), o.donnes) + ' sur ' + o.donnes : 'Donne ' + (f.length + 1)}${o.objectif ? ', partie en ' + o.objectif + ' points' : ''}${r.litige ? '. Litige : ' + r.litige + ' points remis en jeu' : ''}</p>
-      <div><button class="b" data-a="cartes" data-x="${coinche ? 'coinche' : 'belote'}">Valeur des cartes</button></div>` + (r.fini ? '' : `
+      <div class="ligne-d"><p class="soft">${o.donnes ? 'Donne ' + Math.min(f.length + (r.fini ? 0 : 1), o.donnes) + ' sur ' + o.donnes : 'Donne ' + (f.length + 1)}${o.objectif ? ', partie en ' + o.objectif + ' points' : ''}${r.litige ? '. Litige : ' + r.litige + ' points remis en jeu' : ''}</p><button class="b mini" data-a="cartes" data-x="${coinche ? 'coinche' : 'belote'}">Valeur des cartes</button></div>` + (r.fini ? '' : `
       <div class="carte pile">
         <div><b>Qui a pris ?</b>${seg('e', d.e, [[0, A], [1, B]])}</div>
         ${coinche ? `<div><b>Contrat</b>${seg('c', d.c, [80, 90, 100, 110, 120, 130, 140, 150, 160].map(n => [n, n]).concat([[250, 'Capot']]))}</div><div><b>Contré ?</b>${seg('k', d.k, [[1, 'Non'], [2, 'Coinché'], [4, 'Surcoinché']])}</div>` : ''}
