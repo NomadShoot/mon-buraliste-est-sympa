@@ -75,6 +75,13 @@ function ouvrir(boite, cfg) {
     const r = calc(), g = r.s[0] > r.s[1] ? 0 : 1, ap = r.fini && cfg.libre && cfg.apres(r);
     boite.innerHTML = `<div class="mq" style="--jeu:${cfg.couleur}">${r.fini ? `<div class="suite fin"><div><b>${r.s[0] === r.s[1] ? 'Égalité' : esc(gagne(cfg.noms[g]))}</b><span>${r.s[0]} à ${r.s[1]}${ap && ap[0] ? '. ' + esc(ap[0]) : ''}</span></div>${ap ? `<div class="rang">${ap[1] ? `<button class="b" data-q="suite" data-n="1">${ap[1]}</button>` : ''}<button class="b ${ap[1] ? 'moins' : ''}" data-q="suite" data-n="0">Nouvelle partie</button></div>` : '<button class="b" data-q="fini">Enregistrer le score</button>'}</div>` : ''}${vues[cfg.type](r)}
     <div class="rang"><button class="b" data-q="annuler" ${f.length ? '' : 'disabled'}>Annuler le dernier coup</button>${r.fini || (cfg.libre && !f.length) ? '' : cfg.libre ? '<button class="b" data-q="neuve">Nouvelle partie</button>' : '<button class="b" data-q="fini">Arrêter là et enregistrer</button>'}</div></div>`;
+    fixer();
+  }
+  /* Les totaux restent sous le bandeau quand les grands chiffres sortent de l'écran. C'est une copie : la lecture vocale garde les grands. */
+  function fixer() {
+    let b = boite.barreFixe; if (!b || !b.isConnected) { b = boite.barreFixe = document.createElement('div'); b.className = 'fixe'; b.setAttribute('aria-hidden', 'true'); boite.after(b); const suivre = () => { if (!b.isConnected) { removeEventListener('scroll', suivre); removeEventListener('resize', suivre); return; } montrer(); }; addEventListener('scroll', suivre, { passive: true }); addEventListener('resize', suivre); }
+    const montrer = () => { const c = boite.querySelector('.cotes'), h = document.querySelector('.barre').getBoundingClientRect().bottom; b.style.top = Math.max(0, h) + 'px'; b.classList.toggle('vu', !!c && c.getBoundingClientRect().bottom < h + 24); };
+    b.style.setProperty('--jeu', cfg.couleur); b.innerHTML = '<div>' + [...boite.querySelectorAll('.cote')].slice(0, 2).map(c => `<span class="${c.classList.contains('tour') ? 'tour' : ''}"><i>${c.querySelector('.nom').innerHTML}</i><b>${c.querySelector('.gros').innerHTML}</b></span>`).join('') + '</div>'; montrer();
   }
   boite.oninput = e => {
     if (e.target.dataset.pt) { const i = +e.target.dataset.pt, v = parseInt(e.target.value.replace(/\D/g, ''), 10), n = Number.isFinite(v) ? Math.min(162, v) : null; d.pa = n === null ? null : i ? 162 - n : n; if (e.target.value !== String(n === null ? '' : n)) e.target.value = n === null ? '' : n; boite.querySelector(`[data-pt="${1 - i}"]`).value = ptsDe(1 - i); }
