@@ -1,7 +1,7 @@
 /* node tests/tirages.test.mjs */
 import assert from 'node:assert/strict';
 import { attendu, enRetard, paris } from '../tirages/jeux.js';
-import { dezipper, lire, ranger } from '../tirages/lecture.js';
+import { debutDeZip, dezipper, lire, lireAmigo, ranger, recupererAmigo } from '../tirages/lecture.js';
 import { deflateRawSync } from 'node:zlib';
 const T = Date.parse('2026-12-30T09:00:00Z');
 const EN = 'annee_numero_de_tirage;jour_de_tirage;date_de_tirage;boule_1;boule_2;boule_3;boule_4;boule_5;numero_chance;combinaison_gagnante_en_ordre_croissant;boule_1_second_tirage;boule_2_second_tirage;boule_3_second_tirage;boule_4_second_tirage;boule_5_second_tirage;combinaison_gagnant_second_tirage_en_ordre_croissant;devise;';
@@ -24,4 +24,15 @@ assert.equal(enRetard('loto', { d: '2026-12-26' }, T), true); assert.equal(enRet
 const txt = 'a;b\n' + 'x;1\n'.repeat(50000), d = deflateRawSync(txt), l = Buffer.alloc(33), c = Buffer.alloc(49), e = Buffer.alloc(22);
 l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(3, 26); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(8, 10); c.writeUInt32LE(d.length, 20); e.writeUInt32LE(0x06054b50, 0); e.writeUInt32LE(33 + d.length, 16);
 const s = await dezipper(new Uint8Array(Buffer.concat([l, d, c, e]))); assert.ok(s.startsWith('a;b\nx;1') && s.endsWith('\n') && s.length >= 120000);
+/* Amigo */
+const A = 'N_du_tirage;Date;Heure;Date_de_forclusion;N1;N2;N3;N4;N5;N6;N7;NJAUNES 1;NJAUNES 2;NJAUNES 3;NJAUNES 4;NJAUNES 5;NJAUNES 6;\n', a1 = '2026364102;30122026;09:55;01042027;8;27;12;19;13;7;28;9;15;23;16;11;;\n';
+assert.deepEqual(lireAmigo(A + a1, T).tirages, [{ d: '2026-12-30', h: '09:55', n: [7, 8, 12, 13, 19, 27, 28], s: [9, 11, 15, 16, 23] }]);
+for (const [x, y] of [['2026364', '2026363'], ['09:55', '10:30'], ['8;27', '9;27'], ['8;27', '29;27'], ['11;;', '11;5;'], ['09:55', '24:55'], [';11;;', ';;;']]) assert.equal(lireAmigo(A + a1.replace(x, y), T).tirages.length, 0, y);
+l.writeUInt16LE(8, 8); const zip = Buffer.concat([l, d]), flux = new ReadableStream({ start(c) { for (let i = 0; i < zip.length; i += 7) c.enqueue(new Uint8Array(zip.subarray(i, i + 7))); c.close(); } });
+const q = await debutDeZip(flux, x => x.length > 1000); assert.ok(q.startsWith('a;b\nx;1') && q.endsWith('\n') && q.length > 1000);
+/* reprise : seuls les tirages de la dernière heure et les nouveaux sont relus, sans perdre les autres */
+const hm = i => `${String(8 + Math.floor(i / 12)).padStart(2, '0')}:${String(i % 12 * 5).padStart(2, '0')}`;
+const corps = A + Array.from({ length: 24 }, (_, i) => 23 - i).map(i => a1.replace('2026364102', '2026364' + (100 + i)).replace('09:55', hm(i))).join(''), dz = deflateRawSync(corps), vrai = globalThis.fetch;
+globalThis.fetch = async () => new Response(Buffer.concat([l, dz])); const tout = lireAmigo(corps, T).tirages, rep = await recupererAmigo(tout.slice(2), T); globalThis.fetch = vrai;
+assert.deepEqual(rep.tirages, tout); assert.equal(rep.lus, 14);
 console.log('tirages : tout est bon');

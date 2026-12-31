@@ -26,9 +26,13 @@ main{max-width:calc(760px + 2*var(--m));margin:0 auto;padding:14px var(--m) 30px
 .boules .chiffres{width:auto;padding:0 14px;border-radius:99px;font-size:17px;letter-spacing:.06em}
 .plusinfo{font-size:13.5px;color:var(--soft);margin-top:6px}.plusinfo b{color:var(--ink);font-weight:600;white-space:nowrap}
 details{margin-top:11px;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:600;font-size:14px;min-height:44px;display:flex;align-items:center;gap:7px;list-style:none;margin-bottom:-8px}summary::-webkit-details-marker{display:none}
-summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}details[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
 .tirage{padding:10px 0;border-top:1px solid var(--line)}details .tirage:first-of-type{border-top:0}.tirage:last-child{padding-bottom:0}
 .tirage .boules li{width:30px;height:30px;font-size:14px}.tirage .boules .chiffres{width:auto;font-size:15px}
+.boules.amigo{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;max-width:430px}.boules.amigo li{width:auto;height:auto;aspect-ratio:1;font-size:clamp(11px,3.4vw,14px)}
+.boules .bleu{background:light-dark(#dbe7f5,#27476e);color:light-dark(#143a66,#eaf2fb)}.boules .jaune{background:light-dark(#ffe08a,#e9b93a);color:#3d2600}
+.heure{margin:0 0 0 8px}.heure summary{margin:0}.heure small{font-size:13px;font-weight:400;color:var(--soft)}
+.ligne{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;align-items:center;padding:4px 0}.ligne:last-child{padding-bottom:10px}.ligne time{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}.ligne .boules{margin:0}
 .attente{font-size:13.5px;margin-top:9px;padding:8px 11px;border-radius:12px;background:var(--boule)}
 .vide{padding:20px 0;text-align:center;color:var(--soft)}
 .alerte p{font-size:14px;color:var(--soft);margin-top:5px}
