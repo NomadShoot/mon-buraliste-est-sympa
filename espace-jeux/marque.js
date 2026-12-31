@@ -4,6 +4,12 @@ const M = racine.Moteur;
 const esc = t => String(t === undefined || t === null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* « Nous gagnons », « Paul gagne », « Ana & Léa gagnent » */
 const gagne = n => (n === 'Nous' ? 'Nous gagnons' : n === 'Eux' ? 'Ils gagnent' : n + (/ & | et |^les /i.test(n) ? ' gagnent' : ' gagne'));
+/* Les totaux restent sous le bandeau quand les grands chiffres sortent de l'écran. C'est une copie : la lecture vocale garde les grands. */
+function fixer(boite, couleur) {
+  let b = boite.barreFixe; if (!b || !b.isConnected) { b = boite.barreFixe = document.createElement('div'); b.className = 'fixe'; b.setAttribute('aria-hidden', 'true'); boite.after(b); const suivre = () => { if (!b.isConnected) { removeEventListener('scroll', suivre); removeEventListener('resize', suivre); return; } montrer(); }; addEventListener('scroll', suivre, { passive: true }); addEventListener('resize', suivre); }
+  const montrer = () => { const c = boite.querySelector('.cotes'), h = document.querySelector('.barre').getBoundingClientRect().bottom; b.style.top = Math.max(0, h) + 'px'; b.classList.toggle('vu', !!c && c.getBoundingClientRect().bottom < h + 24); };
+  const C = [...boite.querySelectorAll('.cote')]; b.style.setProperty('--jeu', couleur); b.classList.toggle('multi', C.length > 2); b.innerHTML = `<div style="grid-template-columns:repeat(${C.length},minmax(0,1fr))">` + C.map(c => `<span class="${c.classList.contains('tour') ? 'tour' : ''}"><i>${c.querySelector('.nom').innerHTML}</i><b>${c.querySelector('.gros').innerHTML}</b></span>`).join('') + '</div>'; montrer();
+}
 /* cfg : { type, o, cible, noms:[a,b], f, couleur, max (points possibles dans une mène), change(f), fini(sa,sb) }, et pour une partie libre : { libre, apres(r) : [phrase, bouton ou null], suite(meme), neuve() } */
 function ouvrir(boite, cfg) {
   let f = cfg.f || [], mult = 1, d = neuve();
@@ -74,13 +80,7 @@ function ouvrir(boite, cfg) {
     const r = calc(), g = r.s[0] > r.s[1] ? 0 : 1, ap = r.fini && cfg.libre && cfg.apres(r);
     boite.innerHTML = `<div class="mq" style="--jeu:${cfg.couleur}">${r.fini ? `<div class="suite fin"><div><b>${r.s[0] === r.s[1] ? 'Égalité' : esc(gagne(cfg.noms[g]))}</b><span>${r.s[0]} à ${r.s[1]}${ap && ap[0] ? '. ' + esc(ap[0]) : ''}</span></div>${ap ? `<div class="rang">${ap[1] ? `<button class="b" data-q="suite" data-n="1">${ap[1]}</button>` : ''}<button class="b ${ap[1] ? 'moins' : ''}" data-q="suite" data-n="0">Nouvelle partie</button></div>` : '<button class="b" data-q="fini">Enregistrer le score</button>'}</div>` : ''}${vues[cfg.type](r)}
     <div class="rang"><button class="b" data-q="annuler" ${f.length ? '' : 'disabled'}>Annuler le dernier coup</button>${r.fini || (cfg.libre && !f.length) ? '' : cfg.libre ? '<button class="b" data-q="neuve">Nouvelle partie</button>' : '<button class="b" data-q="fini">Arrêter là et enregistrer</button>'}</div></div>`;
-    fixer();
-  }
-  /* Les totaux restent sous le bandeau quand les grands chiffres sortent de l'écran. C'est une copie : la lecture vocale garde les grands. */
-  function fixer() {
-    let b = boite.barreFixe; if (!b || !b.isConnected) { b = boite.barreFixe = document.createElement('div'); b.className = 'fixe'; b.setAttribute('aria-hidden', 'true'); boite.after(b); const suivre = () => { if (!b.isConnected) { removeEventListener('scroll', suivre); removeEventListener('resize', suivre); return; } montrer(); }; addEventListener('scroll', suivre, { passive: true }); addEventListener('resize', suivre); }
-    const montrer = () => { const c = boite.querySelector('.cotes'), h = document.querySelector('.barre').getBoundingClientRect().bottom; b.style.top = Math.max(0, h) + 'px'; b.classList.toggle('vu', !!c && c.getBoundingClientRect().bottom < h + 24); };
-    b.style.setProperty('--jeu', cfg.couleur); b.innerHTML = '<div>' + [...boite.querySelectorAll('.cote')].slice(0, 2).map(c => `<span class="${c.classList.contains('tour') ? 'tour' : ''}"><i>${c.querySelector('.nom').innerHTML}</i><b>${c.querySelector('.gros').innerHTML}</b></span>`).join('') + '</div>'; montrer();
+    fixer(boite, cfg.couleur);
   }
   boite.oninput = e => {
     if (e.target.dataset.pt) { const i = +e.target.dataset.pt, v = parseInt(e.target.value.replace(/\D/g, ''), 10), n = Number.isFinite(v) ? Math.min(162, v) : null; d.pa = n === null ? null : i ? 162 - n : n; if (e.target.value !== String(n === null ? '' : n)) e.target.value = n === null ? '' : n; boite.querySelector(`[data-pt="${1 - i}"]`).value = ptsDe(1 - i); }
@@ -106,5 +106,64 @@ function ouvrir(boite, cfg) {
   boite.renommer = N => { if (N.join('\n') !== cfg.noms.join('\n')) { cfg.noms = N; dessiner(); } };
   dessiner();
 }
-racine.Marque = { ouvrir, esc, gagne };
+/* Tarot : chacun pour soi, de 3 à 5 joueurs. cfg : { n, noms, f, couleur, change(f), neuve() } */
+function tarot(boite, cfg) {
+  let f = cfg.f || [], d = neuve(), chelem = false;
+  const n = cfg.n, o = { joueurs: n }, calc = L => M.F.tarot(L, o);
+  function neuve() { return { e: null, a: null, c: null, b: null, pa: null, pb: -1, pg: 0, ch: '' }; }
+  const nom = i => cfg.noms[i] || 'Joueur ' + (i + 1), sg = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x), tot = x => (x < 0 ? '−' : '') + Math.abs(x);
+  const CT = { 1: 'Prise', 2: 'Garde', 4: 'Garde sans', 6: 'Garde contre' }, PG = { 3: [13, 15, 18], 4: [10, 13, 15], 5: [8, 10, 13] }[n];
+  const seg = (k, val, L, cols) => `<div class="seg" style="--n:${cols || L.length}">${L.map(([v, t]) => `<button data-q="set" data-k="${k}" data-n="${v}" aria-pressed="${String(val) === String(v)}"><span>${t}</span></button>`).join('')}</div>`;
+  const ptsDe = i => (d.pa === null ? '' : i ? 91 - d.pa : d.pa);
+  const manque = () => (d.e === null ? 'Indiquez qui a pris.' : n === 5 && d.a === null ? 'Indiquez avec qui joue le preneur, ou « Seul ».' : d.c === null ? 'Indiquez le contrat.' : d.b === null ? 'Indiquez le nombre de bouts.' : d.pa === null ? 'Indiquez les points d’un des deux camps.' : '');
+  const donne = () => ({ e: d.e, ...(n === 5 ? { a: d.a } : {}), c: d.c, b: d.b, p: d.pa, ...(d.pb >= 0 ? { pb: d.pb } : {}), ...(d.pg ? { pg: d.pg } : {}), ...(d.ch ? { ch: d.ch } : {}) });
+  const issue = l => (l.fait ? (l.ecart ? 'réussie de ' + l.ecart : 'réussie juste') : 'chutée de ' + -l.ecart);
+  /* Avant d'ajouter la donne, on montre ce qu'elle va donner */
+  const apercu = () => { if (manque()) return ''; const l = calc([donne()]).lignes[0]; return `<b>${CT[l.c]} ${issue(l)}.</b> ${esc(nom(l.e))} ${sg(l.x[l.e])}${l.a >= 0 ? ', ' + esc(nom(l.a)) + ' ' + sg(l.x[l.a]) : ''}, ${l.a >= 0 || n > 2 ? 'les autres' : 'l’autre'} ${sg(-l.v)} chacun.`; };
+  const tableau = r => {
+    if (!f.length) return ''; const t = Array(n).fill(0);
+    const L = r.lignes.map((l, i) => {
+      const D = [CT[l.c].toLowerCase() + (n === 5 ? (l.a >= 0 ? ' avec ' + esc(nom(l.a)) : ', seul') : ''), l.b + (l.b > 1 ? ' bouts' : ' bout'), l.p + (l.p > 1 ? ' points' : ' point')];
+      if (l.pb >= 0) D.push('petit au bout pour ' + (l.pb ? 'la défense' : 'l’attaque')); if (l.pg) D.push('poignée ' + { 20: 'simple', 30: 'double', 40: 'triple' }[l.pg]); if (l.ch) D.push({ fait: 'chelem', annonce: 'chelem annoncé', chute: 'chelem annoncé et raté' }[l.ch]);
+      l.x.forEach((y, k) => { t[k] += y; });
+      return `<tr class="lg"><td colspan="${n}"><b>${i + 1}. ${esc(nom(l.e))}</b> <small>${D.join(', ')} : <b>${issue(l)}</b></small></td></tr><tr class="pt">${l.x.map((y, k) => `<td class="${y > 0 ? 'pos' : 'neg'}"><b>${sg(y)}</b><small>${tot(t[k])}</small></td>`).join('')}</tr>`;
+    });
+    return `<section class="carte pile dt"><h2>Donne par donne</h2><table><thead><tr>${cfg.noms.map((_, i) => `<th scope="col">${esc(nom(i))}</th>`).join('')}</tr><tr class="tt">${r.s.map(x => `<td>${tot(x)}</td>`).join('')}</tr></thead><tbody>${L.reverse().join('')}</tbody></table><p class="soft petit">La dernière donne est en haut. En gras, les points de la donne. En dessous, le total à ce moment.</p></section>`;
+  };
+  function dessiner() {
+    const r = calc(f), max = Math.max(...r.s), J = cfg.noms.map((_, i) => [i, esc(nom(i))]), il = d.b === null ? 0 : [56, 51, 41, 36][d.b];
+    boite.innerHTML = `<div class="mq tq" style="--jeu:${cfg.couleur}">
+      <div class="cotes" style="--n:${n}">${r.s.map((x, i) => `<div class="cote${f.length && x === max ? ' tete' : ''}"><div class="nom">${esc(nom(i))}</div><div class="gros">${tot(x)}</div></div>`).join('')}</div>
+      <div class="ligne-d"><p class="soft">Donne ${f.length + 1}</p><button class="b mini" data-a="cartes" data-x="tarot">Valeur des cartes</button></div>
+      <div class="carte pile">
+        <div><b>Qui a pris ?</b>${seg('e', d.e, J, n === 4 ? 2 : 3)}</div>
+        ${n === 5 && d.e !== null ? `<div><b>Avec qui ? Le roi appelé</b>${seg('a', d.a, J.filter(([i]) => i !== d.e).concat([[-1, 'Seul']]), 3)}</div>` : ''}
+        <div><b>Contrat</b>${seg('c', d.c, [1, 2, 4, 6].map(c => [c, CT[c]]), 4)}</div>
+        <div><b>Bouts ${n === 5 ? 'de l’attaque' : 'du preneur'}</b>${seg('b', d.b, [0, 1, 2, 3].map(b => [b, b]), 4)}<small class="soft" id="tqb">${il ? 'Il faut ' + il + ' points.' : 'Le 21, le petit et l’excuse.'}</small></div>
+        <div role="group" aria-label="Points de la donne"><b>Points de la donne</b><div class="cotes">${['L’attaque', 'La défense'].map((t, i) => `<label><span class="lab">${t}</span><input type="text" inputmode="numeric" maxlength="2" autocomplete="off" data-pt="${i}" value="${ptsDe(i)}"></label>`).join('')}</div><small class="soft">Notez un seul camp : l’autre se remplit tout seul. Le total fait 91.${n === 4 ? '' : ' Un demi-point s’arrondit pour le camp qui gagne.'}</small></div>
+        <div><b>Petit au bout ?</b>${seg('pb', d.pb, [[-1, 'Non'], [0, 'L’attaque'], [1, 'La défense']])}</div>
+        <div><b>Poignée ?</b>${seg('pg', d.pg, [[0, 'Non'], [20, 'Simple'], [30, 'Double'], [40, 'Triple']], 4)}<small class="soft">${PG[0]}, ${PG[1]} ou ${PG[2]} atouts montrés avant de jouer.</small></div>
+        ${chelem || d.ch ? `<div><b>Chelem ?</b>${seg('ch', d.ch, [['', 'Non'], ['fait', 'Réussi'], ['annonce', 'Annoncé, réussi'], ['chute', 'Annoncé, raté']], 2)}<small class="soft">Tous les plis pour le preneur. Réussi sans l’annoncer : 200. Annoncé et réussi : 400. Annoncé et raté : 200 de moins.</small></div>` : '<div><button class="lot" data-q="chelem">Un chelem ? C’est par ici</button></div>'}
+        <p class="apercu" id="tqa" aria-live="polite">${apercu()}</p><p class="err" id="mqe"></p><button class="b pri" data-q="donne">Ajouter la donne</button>
+      </div>${tableau(r)}
+      <div class="rang"><button class="b" data-q="annuler" ${f.length ? '' : 'disabled'}>Annuler la dernière donne</button>${f.length ? '<button class="b" data-q="neuve">Nouvelle partie</button>' : ''}</div></div>`;
+    fixer(boite, cfg.couleur);
+  }
+  boite.oninput = e => {
+    const t = e.target; if (!t.dataset.pt) return;
+    const i = +t.dataset.pt, v = parseInt(t.value.replace(/\D/g, ''), 10), p = Number.isFinite(v) ? Math.min(91, v) : null; d.pa = p === null ? null : i ? 91 - p : p;
+    if (t.value !== String(p === null ? '' : p)) t.value = p === null ? '' : p; boite.querySelector(`[data-pt="${1 - i}"]`).value = ptsDe(1 - i); boite.querySelector('#tqa').innerHTML = apercu();
+  };
+  boite.onclick = e => {
+    const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
+    if (q === 'set') { const k = b.dataset.k; d[k] = k === 'ch' ? b.dataset.n : Number(b.dataset.n); if (k === 'e' && d.a === d.e) d.a = null; dessiner(); }
+    else if (q === 'chelem') { chelem = true; dessiner(); }
+    else if (q === 'donne') { const m = manque(); if (m) { boite.querySelector('#mqe').textContent = m; if (d.e !== null && d.c !== null && d.b !== null && d.pa === null) boite.querySelector('[data-pt]').focus(); return; } f = [...f, donne()]; d = neuve(); chelem = false; cfg.change(f); dessiner(); boite.querySelector('.cotes').scrollIntoView({ block: 'nearest' }); }
+    else if (q === 'annuler') { f = f.slice(0, -1); cfg.change(f); dessiner(); }
+    else if (q === 'neuve') cfg.neuve();
+  };
+  boite.renommer = N => { if (N.join('\n') !== cfg.noms.join('\n')) { cfg.noms = N; dessiner(); } };
+  dessiner();
+}
+racine.Marque = { ouvrir, tarot, esc, gagne };
 })(this);

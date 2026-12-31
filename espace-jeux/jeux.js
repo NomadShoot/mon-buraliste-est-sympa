@@ -6,7 +6,7 @@
 (function (racine) {
 const X01 = (d, sortie, nom, aide) => ({ nom, aide, p: { cible: 2 }, o: { depart: d, sortie, entree: 'libre' }, feuille: 'x01', equipes: [1, 2] });
 
-const VERIFIE = '2026-12-30';
+const VERIFIE = '2026-12-31';
 const JEUX = {
   petanque: {
     nom: 'Pétanque', lieu: 'Terrain', lieux: 'terrains', partie: 'partie', points: 'points', couleur: '#b4610f',
@@ -112,6 +112,34 @@ const JEUX = {
       ['Count-up (DARTSLIVE, en anglais)', 'https://www.dartslive.com/beginner/en/countup/index.html']
     ]
   },
+  tarot: {
+    nom: 'Tarot', lieu: 'Table', lieux: 'tables', partie: 'partie', points: 'points', couleur: '#2f4a8a',
+    base: { cible: 0, exA: 1, exB: 0, duree: 60, lieux: 2, classement: 'points', departage: 'diff', nul: true, surnombre: false, rondes: 4 },
+    feuille: 'plusun',
+    variantes: {
+      tables: { nom: 'Tarot à 4', aide: 'Chacun pour soi, par tables de 4', taille: 1, format: 'place' }
+    },
+    regles: [
+      ['Le but', 'On joue avec 78 cartes, le plus souvent à 4. Celui qui prend joue seul contre les autres, le temps d’une donne. Il doit faire assez de points dans ses plis.'],
+      ['Les trois bouts', 'Le 21 d’atout, le 1 d’atout (le petit) et l’excuse. Plus le preneur a de bouts dans ses plis, moins il lui faut de points : sans bout 56, avec un bout 51, avec deux 41, avec trois 36.'],
+      ['Distribuer', 'À 4 : 18 cartes chacun, données 3 par 3, et 6 cartes au chien. On donne et on joue dans le sens inverse des aiguilles d’une montre.'],
+      ['Les enchères', 'Chacun parle une seule fois, en commençant par le joueur à droite du donneur. Du plus petit au plus fort : prise (ou petite), garde, garde sans le chien, garde contre le chien. Si tout le monde passe, on redonne.'],
+      ['Le chien', 'En prise et en garde, le preneur montre le chien, le prend, puis écarte 6 cartes : ni roi, ni bout, et un atout seulement s’il ne peut pas faire autrement. En garde sans, le chien reste caché et compte pour le preneur. En garde contre, il compte pour la défense.'],
+      ['Jouer', 'On fournit la couleur demandée. Si on n’en a pas, on coupe à l’atout. À l’atout, on doit monter sur le plus fort déjà posé, si on peut. Sans la couleur ni atout, on joue ce qu’on veut.'],
+      ['L’excuse', 'Elle se joue quand on veut et ne gagne pas le pli. Elle reste à son camp, qui donne une petite carte en échange. Jouée au dernier pli, elle passe à l’autre camp.'],
+      ['Compter les cartes', 'Bout et roi 4,5. Dame 3,5. Cavalier 2,5. Valet 1,5. Les autres cartes 0,5. On compte deux par deux : un roi et une petite carte font 5, deux petites cartes font 1. Le jeu entier fait 91.'],
+      ['La marque', 'On prend l’écart entre les points faits et les points à faire, on ajoute 25, puis on multiplie : prise par 1, garde par 2, garde sans par 4, garde contre par 6. Chaque défenseur donne ce total au preneur s’il gagne, ou le reçoit s’il chute. Le total de la table fait toujours zéro.'],
+      ['Petit au bout', 'Le camp qui gagne le dernier pli avec le petit dedans marque 10 points, multipliés comme le contrat, même s’il perd la donne.'],
+      ['Poignée', 'Avant de jouer sa première carte, on peut montrer ses atouts. À 4 : 10 atouts valent 20, 13 valent 30, 15 valent 40. La prime va au camp qui gagne la donne.'],
+      ['Chelem', 'Faire tous les plis. Annoncé et réussi : 400. Réussi sans l’annoncer : 200. Annoncé et raté : 200 de moins. Si c’est la défense qui fait tous les plis, chaque défenseur reçoit 200.'],
+      ['À 3', '24 cartes chacun, données 4 par 4, et 6 au chien. Poignées : 13, 15 ou 18 atouts. Le preneur marque deux fois le total. Un demi-point s’arrondit pour le camp qui gagne la donne.'],
+      ['À 5', '15 cartes chacun et 3 au chien. Le preneur appelle un roi : celui qui l’a joue avec lui, sans le dire. Le preneur prend deux tiers du total, son partenaire un tiers. Si le roi est au chien ou dans sa main, il joue seul contre quatre. Poignées : 8, 10 ou 13 atouts.'],
+      ['Petit sec', 'Un joueur qui a le petit pour seul atout, sans l’excuse, le dit avant les enchères. On montre son jeu et on redonne.']
+    ],
+    sources: [
+      ['Règlement du tarot, donnes libres (FF Tarot)', 'https://fftarot.fr/assets/documents/ReglementFFT_DonnesLibres.pdf']
+    ]
+  },
   autre: {
     nom: 'Autre jeu', lieu: 'Table', lieux: 'tables', partie: 'partie', points: 'points', couleur: '#44546a',
     base: { cible: 0, exA: 1, exB: 0, duree: 20, lieux: 2, classement: 'victoires', departage: 'diff', nul: false, surnombre: false, rondes: 4 },
@@ -120,7 +148,7 @@ const JEUX = {
       babyfoot: { nom: 'Baby-foot de bar', aide: 'Le premier à 10 buts', taille: 2, equipes: [1, 2], p: { cible: 10, exA: 10, exB: 5, duree: 12 } },
       babyfootc: { nom: 'Baby-foot compétition', aide: '3 manches gagnantes de 5 buts', taille: 2, equipes: [1, 2], p: { cible: 3, exA: 3, duree: 25 } },
       billard: { nom: 'Billard', aide: 'Blackball, en 2 manches gagnantes', taille: 1, equipes: [1, 2], p: { cible: 2, exA: 2, duree: 25 } },
-      tarot: { nom: 'Tarot', aide: 'Chacun pour soi, par tables de 4', taille: 1, format: 'place' },
+      tarot: { nom: 'Tarot', aide: 'Chacun pour soi, par tables de 4', taille: 1, format: 'place', cache: true },
       poker: { nom: 'Poker (classement)', aide: 'On note l’ordre d’arrivée', taille: 1, format: 'place' },
       quiz: { nom: 'Quiz', aide: 'On classe les scores à la fin', taille: 1, equipes: [1, 2, 3, 4], format: 'place' },
       libre: { nom: 'Jeu libre', aide: 'À vous de choisir', taille: 1, equipes: [1, 2, 3, 4] }
@@ -128,13 +156,11 @@ const JEUX = {
     regles: [
       ['Baby-foot', 'À 1 contre 1 ou 2 contre 2. Au bar, on joue le plus souvent en 10 buts. En compétition, il faut gagner 3 manches de 5 buts et les roulettes sont interdites. Celui qui encaisse remet la balle en jeu.'],
       ['Billard (blackball)', 'Chacun empoche les billes de sa couleur, puis la noire. Empocher la noire trop tôt fait perdre la partie. Après une faute, l’adversaire a un coup libre, puis il joue sa visite.'],
-      ['Tarot', 'La règle générale est à 4, chacun pour soi, le preneur seul contre les trois autres. Points à faire selon les bouts : aucun 56, un 51, deux 41, trois 36. On ajoute 25 et on multiplie : prise par 1, garde par 2, garde sans par 4, garde contre par 6. On classe sur le total.'],
       ['Quiz et jeu libre', 'Choisissez le nom, les points et la formule dans les réglages. L’appli s’occupe du tirage et du classement.']
     ],
     sources: [
       ['Baby-foot, règles officielles et de bar', 'https://www.baby-foot.com/regles-baby-foot/'],
-      ['Blackball International, règles 2024 (en anglais)', 'https://www.slideshare.net/slideshow/blackball-international-rules-2024-v1-pdf/270364087'],
-      ['Règlement du tarot, donnes libres (FF Tarot)', 'https://fftarot.fr/assets/documents/ReglementFFT_DonnesLibres.pdf']
+      ['Blackball International, règles 2024 (en anglais)', 'https://www.slideshare.net/slideshow/blackball-international-rules-2024-v1-pdf/270364087']
     ]
   }
 };
