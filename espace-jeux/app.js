@@ -92,7 +92,7 @@ function vAccueil() {
   vue.innerHTML = `<header class="tetiere accueil"><img src="../logo.webp" alt="" width="240" height="228"><div><h1>Espace jeux</h1><p class="sous">Choisissez un jeu, l’appli compte les points. À Monjbar, on gagne des Pélicoins.</p></div></header>
   ${vifs.length ? `<section class="pile"><h2>À reprendre</h2>${liste(vifs)}</section>` : ''}
   <section class="pile"><h2>On joue à quoi ?</h2><div class="jeux duo">
-    ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}${j === 'petanque' ? '' : '/' + v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
+    ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['tarot', '', 'Tarot', 'À 3, 4 ou 5 joueurs'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}${j === 'petanque' || !v ? '' : '/' + v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
     <a class="jeu" style="--jeu:#7a0104" href="poker.html">${ico('poker')}<b>Poker</b><span>Horloge, blindes et tables</span></a></div></section>
   <section><a class="conc grand" href="#/tableau">${ico('autre')}<span><b>Le tableau de Monjbar</b><small>Les Pélicoins gagnés au bar.</small></span>${trait('suite')}</a></section>
   <section class="pile" id="concours"><div class="rang entre"><h2>Concours</h2><a class="b" href="#/nouveau">Faire un concours</a></div>
@@ -156,7 +156,7 @@ function vNouveau() {
   const c = D.c, tete = entete('Nouveau concours', { retour: ['#/', 'Accueil'], bas: `<ol class="etapes">${['Les jeux', 'Les inscrits', 'La formule'].map((t, i) => `<li class="${D.n === i + 1 ? 'on' : D.n > i + 1 ? 'fait' : ''}" ${D.n === i + 1 ? 'aria-current="step"' : ''}><i>${D.n > i + 1 ? '✓' : i + 1}</i>${t}</li>`).join('')}</ol>` });
   const pied = (t, ok) => `<div class="pile pied"><p class="err" role="alert">${esc(D.err)}</p><div class="rang">${D.n > 1 ? '<button class="b" data-a="prec">Retour</button>' : ''}${ok || `<button class="b pri xl" data-a="suiv">${t}</button>`}</div></div>`;
   if (D.n === 1) {
-    vue.innerHTML = tete + `<section class="pile"><h2>À quoi joue-t-on ?</h2><p class="soft">Un seul jeu, ou plusieurs pour un concours jumelé avec un classement général.</p><div class="jeux duo">${Object.keys(J.JEUX).map(k => `<button class="jeu" style="--jeu:${J.JEUX[k].couleur}" data-a="jeu" data-x="${k}" aria-pressed="${c.epreuves.some(e => e.jeu === k)}">${ico(k)}<b>${J.JEUX[k].nom}</b><span>${{ petanque: 'Doublette, triplette, provençal…', belote: 'Classique, coinche, à annonces…', flechettes: '301, 501, cricket, killer…', autre: 'Baby-foot, tarot, billard, quiz…' }[k]}</span></button>`).join('')}</div></section>
+    vue.innerHTML = tete + `<section class="pile"><h2>À quoi joue-t-on ?</h2><p class="soft">Un seul jeu, ou plusieurs pour un concours jumelé avec un classement général.</p><div class="jeux duo">${Object.keys(J.JEUX).map(k => `<button class="jeu" style="--jeu:${J.JEUX[k].couleur}" data-a="jeu" data-x="${k}" aria-pressed="${c.epreuves.some(e => e.jeu === k)}">${ico(k)}<b>${J.JEUX[k].nom}</b><span>${{ petanque: 'Doublette, triplette, provençal…', belote: 'Classique, coinche, à annonces…', flechettes: '301, 501, cricket, killer…', tarot: 'Chacun pour soi, par tables de 4', autre: 'Baby-foot, billard, quiz…' }[k]}</span></button>`).join('')}</div></section>
     ${c.epreuves.length > 1 ? `<p class="carte"><b>Concours jumelé.</b> Les mêmes ${M.estTournante(c) ? 'joueurs font' : 'équipes font'} les ${c.epreuves.length} épreuves, et l’appli additionne tout.${D.force ? ' Ces jeux ne se jouent pas avec le même nombre de partenaires : chacun joue donc pour soi, et l’appli forme les équipes à chaque partie.' : ''}</p>` : ''}
     ${c.epreuves.map((e, i) => `<section class="pile" ${i ? '' : 'id="variantes"'} style="--jeu:${couleur(e)}"><div class="rang"><h2>${esc(J.JEUX[e.jeu].nom)}, quelle variante ?</h2>${c.epreuves.length > 1 ? `<button class="b lien pousse" data-a="oter" data-x="${i}">Retirer</button>` : ''}</div><div class="choix">${J.variantes(e.jeu).map(([k, v]) => `<button class="ch" data-a="variante" data-i="${i}" data-x="${k}" aria-pressed="${e.variante === k}"><b>${esc(v.nom)}</b><span>${esc(v.aide)}</span></button>`).join('')}</div>${c.epreuves.findLastIndex(x => x.jeu === e.jeu) === i ? `<div><button class="b lien" data-a="doubler" data-x="${e.jeu}">Ajouter une autre épreuve : ${esc(J.JEUX[e.jeu].nom.toLowerCase())}</button></div>` : ''}</section>`).join('')}` + pied('Continuer');
   } else if (D.n === 2) {
@@ -338,12 +338,13 @@ let libre = null;
 const maxMene = e => (e.jeu === 'petanque' && e.taille === 1 ? 3 : 6);
 /* À la pétanque, on choisit en haut de la partie si on joue seul, à deux ou à trois. Le dernier choix revient la fois suivante. */
 const FORMES = { petanque: [['tete', '1 contre 1', '3 boules chacun'], ['doublette', '2 contre 2', '3 boules chacun'], ['triplette', '3 contre 3', '2 boules chacun']] }, cleForme = j => 'monjaux-forme:' + j;
+const lireK = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (x) { return d; } }, ecrire = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (y) {} };
 function vLibre(jeu, v) {
+  if (jeu === 'tarot') return vTarot(v);
   const F = Object.prototype.hasOwnProperty.call(FORMES, jeu) ? FORMES[jeu] : null;
   if (F && !v) { let d = ''; try { d = localStorage.getItem(cleForme(jeu)); } catch (x) {} location.replace('#/marque/' + jeu + '/' + (F.some(x => x[0] === d) ? d : 'doublette')); return; }
   if (F && F.some(x => x[0] === v)) try { localStorage.setItem(cleForme(jeu), v); } catch (x) {}
   const js = Object.prototype.hasOwnProperty.call(J.JEUX, jeu) && J.JEUX[jeu]; if (!js || !Object.prototype.hasOwnProperty.call(js.variantes, v)) { location.hash = '#/'; return; }
-  const lireK = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (x) { return d; } }, ecrire = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (y) {} };
   const e = M.nouvelleEpreuve(jeu, v), k = 'monjaux-libre:' + jeu + v, kf = 'monjaux-fil:' + jeu + v, n = js.variantes[v].taille, s = lireK(k, {});
   let fil = lireK(kf, []); if (!Array.isArray(fil)) fil = [];
   const eq = i => Array.from({ length: n }, (_, m) => (s.eq && s.eq[i] && s.eq[i][m]) || '');
@@ -378,7 +379,7 @@ function vLibre(jeu, v) {
   vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'], sous: F && F.some(x => x[0] === v) ? '' : esc(M.nomVariante(e)) + '. ' + esc(js.variantes[v].aide) + '.' })}
   ${F ? `<nav class="formes" aria-label="Combien êtes-vous ?">${F.map(([x, t, b]) => `<a href="#/marque/${jeu}/${x}" ${x === v ? 'aria-current="true"' : ''}><b>${esc(js.variantes[x].nom)}</b><span>${t}</span><small>${b}</small></a>`).join('')}</nav>` : ''}
   ${bar ? `<section class="carte pile" id="lj"><h2>Qui joue à Monjbar ?</h2><div class="duel noms-l">${[0, 1].map(i => `<div>${n > 1 ? `<b>${i ? 'Équipe 2' : 'Équipe 1'}</b>` : ''}${libre.eq[i].map((_, m) => champN(i, m)).join('')}</div>`).join('')}</div><p class="soft petit">Avec les noms, la partie rapporte des Pélicoins. <button class="b lien" data-a="hors-bar">Jouer sans les noms</button></p></section>` : ''}
-  ${bar ? '' : `<div class="noms-t" id="nt">${[0, 1].map(i => `<input type="text" maxlength="40" autocomplete="off" enterkeyhint="done" data-t="${i}" value="${esc(T[i])}" placeholder="Nom ${n > 1 ? 'équipe' : 'joueur'} ${i + 1}" aria-label="Nom ${n > 1 ? 'de l’équipe' : 'du joueur'} ${i + 1}, facultatif">`).join('')}</div>`}
+  ${bar ? '' : `<section class="carte pile quij"><h2>Qui joue ?</h2><div class="noms-t" id="nt">${[0, 1].map(i => `<label><span class="lab">${n > 1 ? 'Équipe' : 'Joueur'} ${i + 1}</span><input type="text" maxlength="40" autocomplete="off" enterkeyhint="done" data-t="${i}" value="${esc(T[i])}" placeholder="${n > 1 ? 'Nom' : 'Prénom'}"></label>`).join('')}</div><p class="soft petit">Si vous voulez. Les noms restent sur ce téléphone.</p></section>`}
   <div id="manche"></div><div id="mq"></div><div id="fil"></div>
   <details class="carte"><summary>Règles de la partie</summary><div class="pile"><div class="champs">${jeu !== 'belote' ? champ(J.CHAMPS.find(x => x.k === 'cible'), libre.cible, 'data-ch="p.cible"', e) : ''}${champsOptions(ed(), 0)}</div><div><a class="b lien" href="#/regles/${esc(jeu)}">Lire les règles du jeu</a></div></div></details>
   ${bar ? '' : '<div class="rang"><button class="b lien" data-a="ici">Vous êtes à Monjbar ? Gagnez des Pélicoins</button></div>'}`;
@@ -388,6 +389,38 @@ function vLibre(jeu, v) {
   vLibre.lieu = id => { libre.lieu = id; B.choisir(id); sauver(); vLibre(jeu, v); };
   vLibre.vider = () => { fil = fil.filter(x => x.id === libre.id); ecrire(kf, fil); dFil(); };
   feuille();
+}
+
+/* Le tarot : chacun pour soi, à 3, 4 ou 5. On écrit les prénoms si on veut, partout. À Monjbar, avec tous les prénoms et au moins un tour de donne, la partie entre au tableau : celui qui est en tête la gagne. */
+function vTarot(v) {
+  const kc = cleForme('tarot'), N = ['3', '4', '5'];
+  if (!N.includes(v)) { let d = ''; try { d = localStorage.getItem(kc); } catch (x) {} location.replace('#/marque/tarot/' + (N.includes(d) ? d : '4')); return; }
+  try { localStorage.setItem(kc, v); } catch (x) {}
+  const n = +v, js = J.JEUX.tarot, k = 'monjaux-libre:tarot' + v, kf = 'monjaux-fil:tarot' + v, s = lireK(k, {});
+  let fil = lireK(kf, []); if (!Array.isArray(fil)) fil = [];
+  libre = { noms: Array.from({ length: n }, (_, i) => B.propre(Array.isArray(s.noms) ? s.noms[i] : '')), f: Array.isArray(s.f) ? s.f : [], id: s.id || M.uid(), t: s.t || 0, lieu: B.dernier() };
+  const bar = libre.lieu === 'bar', sauver = () => ecrire(k, libre), nom = i => libre.noms[i] || 'Joueur ' + (i + 1), calc = () => M.F.tarot(libre.f, { joueurs: n });
+  const compter = () => {
+    if (!bar) return false;
+    const r = calc(), L = libre.noms.map(B.propre), max = Math.max(...r.s), g = r.s.indexOf(max), seul = r.s.filter(x => x === max).length === 1;
+    if (L.some(x => !x) || new Set(L.map(B.cleNom)).size < n || libre.f.length < n) { B.noter(libre.id, 'bar', null); return false; }
+    return B.noterPartie(libre.id, 'bar', { nom: js.nom, t: libre.t || Date.now(), jeu: 'tarot', variante: v, a: [L[g]], b: L.filter((_, i) => i !== g), r: seul ? 'a' : 'n' });
+  };
+  const etat = () => { const p = $('#tqe'); if (!p) return; const L = libre.noms.map(B.propre), m = n - libre.f.length; p.textContent = L.some(x => !x) ? 'Avec tous les prénoms, la partie rapporte des Pélicoins.' : new Set(L.map(B.cleNom)).size < n ? 'Le même prénom est écrit deux fois : la partie ne compte pas dans le tableau.' : m > 0 ? `Encore ${m > 1 ? m + ' donnes' : 'une donne'} et la partie entre au tableau de Monjbar.` : 'La partie est au tableau de Monjbar. Celui qui est en tête la gagne.'; };
+  const dFil = () => { $('#fil').innerHTML = fil.length ? `<section class="carte pile"><div class="rang entre"><h2>Parties jouées</h2><button class="b lien" data-a="fil-vider">Effacer</button></div><ol class="fil">${fil.map((x, i) => { const max = Math.max(...x.s); return `<li><span>Partie ${i + 1}</span>${x.s.map((p, j) => [p, j]).sort((a, b) => b[0] - a[0]).map(([p, j]) => `<b class="${p === max ? 'g' : ''}">${esc(x.n[j])} ${p < 0 ? '−' : ''}${Math.abs(p)}</b>`).join('')}</li>`; }).reverse().join('')}</ol></section>` : ''; };
+  const feuille = () => window.Marque.tarot($('#mq'), { n, noms: libre.noms.slice(), f: libre.f, couleur: js.couleur,
+    change: f => { if (!libre.f.length && f.length) libre.t = Date.now(); libre.f = f; sauver(); const c = compter(); etat(); if (c && f.length === n) toast('Partie ajoutée au tableau de Monjbar.'); },
+    neuve: async () => { if (!await confirmer('Nouvelle partie ?', 'Celle-ci s’arrête là. Ses scores sont gardés dans la liste, et les prénoms restent.', 'Oui, nouvelle partie')) return; fil.push({ t: libre.t || Date.now(), n: libre.noms.map((_, i) => nom(i)), s: calc().s }); fil = fil.slice(-40); ecrire(kf, fil); libre.id = M.uid(); libre.f = []; libre.t = 0; sauver(); feuille(); dFil(); etat(); window.scrollTo(0, 0); } });
+  vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'] })}
+  <nav class="formes" aria-label="Combien êtes-vous ?">${[['3', '24 cartes chacun'], ['4', '18 cartes chacun'], ['5', 'On appelle un roi']].map(([x, t]) => `<a href="#/marque/tarot/${x}" ${x === v ? 'aria-current="true"' : ''}><b>À ${x}</b><span>${t}</span></a>`).join('')}</nav>
+  <section class="carte pile quij" id="lj"><h2>${bar ? 'Qui joue à Monjbar ?' : 'Qui joue ?'}</h2><div class="noms-t">${libre.noms.map((x, i) => `<label><span class="lab">Joueur ${i + 1}</span><input type="text" ${bar ? 'data-joueur' : ''} maxlength="40" autocomplete="off" enterkeyhint="done" data-t="${i}" value="${esc(x)}" placeholder="Prénom"></label>`).join('')}</div>${bar ? '<p class="soft petit"><span id="tqe"></span> <button class="b lien" data-a="hors-bar">Jouer sans les noms</button></p>' : '<p class="soft petit">Si vous voulez. Les prénoms restent sur ce téléphone.</p>'}</section>
+  <div id="mq"></div><div id="fil"></div>
+  <div class="rang"><a class="b lien" href="#/regles/tarot">Lire les règles du tarot</a>${bar ? '' : '<button class="b lien" data-a="ici">Vous êtes à Monjbar ? Gagnez des Pélicoins</button>'}</div>`;
+  const poser = x => { const t = x.target; if (!t.dataset.t) return false; libre.noms[+t.dataset.t] = B.propre(t.value); sauver(); $('#mq').renommer(libre.noms.slice()); return true; };
+  $('#lj').oninput = x => { if (!bar) poser(x); }; $('#lj').onchange = x => { x.stopPropagation(); if (poser(x)) { compter(); etat(); } }; $('#lj').onkeydown = x => { if (x.key === 'Enter' && x.target.dataset.t) x.target.blur(); };
+  vLibre.lieu = id => { libre.lieu = id; B.choisir(id); sauver(); vTarot(v); };
+  vLibre.vider = () => { fil = []; ecrire(kf, fil); dFil(); };
+  feuille(); dFil(); etat();
 }
 
 /* ---------- suivre avec un code ---------- */
@@ -474,6 +507,17 @@ const pageCode = (code, t) => ({ t, h: `<div class="tvcode"><div class="qr">${B.
 /* Fiche des valeurs : deux colonnes à la belote, quatre à la coinche. Chaque colonne fait 152, et 162 avec le dernier pli. */
 const CARTES = [['As', 11, 11, 19, 6], ['Dix', 10, 10, 10, 5], ['Roi', 4, 4, 4, 3], ['Dame', 3, 3, 3, 2], ['Valet', 20, 2, 2, 13], ['Neuf', 14, 0, 0, 9], ['Huit', 0, 0, 0, 0], ['Sept', 0, 0, 0, 0]];
 function dlgCartes(mode) {
+  if (mode === 'tarot') {
+    const L = (T, R) => `<h3>${T}</h3><dl class="vals">${R.map(([x, y]) => `<div><dt>${x}</dt><dd>${y}</dd></div>`).join('')}</dl>`;
+    dlg.innerHTML = `<div class="dlg"><h2>Valeur des cartes</h2><dl class="vals">${[['Bout : le 21, le petit, l’excuse', '4,5'], ['Roi', '4,5'], ['Dame', '3,5'], ['Cavalier', '2,5'], ['Valet', '1,5'], ['Toute autre carte', '0,5']].map(([x, y]) => `<div><dt>${x}</dt><dd>${y}</dd></div>`).join('')}</dl>
+    <p class="soft petit">On compte les cartes deux par deux. Une petite carte avec un roi ou un bout fait 5, avec une dame 4, avec un cavalier 3, avec un valet 2. Deux petites cartes font 1. Le jeu entier fait 91.</p>
+    ${L('Points à faire par le preneur', [['Sans bout', 56], ['Avec 1 bout', 51], ['Avec 2 bouts', 41], ['Avec 3 bouts', 36]])}
+    ${L('La marque : 25 + l’écart, multipliés', [['Prise, ou petite', '× 1'], ['Garde', '× 2'], ['Garde sans le chien', '× 4'], ['Garde contre le chien', '× 6']])}
+    ${L('Les primes', [['Petit au bout, multiplié comme le contrat', 10], ['Poignée simple', 20], ['Poignée double', 30], ['Poignée triple', 40], ['Chelem réussi sans l’annoncer', 200], ['Chelem annoncé et réussi', 400], ['Chelem annoncé et raté', '−200']])}
+    ${L('Atouts pour une poignée simple, double, triple', [['À 3 joueurs', '13, 15, 18'], ['À 4 joueurs', '10, 13, 15'], ['À 5 joueurs', '8, 10, 13']])}
+    <p class="soft petit">La poignée va au camp qui gagne la donne. Le petit au bout va au camp qui le fait, même s’il perd.</p></div>`;
+    if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; return;
+  }
   const co = mode === 'coinche', n = co ? 4 : 2, T = ['Atout', co ? 'Hors atout' : 'Autres couleurs', 'Sans atout', 'Tout atout'].slice(0, n), ligne = L => `<dl class="vals">${L.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
   dlg.innerHTML = `<div class="dlg"><h2>Valeur des cartes</h2><div class="seg egal" role="group" aria-label="Quel jeu ?">${[['belote', 'Belote'], ['coinche', 'Coinche']].map(([k, t]) => `<button data-a="cartes" data-x="${k}" aria-pressed="${k === (co ? 'coinche' : 'belote')}" style="--jeu:var(--bd2)">${t}</button>`).join('')}</div>
   <table class="vc"><thead><tr><th scope="col">Carte</th>${T.map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${CARTES.map(c => `<tr><th scope="row">${c[0]}</th>${c.slice(1, n + 1).map(v => `<td class="${v > 11 ? 'fort' : v ? '' : 'nul'}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -484,7 +528,7 @@ function dlgCartes(mode) {
   if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
 }
 function vRegles(ouvre) {
-  vue.innerHTML = `${entete('Les règles, simplement', { sous: 'Touchez un jeu pour lire ses règles.' })}<div class="regles">${Object.keys(J.JEUX).map(k => `<details class="carte" ${ouvre === k ? 'open' : ''}><summary>${ico(k)}<span>${J.JEUX[k].nom}</span></summary><dl>${J.JEUX[k].regles.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>${k === 'belote' ? '<div><button class="b" data-a="cartes" data-x="belote">Valeur des cartes</button></div>' : ''}<div class="src"><p class="soft petit">Règles vérifiées le ${new Date(J.VERIFIE + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} dans ces textes :</p><ul>${J.JEUX[k].sources.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')}</ul></div></details>`).join('')}
+  vue.innerHTML = `${entete('Les règles, simplement', { sous: 'Touchez un jeu pour lire ses règles.' })}<div class="regles">${Object.keys(J.JEUX).map(k => `<details class="carte" ${ouvre === k ? 'open' : ''}><summary>${ico(k)}<span>${J.JEUX[k].nom}</span></summary><dl>${J.JEUX[k].regles.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>${k === 'belote' || k === 'tarot' ? `<div><button class="b" data-a="cartes" data-x="${k}">Valeur des cartes</button></div>` : ''}<div class="src"><p class="soft petit">Règles vérifiées le ${new Date(J.VERIFIE + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} dans ces textes :</p><ul>${J.JEUX[k].sources.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')}</ul></div></details>`).join('')}
   <details class="carte"><summary>${ico('autre')}<span>Les formules de concours</span></summary><dl>${Object.values(J.FORMATS).map(f => `<div><dt>${f.nom}</dt><dd>${f.aide}</dd></div>`).join('')}<div><dt>Mêlée</dt><dd>On change de partenaire à chaque partie. Chacun est classé sur ses propres résultats.</dd></div><div><dt>Consolante</dt><dd>Un deuxième tableau pour ceux qui perdent au début. Personne ne rentre chez soi après un seul match.</dd></div><div><dt>Exempt</dt><dd>Quand le nombre est impair, quelqu’un ne joue pas et marque une victoire, ou un score moyen à la belote. L’appli évite que ce soit deux fois le même.</dd></div><div><dt>Concours jumelé</dt><dd>Plusieurs jeux, les mêmes équipes et un seul classement général. Par exemple pétanque et belote.</dd></div></dl></details></div><div class="rang"><a class="b pri" href="#/nouveau">Créer un concours</a><a class="b" href="poker.html#aide">Règles du poker</a></div>`;
 }
 

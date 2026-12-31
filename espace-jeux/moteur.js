@@ -460,6 +460,7 @@ function proposer(c, e, joueurs) {
 }
 
 /* ---------- feuilles de marque ---------- */
+const CHELEM = { fait: 200, annonce: 400, chute: -200 };
 const F = {
   menes(f, o, cible) { const s = [0, 0]; f.forEach(x => { s[x.e] += x.p; }); if (cible) s.forEach((x, i) => { s[i] = Math.min(x, cible); }); return { s, fini: !!cible && Math.max(...s) >= cible }; },
   plusun(f, o, cible) { const s = [0, 0]; f.forEach(x => { s[x.e] = Math.max(0, s[x.e] + x.p); }); return { s, fini: !!cible && Math.max(...s) >= cible }; },
@@ -537,6 +538,22 @@ const F = {
       s[0] += x[0]; s[1] += x[1]; lignes.push({ x, etat });
     });
     return { s, lignes, litige, fini: (!!o.donnes && f.length >= o.donnes) || (!!o.objectif && Math.max(...s) >= o.objectif && s[0] !== s[1]) };
+  },
+  /* Tarot, règlement de la FFT. o.joueurs : 3, 4 ou 5. Une donne : { e : preneur, a : partenaire appelé à 5 (−1 ou absent : seul), c : contrat 1, 2, 4 ou 6,
+     b : bouts de l'attaque, p : points de l'attaque sur 91, pb : petit au bout (0 attaque, 1 défense), pg : prime de poignée 20, 30 ou 40, ch : chelem 'fait', 'annonce' ou 'chute' }.
+     v est ce que chaque défenseur donne au preneur : (25 + écart) × contrat, la poignée au camp qui gagne, le petit au bout × contrat à celui qui le fait, puis le chelem. La somme d'une donne fait toujours zéro. */
+  tarot(f, o) {
+    const n = [3, 4, 5].includes(+o.joueurs) ? +o.joueurs : 4, s = Array(n).fill(0), borne = (x, max) => Math.min(max, Math.max(0, Math.round(+x) || 0));
+    const lignes = f.map(d => {
+      const e = borne(d.e, n - 1), c = [1, 2, 4, 6].includes(+d.c) ? +d.c : 1, b = borne(d.b, 3), p = borne(d.p, 91), il = [56, 51, 41, 36][b], ecart = p - il, fait = ecart >= 0;
+      const pb = d.pb === 0 ? 10 : d.pb === 1 ? -10 : 0, pg = [20, 30, 40].includes(+d.pg) ? +d.pg : 0, ch = Object.prototype.hasOwnProperty.call(CHELEM, d.ch) ? d.ch : '';
+      const v = (fait ? 1 : -1) * ((25 + Math.abs(ecart)) * c + pg) + pb * c + (ch ? CHELEM[ch] : 0);
+      const a = n === 5 && Number.isInteger(d.a) && d.a >= 0 && d.a < n && d.a !== e ? d.a : -1, x = Array(n).fill(-v || 0);
+      if (a >= 0) { x[e] = 2 * v; x[a] = v; } else x[e] = (n - 1) * v;
+      x.forEach((y, i) => { s[i] += y; });
+      return { x, e, a, c, b, p, il, ecart, fait, pb: d.pb === 0 || d.pb === 1 ? d.pb : -1, pg, ch, v };
+    });
+    return { s, lignes, n, fini: !!o.donnes && f.length >= o.donnes };
   }
 };
 
