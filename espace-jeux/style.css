@@ -96,7 +96,7 @@ label.ch{padding-right:13px}label.ch::after{display:none}
 .ch input[type=radio]{width:22px;height:22px;accent-color:var(--bd2)}
 .seg{display:inline-flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:42px;min-width:48px;padding:0 13px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1.5px var(--line);background:var(--card);font-weight:700}
-.seg button[aria-pressed=true]{background:var(--jeu);box-shadow:none;color:#fff}
+.seg button[aria-pressed=true]{background:var(--bd2);box-shadow:none;color:#fff}
 .seg.egal{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;max-width:460px;background:var(--card);box-shadow:var(--ombre);border-radius:16px;padding:5px;gap:4px}.seg.egal button{box-shadow:none;padding:0 6px}
 input[type=text],input[type=password],input[type=date],textarea,select{width:100%;min-height:44px;border:1.5px solid #d9cabb;border-radius:12px;background:#fff;padding:8px 11px;font-size:15px}
 input::placeholder,textarea::placeholder{color:#8a766e}
@@ -365,7 +365,7 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
 .mq .carte .seg button{background:#f4ede4;box-shadow:none}
 .mq .seg button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .mq .seg button:active{background:var(--cr)}
-.mq .seg button[aria-pressed=true]{background:var(--jeu);color:#fff;box-shadow:0 2px 7px color-mix(in srgb,var(--jeu) 38%,transparent)}
+.mq .seg button[aria-pressed=true]{background:var(--bd2);color:#fff;box-shadow:0 2px 7px color-mix(in srgb,var(--bd2) 38%,transparent)}
 .mq .seg.trois{margin-inline:auto}
 .mq .carte>div>b{font-size:14.5px;margin-bottom:7px}
 .mq .carte>.b.pri{min-height:48px;font-size:16px;margin-top:3px}
