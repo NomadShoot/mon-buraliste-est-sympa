@@ -26,6 +26,7 @@ main{max-width:calc(760px + 2*var(--m));margin:0 auto;padding:14px var(--m) 30px
 section{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(70,20,10,.06),0 6px 20px rgba(70,20,10,.07);padding:14px 16px;margin-bottom:11px}
 h2{font:600 21px/1.2 var(--tit);margin-bottom:6px}
 p+p,ul+p{margin-top:8px}ul{padding-left:19px;margin-top:6px}li+li{margin-top:5px}
+.btn{font-family:inherit;font-size:15px;font-weight:600;color:var(--bd);background:#f0c465;border:0;border-radius:12px;min-height:44px;padding:10px 16px;cursor:pointer}
 footer{background:#3d0506;color:#ecd3ac;font-size:13.5px;padding:20px var(--m) calc(22px + env(safe-area-inset-bottom));text-align:center}
 </style>
 </head>
@@ -37,11 +38,16 @@ footer{background:#3d0506;color:#ecd3ac;font-size:13.5px;padding:20px var(--m) c
 <div class="tete"><h1>Confidentialité</h1><p>Ce que le site enregistre, et comment l’effacer.</p></div>
 <main>
 <section><h2>En bref</h2>
-  <p>Ce site ne pose pas de cookie, n’affiche pas de publicité et ne mesure pas vos visites. Il n’y a pas de compte à créer. C’est pour cela qu’aucune fenêtre « J’accepte / Je refuse » ne s’affiche.</p>
+  <p>Ce site ne pose pas de cookie, n’affiche pas de publicité et ne vous suit pas. Les visites sont comptées de façon anonyme. Il n’y a pas de compte à créer. C’est pour cela qu’aucune fenêtre « J’accepte / Je refuse » ne s’affiche.</p>
   <p>Le responsable est le Bar Tabac PMU Monjaux, 5 Grande Rue, 89210 Brienon-sur-Armançon. Pour toute question : <a href="mailto:contact@monburalisteestsympa.fr">contact@monburalisteestsympa.fr</a> ou <a href="tel:+33757596689">07 57 59 66 89</a>.</p>
 </section>
 <section><h2>Sur votre téléphone</h2>
   <p>L’Espace jeux garde vos parties et vos joueurs dans la mémoire de votre navigateur. La page des tirages y garde votre jeu préféré et vos alertes. Le site garde aussi une copie de ses pages, pour marcher sans réseau. Tout cela sert seulement à faire marcher ce que vous utilisez. Vous l’effacez avec les données du site, dans les réglages du navigateur.</p>
+</section>
+<section id="visites"><h2>Le compteur de visites</h2>
+  <p>Il nous dit combien de visites le site reçoit chaque jour et quelles pages sont les plus vues, pour l’améliorer. À l’ouverture d’une page, votre navigateur envoie le nom de cette page et indique si vous arrivez d’un autre site ou d’une autre page du nôtre.</p>
+  <p>Nous n’enregistrons que des totaux par jour et par page, gardés 25 mois. Pas de cookie, pas d’identifiant, pas d’adresse internet : ces totaux ne permettent pas de vous reconnaître, et seul le gérant les consulte.</p>
+  <p id="compte"><button type="button" class="btn" id="compter" hidden></button><span id="compte-etat" role="status" style="display:block;margin-top:6px"></span></p>
 </section>
 <section><h2>L’Espace jeux</h2>
   <ul>
@@ -62,19 +68,28 @@ footer{background:#3d0506;color:#ecd3ac;font-size:13.5px;padding:20px var(--m) c
 <section><h2>Qui d’autre reçoit des données ?</h2>
   <ul>
     <li><b>GitHub</b> héberge les pages. Il enregistre l’adresse internet des visiteurs, pour la sécurité.</li>
-    <li><b>Cloudflare</b> héberge l’Espace jeux partagé et les alertes. Contre les abus, nous y gardons un court moment une empreinte de l’adresse internet, jamais l’adresse elle-même.</li>
+    <li><b>Cloudflare</b> héberge l’Espace jeux partagé, les alertes et le compteur de visites. Il reçoit votre adresse internet le temps de répondre. Contre les abus du compteur, il s’en sert un instant, sans que nous l’enregistrions. Pour l’Espace jeux, contre les abus, nous y gardons un court moment une empreinte de l’adresse internet, jamais l’adresse elle-même.</li>
     <li><b>Spreadshirt</b> tient la boutique. Les photos des articles viennent de chez lui : il reçoit votre adresse internet quand elles s’affichent. Si vous ouvrez la boutique, vous êtes sur son site, avec ses propres règles et ses cookies.</li>
   </ul>
   <p>GitHub et Cloudflare sont américains. Ils suivent le cadre de protection des données entre l’Europe et les États-Unis. Nous ne vendons ni ne donnons vos données à personne.</p>
 </section>
 <section><h2>Vos droits</h2>
   <p>Vous pouvez demander à voir vos données, à les corriger, à les effacer, à en limiter l’usage, à les récupérer ou vous opposer à leur usage. Écrivez-nous ou passez au comptoir. Pour le tableau de Monjbar, donnez votre pseudo : c’est ce qui nous permet de vous retrouver.</p>
-  <p>Sur le plan légal, les jeux et leur sauvegarde reposent sur le service que vous utilisez. Les alertes et la position reposent sur votre accord, que vous pouvez retirer quand vous voulez. La sécurité et les réponses aux messages reposent sur notre intérêt légitime. Rien n’est obligatoire, mais sans ces données le service concerné ne marche pas.</p>
+  <p>Sur le plan légal, les jeux et leur sauvegarde reposent sur le service que vous utilisez. Les alertes et la position reposent sur votre accord, que vous pouvez retirer quand vous voulez. Le compteur de visites, la sécurité et les réponses aux messages reposent sur notre intérêt légitime. Rien n’est obligatoire, mais sans ces données le service concerné ne marche pas.</p>
   <p>Si notre réponse ne vous convient pas, vous pouvez vous adresser à la CNIL : <a href="https://www.cnil.fr/fr/plaintes">cnil.fr</a>.</p>
 </section>
-<p style="font-size:13.5px;color:#6b5650;padding:4px 2px">Page mise à jour le 30 décembre 2026.</p>
+<p style="font-size:13.5px;color:#6b5650;padding:4px 2px">Page mise à jour le 31 décembre 2026.</p>
 </main>
 <footer><p>Bar Tabac PMU Monjaux, 5 Grande Rue, 89210 Brienon-sur-Armançon · <a href="mentions-legales.html">Mentions légales</a></p></footer>
 <script src="rafraichir.js" defer></script>
+<script src="visite.js" defer></script>
+<script>
+/* Le refus est gardé sur le téléphone, et seulement lui (lu par visite.js) */
+(function () {
+  var b = document.getElementById('compter'), e = document.getElementById('compte-etat'), C = 'monjaux-sans-compter';
+  function dire(clic) { var non = !!localStorage.getItem(C); b.textContent = non ? 'Me compter à nouveau' : 'Ne plus me compter'; b.hidden = false; e.textContent = non ? 'Vos visites ne sont pas comptées sur ce navigateur.' : clic ? 'Vos visites sont à nouveau comptées.' : ''; }
+  try { dire(); b.onclick = function () { if (localStorage.getItem(C)) localStorage.removeItem(C); else localStorage.setItem(C, '1'); dire(true); }; } catch (x) {}
+})();
+</script>
 </body>
 </html>

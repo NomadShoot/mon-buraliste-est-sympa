@@ -18,3 +18,7 @@ Voir `actualites/LISEZMOI.md` pour le détail.
 `tirages/` : page des résultats du mois. `jeux.js` décrit les jeux, `lecture.js` lit et contrôle les fichiers d'historique de fdj.fr, `maj.mjs` écrit `tirages.json` (action GitHub).
 `serveur-tirages/` : Cloudflare Worker `tirages-monjaux`, qui lit les mêmes fichiers toutes les 10 minutes et envoie les notifications. Mise en ligne : `cd serveur-tirages && npx wrangler deploy`.
 Tests : `node tests/tirages.test.mjs`.
+
+### Compteur de visites
+`visite.js`, chargé sur chaque page, envoie la page ouverte à `serveur-visites/` (Cloudflare Worker `visites-monjaux` et sa base D1), qui ne garde que des totaux par jour et par page. Toute nouvelle page : charger `visite.js` et l'ajouter à `PAGES` dans `serveur-visites/worker.js`.
+Les chiffres se lisent sur la page du Worker avec la clé du gérant, jamais dans le dépôt ; le secret `EMPREINTE` est son SHA-256. Mise en ligne : `cd serveur-visites && npx wrangler deploy`.
