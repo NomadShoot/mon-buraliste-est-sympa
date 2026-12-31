@@ -57,7 +57,7 @@ function ouvrir(boite, cfg) {
       </div>`) + tableau(r);
     }
   };
-  /* Belote : une ligne par donne, avec les points marqués et le total qui monte */
+  /* Belote : une ligne par donne, la dernière en haut, avec les points marqués et le total à ce moment */
   const tableau = r => {
     if (!r.lignes.length) return ''; const t = [0, 0], N = cfg.noms;
     const L = r.lignes.map((l, i) => {
@@ -68,7 +68,7 @@ function ouvrir(boite, cfg) {
       if (l.etat !== 'fait') D.push(`<b>${{ chute: 'contrat chuté', dedans: 'dedans', litige: 'litige' }[l.etat]}</b>`);
       return `<tr><td>${i + 1}</td><td><b>${esc(N[e])}</b><small>${D.join(', ')}</small></td>${[0, 1].map(k => `<td><b>${l.x[k]}</b><small>${t[k]}</small></td>`).join('')}</tr>`;
     });
-    return `<section class="carte pile dn"><h2>Donne par donne</h2><table><thead><tr><th scope="col"><abbr title="Donne">N°</abbr></th><th scope="col">Preneur</th>${N.map(n => `<th scope="col">${esc(n)}</th>`).join('')}</tr></thead><tbody>${L.join('')}</tbody><tfoot><tr><th scope="row" colspan="2">Total</th><td>${r.s[0]}</td><td>${r.s[1]}</td></tr></tfoot></table><p class="soft petit">En gras, les points de la donne. En dessous, le total à ce moment.</p></section>`;
+    return `<section class="carte pile dn"><h2>Donne par donne</h2><table><thead><tr><th scope="col"><abbr title="Donne">N°</abbr></th><th scope="col">Preneur</th>${N.map(n => `<th scope="col">${esc(n)}</th>`).join('')}</tr><tr class="tt"><th scope="row" colspan="2">Total</th><td>${r.s[0]}</td><td>${r.s[1]}</td></tr></thead><tbody>${L.reverse().join('')}</tbody></table><p class="soft petit">La dernière donne est en haut. En gras, les points de la donne. En dessous, le total à ce moment.</p></section>`;
   };
   const histo = L => (L.length ? `<details class="hist"><summary>Voir le détail</summary><ol reversed class="soft">${L.slice().reverse().map(x => `<li>${x}</li>`).join('')}</ol></details>` : '');
   function dessiner() {
