@@ -1,6 +1,6 @@
 /* Lit les fichiers d'historique que la FDJ met en téléchargement sur fdj.fr (un zip par jeu, un tirage par ligne, le plus récent d'abord).
    Chaque ligne est contrôlée. Au moindre doute, elle est refusée : mieux vaut ne rien afficher qu'un résultat faux. */
-import { JEUX, paris, repere } from './jeux.js';
+import { AMIGO, JEUX, paris, repere } from './jeux.js';
 const BASE = 'https://www.sto.api.fdj.fr/anonymous/service-draw-info/v3/documentations/1a2b3c4d-9876-4562-b3fc-2c963f66';
 /* Le Joker+ du jour est donné dans le fichier du Keno. */
 export const FICHIERS = {
@@ -103,4 +103,57 @@ export async function recuperer(jeux, fichiers, maintenant = Date.now()) {
     }
   });
   return { jeux, erreurs };
+}
+
+/* ---------- Amigo ---------- */
+/* Le fichier pèse 7 Mo et commence par les tirages les plus récents : on ne lit que son début. */
+export async function telechargerAmigo(assez) {
+  const r = await fetch(BASE + 'afz6', { headers: { Accept: 'application/zip, */*' }, signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`amigo : réponse ${r.status}`);
+  return debutDeZip(r.body, assez);
+}
+/* Déplie un zip au fil de l'eau, jusqu'à ce que « assez(texte) » soit vrai. La dernière ligne, peut-être coupée, est retirée. */
+export async function debutDeZip(flux, assez) {
+  const source = flux.getReader(); let tete = new Uint8Array(0), debut = 0;
+  const lireSource = async () => { const { done, value } = await source.read(); return done ? null : value; };
+  while (!debut || tete.length < debut) {
+    const m = await lireSource(); if (!m) throw new Error('zip incomplet');
+    const x = new Uint8Array(tete.length + m.length); x.set(tete); x.set(m, tete.length); tete = x;
+    if (!debut && tete.length >= 30) {
+      const v = new DataView(tete.buffer); if (v.getUint32(0, true) !== 0x04034b50 || v.getUint16(8, true) !== 8) throw new Error('zip illisible');
+      debut = 30 + v.getUint16(26, true) + v.getUint16(28, true);
+    }
+  }
+  let premier = tete.subarray(debut);
+  const compresse = new ReadableStream({
+    async pull(c) { const m = premier || await lireSource(); premier = null; if (!m) c.close(); else if (m.length) c.enqueue(m); else return this.pull(c); },
+    cancel: () => source.cancel().catch(() => {})
+  });
+  const lecteur = compresse.pipeThrough(new DecompressionStream('deflate-raw')).getReader(), t = new TextDecoder(); let s = '';
+  while (!assez(s)) { const { done, value } = await lecteur.read(); if (done) break; s += t.decode(value, { stream: true }); }
+  lecteur.cancel().catch(() => {});
+  return s.slice(0, s.lastIndexOf('\n') + 1);
+}
+/* Un tirage : { d, h, n: numéros bleus, s: numéros jaunes }. Le numéro du tirage (année, jour de l'année, rang) doit aller avec la date. */
+export function lireAmigo(csv, maintenant = Date.now()) {
+  const L = csv.split(/\r?\n/).filter(x => x.trim()), titres = L.shift().replace(/^\uFEFF/, '').split(';').map(x => x.trim()), tirages = [], refus = [];
+  for (const l of L) {
+    try {
+      const v = l.split(';').map(x => x.trim()); if (v.length < titres.length - 1) throw new Error('ligne incomplète');
+      const c = Object.fromEntries(titres.map((t, i) => [t, v[i] ?? ''])), m = /^(\d\d)(\d\d)(\d{4})$/.exec(c.Date), no = /^(\d{4})(\d{3})\d{3}$/.exec(c.N_du_tirage);
+      if (!m || !no || !/^([01]\d|2[0-3]):[0-5]\d$/.test(c.Heure)) throw new Error('date, heure ou numéro illisible');
+      const d = `${m[3]}-${m[2]}-${m[1]}`; if (new Date(Date.UTC(+no[1], 0, +no[2])).toISOString().slice(0, 10) !== d) throw new Error('le numéro du tirage et la date ne vont pas ensemble');
+      if (d + ' ' + c.Heure > paris(maintenant + 120000)) throw new Error('tirage dans le futur');
+      const suite = (nom, [combien, a, b]) => Array.from({ length: combien }, (_, i) => entier(c[nom + (i + 1)] ?? '', a, b)), n = suite('N', AMIGO.n), s = suite('NJAUNES ', AMIGO.s);
+      if (c['NJAUNES 6']) throw new Error('un numéro de trop'); differents([...n, ...s]);
+      tirages.push({ d, h: c.Heure, n: trier(n), s: trier(s) });
+    } catch (e) { refus.push(`amigo ${l.slice(0, 40)}… : ${e.message}`); }
+  }
+  return { tirages, refus };
+}
+/* Les tirages d'aujourd'hui et d'hier, du plus récent au plus ancien */
+export async function recupererAmigo(maintenant = Date.now()) {
+  const hier = paris(maintenant - 864e5).slice(0, 10), avant = paris(maintenant - 2 * 864e5).slice(0, 10).split('-').reverse().join('');
+  const { tirages, refus } = lireAmigo(await telechargerAmigo(s => s.includes(`;${avant};`) || s.length > ASSEZ), maintenant);
+  return { tirages: tirages.filter(t => t.d >= hier).sort((a, b) => a.d + a.h < b.d + b.h ? 1 : -1), refus };
 }

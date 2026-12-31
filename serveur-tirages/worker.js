@@ -2,7 +2,7 @@
    Un téléphone inscrit = son adresse de notification et les jeux cochés, rien d'autre. L'envoi ne contient aucun texte :
    le téléphone est réveillé, puis lit lui-même le résultat (tirages/sw.js). */
 import { JEUX, attendu, paris, repere } from '../tirages/jeux.js';
-import { ranger, recuperer } from '../tirages/lecture.js';
+import { ranger, recuperer, recupererAmigo } from '../tirages/lecture.js';
 const SITE = 'https://monburalisteestsympa.fr', ORIGINES = [SITE, 'https://www.monburalisteestsympa.fr'];
 const SERVICES = /^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//;
 const MAX = 5000, LOT = 35;
@@ -52,6 +52,13 @@ async function mettreAJour(db, maintenant) {
   if (JSON.stringify(jeux) === JSON.stringify(avant.jeux)) return avant;
   const n = { maj: maintenant, jeux }; await ecrireEtat(db, 'resultats', n); return n;
 }
+async function mettreAmigo(db, maintenant) {
+  try {
+    const { tirages, refus } = await recupererAmigo(maintenant); if (!tirages.length) throw new Error('aucun tirage récent');
+    await ecrireEtat(db, 'amigo', { maj: maintenant, tirages }); if (refus.length) console.log(refus.join('\n'));
+    await ecrireEtat(db, 'journal-amigo', { t: paris(maintenant), n: tirages.length, refus: refus.slice(0, 5) });
+  } catch (e) { console.log('amigo : ' + e.message); await ecrireEtat(db, 'journal-amigo', { t: paris(maintenant), erreur: e.message }); }
+}
 async function prevenir(db, { jeux }, maintenant) {
   const h = paris(maintenant).slice(11), hier = paris(maintenant - 864e5).slice(0, 10);
   if (h < '08:00' || h > '22:30') return; // jamais la nuit
@@ -85,10 +92,16 @@ export default {
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: H });
       if (req.method === 'GET' && p === '/resultats') return rendre(200, await lireEtat(env.DB, 'resultats') || { maj: 0, jeux: {} });
+      if (req.method === 'GET' && p === '/amigo') return rendre(200, await lireEtat(env.DB, 'amigo') || { maj: 0, tirages: [] });
       if (req.method === 'GET' && p === '/cle') return rendre(200, { cle: (await cles(env.DB)).public });
       if (req.method === 'POST' && p === '/abonnement') return permis ? rendre(...await abonner(req, env.DB)) : rendre(403, { erreur: 'Refusé.' });
       return rendre(404, { erreur: 'Introuvable.' });
     } catch (e) { console.log(e.stack); return rendre(500, { erreur: 'Le serveur a un souci. Réessayez plus tard.' }); }
   },
-  async scheduled(ev, env) { const t = Date.now(); await prevenir(env.DB, await mettreAJour(env.DB, t), t); }
+  /* L'Amigo passe en dernier : une panne chez lui ne touche ni les autres jeux ni les notifications. */
+  async scheduled(ev, env) {
+    const t = Date.now();
+    try { await prevenir(env.DB, await mettreAJour(env.DB, t), t); } catch (e) { console.log(e.stack); }
+    await mettreAmigo(env.DB, t);
+  }
 };

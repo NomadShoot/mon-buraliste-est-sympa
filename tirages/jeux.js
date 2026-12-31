@@ -8,6 +8,8 @@ export const JEUX = {
   keno: { nom: 'Keno', n: [16, 1, 56], mult: 'Multiplicateur', jours: [0, 1, 2, 3, 4, 5, 6], h: '20:00' },
   joker: { nom: 'Joker+', chiffres: 7, jours: [0, 1, 2, 3, 4, 5, 6], h: '20:00' }
 };
+/* L'Amigo est à part : un tirage toutes les 5 minutes. On garde aujourd'hui et hier, sans notification. */
+export const AMIGO = { nom: 'Amigo', n: [7, 1, 28], s: [5, 1, 28] };
 const P = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 /* « 2026-12-29 21:42 » à l'heure de Paris */
 export const paris = t => P.format(t);
