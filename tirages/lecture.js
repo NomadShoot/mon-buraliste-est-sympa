@@ -151,9 +151,13 @@ export function lireAmigo(csv, maintenant = Date.now()) {
   }
   return { tirages, refus };
 }
-/* Les tirages d'aujourd'hui et d'hier, du plus récent au plus ancien */
-export async function recupererAmigo(maintenant = Date.now()) {
-  const hier = paris(maintenant - 864e5).slice(0, 10), avant = paris(maintenant - 2 * 864e5).slice(0, 10).split('-').reverse().join('');
-  const { tirages, refus } = lireAmigo(await telechargerAmigo(s => s.includes(`;${avant};`) || s.length > ASSEZ), maintenant);
-  return { tirages: tirages.filter(t => t.d >= hier).sort((a, b) => a.d + a.h < b.d + b.h ? 1 : -1), refus };
+/* Les tirages d'aujourd'hui et d'hier, du plus récent au plus ancien.
+   Avec des tirages déjà connus, on ne relit que la dernière heure et la suite : le serveur a peu de temps de calcul. */
+export async function recupererAmigo(connus = [], maintenant = Date.now()) {
+  const hier = paris(maintenant - 864e5).slice(0, 10), chiffres = d => d.split('-').reverse().join(''), borne = connus[12];
+  const fin = borne ? `;${chiffres(borne.d)};${borne.h};` : `;${chiffres(paris(maintenant - 2 * 864e5).slice(0, 10))};`;
+  let csv = await telechargerAmigo(s => s.includes(fin) || s.length > ASSEZ);
+  if (borne) { const k = csv.indexOf(fin); if (k > 0) csv = csv.slice(0, csv.lastIndexOf('\n', k) + 1); }
+  const { tirages, refus } = lireAmigo(csv, maintenant), M = new Map([...connus, ...tirages].map(t => [t.d + t.h, t]));
+  return { tirages: [...M.values()].filter(t => t.d >= hier).sort((a, b) => a.d + a.h < b.d + b.h ? 1 : -1), refus, lus: tirages.length };
 }

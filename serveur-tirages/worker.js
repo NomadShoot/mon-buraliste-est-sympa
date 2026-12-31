@@ -54,9 +54,9 @@ async function mettreAJour(db, maintenant) {
 }
 async function mettreAmigo(db, maintenant) {
   try {
-    const { tirages, refus } = await recupererAmigo(maintenant); if (!tirages.length) throw new Error('aucun tirage récent');
+    const { tirages, refus, lus } = await recupererAmigo((await lireEtat(db, 'amigo') || {}).tirages, maintenant); if (!tirages.length) throw new Error('aucun tirage récent');
     await ecrireEtat(db, 'amigo', { maj: maintenant, tirages }); if (refus.length) console.log(refus.join('\n'));
-    await ecrireEtat(db, 'journal-amigo', { t: paris(maintenant), n: tirages.length, refus: refus.slice(0, 5) });
+    await ecrireEtat(db, 'journal-amigo', { t: paris(maintenant), n: tirages.length, lus, refus: refus.slice(0, 5) });
   } catch (e) { console.log('amigo : ' + e.message); await ecrireEtat(db, 'journal-amigo', { t: paris(maintenant), erreur: e.message }); }
 }
 async function prevenir(db, { jeux }, maintenant) {
