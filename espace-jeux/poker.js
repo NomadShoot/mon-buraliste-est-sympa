@@ -32,6 +32,8 @@ function poserPauses() {
 const ici = () => S.n[S.i], numero = i => S.n.slice(0, i + 1).filter(l => l.t === 'l').length;
 function virtuel() { const p = [...S.n].reverse().find(l => l.t === 'l') || { bb: 100, ante: 0 }; return { t: 'l', sb: p.bb, bb: p.bb * 2, ante: p.ante * 2, d: S.c.duree }; }
 const apres = i => S.n.slice(i + 1).find(l => l.t === 'l') || virtuel();
+/* Les blindes d'avant et d'après, sans s'arrêter sur les pauses : elles restent dans la bande du bas et arrivent seules quand le temps est écoulé */
+const avantI = () => { let i = S.i - 1; while (i >= 0 && S.n[i].t === 'p') i--; return i; }, apresI = () => { let i = S.i + 1; while (i < S.n.length && S.n[i].t === 'p') i++; return i; };
 function aller(i) { i = Math.max(0, i); while (i >= S.n.length) S.n.push(virtuel()); S.i = i; S.reste = ici().d * 6e4; }
 function garder() { sauve = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, tourne: false })); } catch (e) {} }
 const inscrits = () => (S.js.length ? S.js.length : S.c.joueurs), vifs = () => (S.js.length ? S.js.filter(j => !j.out).length : S.vifs);
@@ -66,6 +68,7 @@ function dTout() {
   $('titre').textContent = c.nom; $('niv').textContent = p ? 'Pause' : 'Niveau ' + numero(S.i); $('blab').textContent = p ? 'Reprise à' : 'Blindes';
   $('blindes').textContent = fmt(q.sb) + ' / ' + fmt(q.bb); $('ante').textContent = q.ante ? 'Ante ' + fmt(q.ante) : '';
   $('suivant').innerHTML = 'Ensuite : <b>' + (nx.t === 'p' ? 'pause de ' + nx.d + ' min' : fmt(nx.sb) + ' / ' + fmt(nx.bb)) + '</b>';
+  const av = S.n[avantI()], ap = apres(S.i), bl = (t, x) => `<small>${t}</small><b>${x ? fmt(x.sb) + ' / ' + fmt(x.bb) : '—'}</b>`; $('bPrec').innerHTML = bl('Revenir à', av); $('bPrec').disabled = !av; $('bSuiv').innerHTML = bl('Passer à', ap);
   $('iJ').innerHTML = vifs() + ' <small>sur ' + inscrits() + '</small>'; $('bElim').disabled = vifs() <= 1;
   const jet = inscrits() * c.tapis + S.rec * c.recTapis, moy = jet / Math.max(1, vifs()); $('iT').textContent = fmt(moy); $('iTb').textContent = plur(Math.round(moy / q.bb), 'grosse') + (Math.round(moy / q.bb) > 1 ? ' blindes' : ' blinde');
   $('iR').textContent = S.rec; $('iLots').innerHTML = lots();
@@ -182,8 +185,7 @@ function accueil() {
 function demander(t, oui) { dlg.onclose = null; dlg.innerHTML = `<div class="p"><h2>${t}</h2><div class="rang"><button class="b pri" data-d="oui">Oui</button><button class="b" data-d="non">Non, revenir</button></div></div>`; dlg.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; dlg.close(); if (b.dataset.d === 'oui') oui(); }; dlg.showModal(); }
 document.querySelector('.ongl').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { if (b.dataset.t !== 'aide') history.replaceState(null, '', location.pathname); onglet(b.dataset.t); } };
 $('bGo').onclick = basculer; $('bNeuf').onclick = accueil;
-$('bPrec').onclick = () => { audio(); aller(S.i - 1); annonce(); change(); }; $('bSuiv').onclick = () => { audio(); aller(S.i + 1); annonce(); change(); };
-$('bPlus').onclick = () => { S.reste += 6e4; change(); }; $('bMoins').onclick = () => { S.reste = Math.max(1000, S.reste - 6e4); change(); };
+$('bPrec').onclick = () => { const i = avantI(); if (i < 0) return; audio(); aller(i); annonce(); change(); }; $('bSuiv').onclick = () => { audio(); aller(apresI()); annonce(); change(); };
 $('bRp').onclick = () => { S.rec++; change(); }; $('bRm').onclick = () => { S.rec = Math.max(0, S.rec - 1); change(); };
 $('bElim').onclick = () => {
   if (S.js.length) { dlg.onclose = null; dlg.innerHTML = `<div class="p"><h2>Qui est éliminé ?</h2><div class="rang">${S.js.filter(j => !j.out).map(j => `<button class="b" data-d="${j.id}">${esc(j.nom)}</button>`).join('')}</div><button class="b" data-d="">Personne, revenir</button></div>`; dlg.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; dlg.close(); if (b.dataset.d) elim(b.dataset.d); }; dlg.showModal(); }
