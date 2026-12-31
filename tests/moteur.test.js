@@ -34,6 +34,21 @@ test('égalité refusée', () => { const c = creer(4, 'petanque', 'doublette', {
 test('retour en arrière', () => { const c = creer(8, 'petanque', 'doublette', { format: 'poules' }), e = c.epreuves[0]; jouer(c); M.reculer(c, e); assert.strictEqual(M.etape(c, e), 'finale'); M.reculer(c, e); assert.strictEqual(M.etape(c, e), 'attente'); });
 test('barème perso', () => { const c = creer(4, 'autre', 'quiz', {}); c.general = { bareme: 'perso', perso: '10/5' }; const e = c.epreuves[0]; M.avancer(c, e); e.places = { p0: 2, p1: 1, p2: 3, p3: 4 }; e.coef = 2; const g = M.general(c); assert.deepStrictEqual(g.map(l => l.total), [20, 10, 0, 0]); assert.strictEqual(g[0].id, 'p1'); });
 test('501', () => { const o = { depart: 101, sortie: 'double' }; let r = M.F.x01([{ p: 60 }, { p: 1 }, { p: 40 }], o, 2); assert.strictEqual(r.r[0], 41, 'rester à 1 est refusé'); r = M.F.x01([{ p: 60 }, { p: 1 }, { p: 41 }], o, 1); assert.deepStrictEqual(r.s, [1, 0]); assert(r.fini); r = M.F.x01([{ p: 60 }, { p: 1 }, { p: 41, brule: true }], o, 1); assert.deepStrictEqual(r.s, [0, 0]); });
+test('501 flèche par flèche', () => {
+  const D = (...L) => L.map(([n, m]) => ({ n, m: m || 1 })), o = { depart: 101, sortie: 'double' };
+  let r = M.F.x01(D([19], [6, 2]), o, 1); assert.deepStrictEqual(r.r, [70, 101]); assert.strictEqual(r.tour, 0); assert.strictEqual(r.cours.length, 2);
+  r = M.F.x01(D([19], [6, 2], [0]), o, 1); assert.strictEqual(r.tour, 1); assert.strictEqual(r.dernier.p, 31); assert.strictEqual(r.moy[0], 31);
+  const f = D([20, 3], [1], [0], [0], [0], [0]);
+  r = M.F.x01([...f, ...D([20, 2])], o, 1); assert(r.fini); assert.deepStrictEqual(r.s, [1, 0]);
+  r = M.F.x01([...f, ...D([10], [15, 2])], o, 1); assert(r.fini, 'fin en deux fléchettes');
+  r = M.F.x01([...f, ...D([10], [10], [20])], o, 1); assert.strictEqual(r.r[0], 40, 'zéro sans double : tour annulé'); assert(r.dernier.brule); assert.strictEqual(r.tour, 1);
+  r = M.F.x01([...f, ...D([13, 3])], o, 1); assert.strictEqual(r.r[0], 40, 'rester à 1 est refusé'); assert.strictEqual(r.tour, 1, 'le tour s’arrête aussitôt');
+  r = M.F.x01(D([17, 3], [0], [0], [0], [0], [0], [25, 2]), o, 1); assert(r.fini, 'le plein centre est un double');
+  assert(M.F.x01([...f, ...D([20], [20])], { depart: 101, sortie: 'libre' }, 1).fini);
+  r = M.F.x01(D([20], [10, 2], [5]), { depart: 301, entree: 'double' }, 1); assert.strictEqual(r.r[0], 276, 'on compte à partir du double');
+  r = M.F.x01([{ p: 60 }, ...D([20, 3], [20, 3], [20, 3])], { depart: 501 }, 1); assert.deepStrictEqual(r.r, [441, 321], 'une ancienne partie continue');
+  r = M.F.x01([...D([20]), { passe: 1 }], { depart: 501 }, 1); assert.deepStrictEqual([r.r[0], r.tour], [481, 1]);
+});
 test('cricket', () => { const f = []; for (const n of [20, 19, 18]) f.push({ n, m: 3 }); let r = M.F.cricket(f, {}, 1); assert.strictEqual(r.tour, 1); f.push({ passe: 1 }, { n: 20, m: 2 }); assert.strictEqual(M.F.cricket(f, {}, 1).p[0], 40); assert.strictEqual(M.F.cricket(f, { coupe: true }, 1).p[1], 40); f.push({ n: 17, m: 3 }, { n: 16, m: 3 }, { passe: 1 }, { n: 15, m: 3 }, { n: 25, m: 2 }, { n: 25, m: 1 }); assert(M.F.cricket(f, {}, 1).fini); });
 test('belote', () => { const o = { mode: 'classique', capot: 252, donnes: 12 }, s = d => M.F.belote([].concat(d), o).s; assert.deepStrictEqual(s({ e: 0, p: 100 }), [100, 62]); assert.deepStrictEqual(s({ e: 0, p: 70 }), [0, 162]); assert.deepStrictEqual(s({ e: 0, p: 72, belote: 0 }), [92, 90]); assert.deepStrictEqual(s({ e: 0, p: 60, belote: 0 }), [20, 162]); assert.deepStrictEqual(s({ e: 1, capot: 1, p: 0 }), [0, 252]); assert.deepStrictEqual(s([{ e: 0, p: 81 }, { e: 1, p: 100 }]), [62, 262]); });
 test('coinche', () => { const o = { mode: 'coinche', compte: 'faits', arrondi: true }, s = (d, x) => M.F.belote([d], { ...o, ...x }).s; assert.deepStrictEqual(s({ e: 0, p: 95, c: 90 }), [190, 70]); assert.deepStrictEqual(s({ e: 0, p: 85, c: 90 }), [0, 250]); assert.deepStrictEqual(s({ e: 0, p: 85, c: 90, k: 2 }), [0, 340]); assert.deepStrictEqual(s({ e: 0, p: 95, c: 90, belote: 1 }, { compte: 'demandes' }), [90, 20]); assert.deepStrictEqual(s({ e: 0, c: 250, capot: 0 }), [500, 0]); });

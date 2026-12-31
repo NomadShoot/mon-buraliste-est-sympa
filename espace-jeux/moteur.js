@@ -463,17 +463,29 @@ function proposer(c, e, joueurs) {
 const F = {
   menes(f, o, cible) { const s = [0, 0]; f.forEach(x => { s[x.e] += x.p; }); if (cible) s.forEach((x, i) => { s[i] = Math.min(x, cible); }); return { s, fini: !!cible && Math.max(...s) >= cible }; },
   plusun(f, o, cible) { const s = [0, 0]; f.forEach(x => { s[x.e] = Math.max(0, s[x.e] + x.p); }); return { s, fini: !!cible && Math.max(...s) >= cible }; },
+  /* f : des fléchettes une par une { n, m } (n = 0 : ratée), { passe } pour finir le tour, ou l'ancien total de trois fléchettes { p, brule } des parties déjà commencées */
   x01(f, o, cible) {
-    const s = [0, 0], d = o.depart || 501; let r = [d, d], tour = 0, prem = 0, vol = [0, 0], tot = [0, 0], dernier = null, ouvert = [o.entree !== 'double', o.entree !== 'double'];
-    const strict = o.sortie === 'double' || o.sortie === 'master';
+    const s = [0, 0], d = o.depart || 501, clos = () => [o.entree !== 'double', o.entree !== 'double'], strict = o.sortie === 'double' || o.sortie === 'master';
+    let r = [d, d], tour = 0, prem = 0, tires = [0, 0], tot = [0, 0], dernier = null, ouvert = clos(), cours = [], avant = null;
+    const finir = (e, p, brule, L) => {
+      dernier = { e, p, brule, L }; tires[e] += !brule && r[e] === 0 && L ? L.length : 3; cours = []; avant = null; tour = 1 - e; if (!brule) tot[e] += p;
+      if (!brule && r[e] === 0) { s[e]++; dernier.manche = true; ouvert = clos(); r = [d, d]; prem = 1 - prem; tour = prem; }
+    };
     f.forEach(x => {
-      const e = tour, n = r[e] - x.p, ferme = !ouvert[e] && x.p === 1, brule = x.brule || ferme || n < 0 || (strict && n === 1);
-      dernier = { e, p: x.p, brule }; vol[e]++;
-      if (!brule) { if (x.p > 0) ouvert[e] = true; r[e] = n; tot[e] += x.p; }
-      tour = 1 - e;
-      if (!brule && n === 0) { s[e]++; dernier.manche = true; ouvert = [o.entree !== 'double', o.entree !== 'double']; r = [d, d]; prem = 1 - prem; tour = prem; }
+      const e = tour;
+      if (x.p !== undefined) {
+        const n = r[e] - x.p, brule = !!x.brule || (!ouvert[e] && x.p === 1) || n < 0 || (strict && n === 1);
+        if (!brule) { if (x.p > 0) ouvert[e] = true; r[e] = n; }
+        finir(e, +x.p, brule); return;
+      }
+      if (!avant) avant = { r: r[e], ouvert: ouvert[e] };
+      if (x.passe) { finir(e, avant.r - r[e], false, cours); return; }
+      const n = +x.n || 0, m = n ? +x.m || 1 : 1; if (m === 2) ouvert[e] = true;
+      const pts = ouvert[e] ? n * m : 0, reste = r[e] - pts; cours.push({ n, m, pts });
+      if (reste < 0 || (strict && reste === 1) || (reste === 0 && strict && !(m === 2 || (m === 3 && o.sortie === 'master')))) { r[e] = avant.r; ouvert[e] = avant.ouvert; finir(e, cours.reduce((t, c) => t + c.pts, 0), true, cours); return; }
+      r[e] = reste; if (reste === 0 || cours.length === 3) finir(e, avant.r - reste, false, cours);
     });
-    return { s, r, tour, dernier, ouvert, moy: tot.map((t, i) => (vol[i] ? Math.round(t / vol[i] * 10) / 10 : 0)), fini: !!cible && Math.max(...s) >= cible };
+    return { s, r, tour, dernier, ouvert, cours, moy: tot.map((t, i) => (tires[i] ? Math.round(t / tires[i] * 30) / 10 : 0)), fini: !!cible && Math.max(...s) >= cible };
   },
   cricket(f, o, cible) {
     const N = [20, 19, 18, 17, 16, 15, 25], neuf = () => ({ t: [{}, {}], p: [0, 0] });

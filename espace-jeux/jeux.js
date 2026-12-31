@@ -59,7 +59,7 @@ const JEUX = {
       ['Belote et rebelote', 'Roi et dame d’atout dans la même main : 20 points, gardés même si on est dedans. Il faut le dire en jouant les deux cartes.'],
       ['Les annonces', 'Seulement si on les a prévues avant de jouer. Tierce 20, cinquante 50, cent 100. Carré de valets 200, de neufs 150, d’as, dix, rois ou dames 100. Si les preneurs sont dedans, leurs annonces vont à la défense.'],
       ['Coinche ou contrée', 'On annonce un contrat de 80 à 160, de 10 en 10, ou capot. L’adversaire peut coincher (contrer) : le contrat compte double. Le preneur peut surcoincher : il compte quatre fois. S’il est chuté, la défense marque 160 plus le contrat.'],
-      ['Sans-atout et tout-atout', 'Variante de la coinche. Sans atout, l’as vaut 19 et rien ne coupe. Tout atout, le valet vaut 13 ou 14 et le neuf 9, selon les tables. Le total reste à 162.'],
+      ['Sans-atout et tout-atout', 'Variante de la coinche. Sans atout, l’as vaut 19, rien ne coupe et il n’y a pas de belote. Tout atout : valet 13, neuf 9, as 6, dix 5, roi 3, dame 2. Certaines tables comptent le valet 14 et la dame 1. Le total reste à 162.'],
       ['Belote à deux', 'Une adaptation à 1 contre 1, sans règlement officiel. Une partie des cartes se pose sur la table, moitié cachée, moitié visible. Les cartes gardent la même valeur. Mettez-vous d’accord sur la distribution avant de commencer.'],
       ['En concours', 'L’usage est de jouer 4 parties de 12 donnes et de classer sur le total des points.']
     ],
@@ -67,6 +67,7 @@ const JEUX = {
       ['Règles officielles de la belote (FF Belote)', 'https://www.ffbelote.org/wp-content/uploads/2016/01/regles-officielles-de-la-Belote-27-01-2016.pdf'],
       ['Belote avec ou sans annonces (FF Belote)', 'https://www.ffbelote.org/reglements-de-la-belote-avec-ou-sans-annonce/'],
       ['Règles de la belote contrée (FF Belote)', 'https://www.ffbelote.org/wp-content/uploads/2015/11/REGLES-DE-LA-BELOTE-CONTREE.pdf'],
+      ['Le même texte de la belote contrée (La Ciotat)', 'https://www.laciotatentreprendre.fr/wp-content/uploads/2025/03/REGLES-DE-LA-BELOTE-CONTREE.pdf'],
       ['Exemple de règlement de concours (Pont-de-Claix)', 'https://www.pontdeclaix.fr/sites/default/files/2024-01/65a68d18ab985_rglementconcoursdebelote.pdf'],
       ['Belote à deux (Exoty)', 'https://exoty.com/regles-belote-a-2']
     ]
