@@ -349,12 +349,14 @@ function vLibre(jeu, v) {
   const eq = i => Array.from({ length: n }, (_, m) => (s.eq && s.eq[i] && s.eq[i][m]) || '');
   libre = { eq: [eq(0), eq(1)], f: s.f || [], o: { ...e.o, ...s.o }, cible: s.cible || e.p.cible, id: s.id || M.uid(), m: s.m || M.uid(), lieu: B.dernier() };
   const bar = libre.lieu === 'bar', sauver = () => ecrire(k, libre), calc = () => M.F[M.feuilleDe(e)](libre.f, libre.o, libre.cible);
-  const nom = i => (bar && libre.eq[i].map(B.propre).filter(Boolean).join(' & ')) || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2'])[i];
+  /* Hors de Monjbar : un nom par équipe, si on veut. Il reste sur ce téléphone, dans une clé que la sauvegarde ne lit pas. */
+  const kn = 'monjaux-noms:' + jeu + n; let T = lireK(kn, []); T = [0, 1].map(i => B.propre(Array.isArray(T) ? T[i] : ''));
+  const nom = i => (bar ? libre.eq[i].map(B.propre).filter(Boolean).join(' & ') : T[i]) || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2'])[i];
   const gagnees = m => { const L = fil.filter(x => x.m === m && !x.arret); return [0, 1].map(i => L.filter(x => x.g === i).length); }, dite = w => (w[0] === 1 && w[1] === 1 ? 'Une partie partout' : `${nom(0)} ${w[0]}, ${nom(1)} ${w[1]}`);
   /* La partie finie entre dans la liste ; si on annule le dernier coup, elle en sort. Une partie arrêtée en route garde son score, sans gagnant. */
   const noterFil = arret => {
     const r = calc(), i = fil.findIndex(x => x.id === libre.id), t = i < 0 ? Date.now() : fil[i].t; if (i >= 0) fil.splice(i, 1);
-    if (r.fini || arret) fil.push({ id: libre.id, m: libre.m, t, s: [r.s[0], r.s[1]], g: r.s[0] > r.s[1] ? 0 : r.s[1] > r.s[0] ? 1 : -1, ...(r.fini ? {} : { arret: 1 }), ...(bar ? { n: [nom(0), nom(1)] } : {}) }); else if (i < 0) return;
+    if (r.fini || arret) fil.push({ id: libre.id, m: libre.m, t, s: [r.s[0], r.s[1]], g: r.s[0] > r.s[1] ? 0 : r.s[1] > r.s[0] ? 1 : -1, ...(r.fini ? {} : { arret: 1 }), ...(bar || T[0] || T[1] ? { n: [nom(0), nom(1)] } : {}) }); else if (i < 0) return;
     fil = fil.slice(-40); ecrire(kf, fil);
   };
   const compter = () => {
@@ -376,10 +378,12 @@ function vLibre(jeu, v) {
   vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'], sous: F && F.some(x => x[0] === v) ? '' : esc(M.nomVariante(e)) + '. ' + esc(js.variantes[v].aide) + '.' })}
   ${F ? `<nav class="formes" aria-label="Combien êtes-vous ?">${F.map(([x, t, b]) => `<a href="#/marque/${jeu}/${x}" ${x === v ? 'aria-current="true"' : ''}><b>${esc(js.variantes[x].nom)}</b><span>${t}</span><small>${b}</small></a>`).join('')}</nav>` : ''}
   ${bar ? `<section class="carte pile" id="lj"><h2>Qui joue à Monjbar ?</h2><div class="duel noms-l">${[0, 1].map(i => `<div>${n > 1 ? `<b>${i ? 'Équipe 2' : 'Équipe 1'}</b>` : ''}${libre.eq[i].map((_, m) => champN(i, m)).join('')}</div>`).join('')}</div><p class="soft petit">Avec les noms, la partie rapporte des Pélicoins. <button class="b lien" data-a="hors-bar">Jouer sans les noms</button></p></section>` : ''}
+  ${bar ? '' : `<div class="noms-t" id="nt">${[0, 1].map(i => `<input type="text" maxlength="40" autocomplete="off" enterkeyhint="done" data-t="${i}" value="${esc(T[i])}" placeholder="Nom ${n > 1 ? 'équipe' : 'joueur'} ${i + 1}" aria-label="Nom ${n > 1 ? 'de l’équipe' : 'du joueur'} ${i + 1}, facultatif">`).join('')}</div>`}
   <div id="manche"></div><div id="mq"></div><div id="fil"></div>
   <details class="carte"><summary>Règles de la partie</summary><div class="pile"><div class="champs">${jeu !== 'belote' ? champ(J.CHAMPS.find(x => x.k === 'cible'), libre.cible, 'data-ch="p.cible"', e) : ''}${champsOptions(ed(), 0)}</div><div><a class="b lien" href="#/regles/${esc(jeu)}">Lire les règles du jeu</a></div></div></details>
   ${bar ? '' : '<div class="rang"><button class="b lien" data-a="ici">Vous êtes à Monjbar ? Gagnez des Pélicoins</button></div>'}`;
-  if (bar) $('#lj').onchange = x => { const t = x.target; x.stopPropagation(); if (!t.dataset.l) return; libre.eq[+t.dataset.l][+t.dataset.m] = B.propre(t.value); sauver(); noterFil(); compter(); feuille(); };
+  if (bar) $('#lj').onchange = x => { const t = x.target; x.stopPropagation(); if (!t.dataset.l) return; libre.eq[+t.dataset.l][+t.dataset.m] = B.propre(t.value); sauver(); noterFil(); compter(); $('#mq').renommer([nom(0), nom(1)]); dFil(); };
+  else { $('#nt').oninput = x => { T[+x.target.dataset.t] = B.propre(x.target.value); ecrire(kn, T); $('#mq').renommer([nom(0), nom(1)]); }; $('#nt').onchange = x => { x.stopPropagation(); noterFil(); dFil(); }; $('#nt').onkeydown = x => { if (x.key === 'Enter') x.target.blur(); }; }
   vue.querySelector('details:last-of-type').onchange = x => { const t = x.target; x.stopPropagation(); if (t.dataset.ch) { const y = ed(); if (poserChamp(y, t)) { libre.cible = y.p.cible; libre.o = y.o; } } sauver(); noterFil(); compter(); feuille(); };
   vLibre.lieu = id => { libre.lieu = id; B.choisir(id); sauver(); vLibre(jeu, v); };
   vLibre.vider = () => { fil = fil.filter(x => x.id === libre.id); ecrire(kf, fil); dFil(); };

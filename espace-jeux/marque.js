@@ -3,7 +3,7 @@
 const M = racine.Moteur;
 const esc = t => String(t === undefined || t === null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* « Nous gagnons », « Paul gagne », « Ana & Léa gagnent » */
-const gagne = n => (n === 'Nous' ? 'Nous gagnons' : n === 'Eux' ? 'Ils gagnent' : n + (n.includes(' & ') ? ' gagnent' : ' gagne'));
+const gagne = n => (n === 'Nous' ? 'Nous gagnons' : n === 'Eux' ? 'Ils gagnent' : n + (/ & | et |^les /i.test(n) ? ' gagnent' : ' gagne'));
 /* cfg : { type, o, cible, noms:[a,b], f, couleur, max (points possibles dans une mène), change(f), fini(sa,sb) }, et pour une partie libre : { libre, apres(r) : [phrase, bouton ou null], suite(meme), neuve() } */
 function ouvrir(boite, cfg) {
   let f = cfg.f || [], mult = 1, d = neuve();
@@ -103,6 +103,8 @@ function ouvrir(boite, cfg) {
     else if (q === 'suite') cfg.suite(!!n);
     else if (q === 'neuve') cfg.neuve();
   };
+  /* Changer les noms sans perdre la donne ou le tour en train d'être saisi */
+  boite.renommer = N => { if (N.join('\n') !== cfg.noms.join('\n')) { cfg.noms = N; dessiner(); } };
   dessiner();
 }
 racine.Marque = { ouvrir, esc, gagne };
