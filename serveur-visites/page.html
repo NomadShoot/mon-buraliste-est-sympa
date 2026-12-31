@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7a0104">
+<meta name="apple-mobile-web-app-title" content="Visites">
+<title>Visites du site</title>
+<link rel="icon" href="https://monburalisteestsympa.fr/favicon-32.png">
+<link rel="apple-touch-icon" href="https://monburalisteestsympa.fr/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Work Sans";font-weight:400 700;font-display:swap;src:url(https://monburalisteestsympa.fr/polices/work.woff2) format("woff2")}
+@font-face{font-family:"Zilla Slab";font-weight:400 700;font-display:swap;src:url(https://monburalisteestsympa.fr/polices/zilla-600.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#f8f4ee,#1a0806);--card:light-dark(#fff,#2b110d);--ink:light-dark(#27100c,#fbecd6);--soft:light-dark(#6b5650,#d6bda6);--line:light-dark(#efe6db,#472019);--barre:light-dark(#8f1a14,#f0c465);--tit:"Zilla Slab",Georgia,serif;--m:max(4vw,16px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:#7a0104}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 "Work Sans",system-ui,sans-serif}
+h1,h2,p,dl,dd,ol{margin:0;padding:0}
+.tete{background:linear-gradient(#7a0104,#640d09);color:#f6dfb8;padding:14px max(var(--m),calc(50vw - 300px)) 16px;padding-top:max(14px,env(safe-area-inset-top));border-radius:0 0 20px 20px}
+h1{font:600 27px/1.15 var(--tit);color:#fde9ac}
+main{max-width:calc(600px + 2*var(--m));margin:0 auto;padding:14px var(--m) calc(30px + env(safe-area-inset-bottom))}
+.carte{background:var(--card);border-radius:18px;box-shadow:0 1px 2px rgba(70,20,10,.06),0 6px 20px rgba(70,20,10,.07);padding:14px 16px;margin-bottom:11px}
+h2{font:600 20px/1.2 var(--tit)}.soft{color:var(--soft);font-size:13.5px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}dl .carte{margin:0;display:flex;flex-direction:column-reverse}
+dt{color:var(--soft);font-size:13.5px}dd{font:600 32px/1.1 var(--tit);font-variant-numeric:lining-nums}
+#jours{display:flex;height:150px;margin-top:10px;border-bottom:1px solid var(--line);touch-action:pan-y}
+#jours button{flex:1;height:100%;padding:0 1px;border:0;background:none;display:flex;align-items:flex-end;cursor:pointer}
+#jours i{display:block;width:100%;background:var(--barre);border-radius:4px 4px 0 0}#jours button[aria-pressed=false] i{opacity:.45}
+.bouts{display:flex;justify-content:space-between;margin-top:4px}
+#pages{list-style:none;margin-top:8px}#pages li{padding:7px 0}#pages span{display:flex;justify-content:space-between;gap:12px}#pages b{font-variant-numeric:tabular-nums}
+#pages i{display:block;height:8px;margin-top:3px;min-width:2px;border-radius:0 4px 4px 0;background:var(--barre)}
+a{color:inherit;display:inline-block;padding:8px 0}
+</style>
+</head>
+<body>
+<header class="tete"><h1>Visites du site</h1><p id="depuis">Chargement…</p></header>
+<main>
+<div id="tout" hidden>
+  <dl id="tuiles"></dl>
+  <section class="carte"><h2>Jour par jour</h2><p class="soft" id="detail" aria-live="polite"></p><div id="jours" role="group" aria-label="Visites des 30 derniers jours"></div><p class="soft bouts"><span id="bout1"></span><span>aujourd’hui</span></p></section>
+  <section class="carte"><h2>Pages les plus vues</h2><p class="soft">Sur les 30 derniers jours</p><ol id="pages"></ol></section>
+</div>
+<section class="carte soft"><p>Une visite, c’est quelqu’un qui arrive sur le site. S’il revient plus tard, cela fait une autre visite. Ce n’est donc pas un nombre de personnes.</p><p><a href="https://monburalisteestsympa.fr/confidentialite.html#visites">Ne pas compter mes propres visites</a></p></section>
+</main>
+<script>
+const $ = i => document.getElementById(i), nb = n => n.toLocaleString('fr-FR'), date = (j, o) => new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o });
+const el = (t, x) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; return e; };
+let choisi = '';
+async function lire() {
+  try {
+    const cle = location.hash.slice(1), r = await fetch('/chiffres', { headers: /^[\w-]{20,100}$/.test(cle) ? { Authorization: 'Bearer ' + cle } : {} });
+    if (r.status === 403) { $('tout').hidden = true; $('depuis').textContent = 'Ce lien est incomplet. Ouvrez le lien entier.'; return; }
+    if (!r.ok) throw 0; montrer(await r.json());
+  } catch (e) { $('depuis').textContent = 'Les chiffres n’arrivent pas. Réessayez dans un instant.'; }
+}
+function montrer(d) {
+  const J = [], par = Object.fromEntries(d.jours.map(x => [x.jour, x]));
+  for (let i = 29; i >= 0; i--) { const j = new Date(Date.parse(d.jour + 'T12:00:00Z') - i * 864e5).toISOString().slice(0, 10); J.push(par[j] || { jour: j, visites: 0, vues: 0 }); }
+  const somme = n => J.slice(-n).reduce((s, x) => s + x.visites, 0);
+  $('depuis').textContent = d.debut ? `${nb(d.total)} visite${d.total > 1 ? 's' : ''} depuis le ${date(d.debut, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Le compteur est prêt. Il attend sa première visite.';
+  $('tuiles').replaceChildren(...[['aujourd’hui', J[29].visites], ['hier', J[28].visites], ['sur 7 jours', somme(7)], ['sur 30 jours', somme(30)]].map(([t, n]) => { const c = el('div'); c.className = 'carte'; c.append(el('dt', t), el('dd', nb(n))); return c; }));
+  const max = Math.max(1, ...J.map(x => x.visites)), dire = x => `${date(x.jour, { weekday: 'long', day: 'numeric', month: 'long' })} : ${nb(x.visites)} visite${x.visites > 1 ? 's' : ''}, ${nb(x.vues)} page${x.vues > 1 ? 's' : ''} vue${x.vues > 1 ? 's' : ''}`;
+  const choix = x => { choisi = x.jour === d.jour ? '' : x.jour; $('detail').textContent = dire(x); [...$('jours').children].forEach((b, i) => b.setAttribute('aria-pressed', J[i] === x)); };
+  $('jours').replaceChildren(...J.map(x => { const b = el('button'), i = el('i'); b.type = 'button'; b.setAttribute('aria-label', dire(x)); i.style.height = x.visites ? Math.max(3, x.visites / max * 100) + '%' : '0'; b.append(i); b.onclick = b.onpointerenter = () => choix(x); return b; }));
+  choix(J.find(x => x.jour === choisi) || J[29]); $('bout1').textContent = date(J[0].jour, { day: 'numeric', month: 'short' });
+  const P = d.pages.length ? d.pages[0].vues : 1;
+  $('pages').replaceChildren(...d.pages.map(p => { const l = el('li'), s = el('span'), i = el('i'); s.append(el('span', p.nom), el('b', nb(p.vues))); i.style.width = p.vues / P * 100 + '%'; l.append(s, i); return l; }));
+  if (!d.pages.length) $('pages').append(el('li', 'Rien pour l’instant.'));
+  $('tout').hidden = false;
+}
+lire(); addEventListener('hashchange', lire); document.addEventListener('visibilitychange', () => { if (!document.hidden) lire(); });
+</script>
+</body>
+</html>

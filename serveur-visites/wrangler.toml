@@ -1,0 +1,14 @@
+name = "visites-monjaux"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "7301"
+simple = { limit = 60, period = 60 }
+
+[[d1_databases]]
+binding = "DB"
+database_name = "visites-monjaux"
+database_id = "d0c377f1-7a56-404a-9c8a-a5b3d4fa2762"
