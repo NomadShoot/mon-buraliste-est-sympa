@@ -47,7 +47,7 @@ dialog{border:0;border-radius:24px;box-shadow:0 20px 70px rgba(0,0,0,.6);backgro
 .jt{width:40px;height:40px;border-radius:50%;border:6px dashed #fff;display:grid;place-items:center;font:700 13px/1 var(--ch);color:#fff;flex:none}
 details>summary{list-style:none;display:flex;align-items:center;min-height:40px;font-weight:700;cursor:pointer}details>summary::-webkit-details-marker{display:none}details>summary::after{content:"";width:10px;height:10px;margin:0 6px 4px auto;border:solid var(--dore);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
 .bas{display:none}.bas svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:860px){#t-horloge{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.temps{font-size:min(33vw,30vh)}.temps.long{font-size:21vw}.blindes{font-size:min(14vw,11vh)}.cmd{display:grid;grid-template-columns:1fr 1fr;width:100%}.cmd .go{grid-column:1/-1;order:-1;min-height:52px}#bMoins,#bPlus{order:1}.plein{display:none}}
+@media(max-width:860px){#t-horloge{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.temps{font-size:min(33vw,30vh)}.temps.long{font-size:21vw}.blindes{font-size:min(14vw,11vh)}.cmd{display:grid;grid-template-columns:1fr 1fr;width:100%}.cmd .go{grid-column:1/-1;order:-1;min-height:52px}.plein{display:none}}
 @media(max-width:640px){
  .ongl{align-self:stretch}.ongl button{flex:1 1 auto;padding:0 3px;font-size:13px;min-height:40px}
  main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -81,3 +81,5 @@ details>summary{list-style:none;display:flex;align-items:center;min-height:40px;
 
 .croix{position:absolute;top:9px;right:9px;width:42px;height:42px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;font:600 17px/1 "Work Sans",system-ui,sans-serif;cursor:pointer;background:rgba(253,233,172,.16);color:var(--cr)}dialog h2{padding-right:44px}
 @media(max-width:860px){#bNeuf{grid-column:1/-1;order:1}}
+.b.bl{display:grid;justify-items:center;align-content:center;gap:2px;min-width:150px;min-height:56px;padding:6px 8px}.b.bl small{font-size:13px;font-weight:500;color:var(--mut)}.b.bl b{font:700 min(22px,5.2vw)/1 var(--ch);white-space:nowrap}#bSuiv{box-shadow:inset 0 0 0 2px var(--dore)}
+@media(max-width:860px){.b.bl{min-width:0}}
