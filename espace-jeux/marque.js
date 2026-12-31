@@ -17,6 +17,7 @@ function ouvrir(boite, cfg) {
   function neuve() { return { e: null, pa: null, c: 80, k: 1, belote: -1, capot: -1, an: [0, 0] }; }
   const ptsDe = i => (d.pa === null ? '' : i ? 162 - d.pa : d.pa); /* pa : points de la première équipe, sur 162 */
   const calc = () => M.F[cfg.type](f, o, cfg.cible);
+  let etaitFini = null;
   const poser = x => { if (!calc().fini) { f = [...f, x]; cfg.change(f); } dessiner(); };
   const cote = (r, i, gros, sous, tour) => `<div class="cote${tour ? ' tour' : ''}"><div class="nom">${esc(cfg.noms[i])}</div><div class="gros">${gros}</div><div class="soft petit">${sous || '&nbsp;'}</div></div>`;
   const manches = r => (cfg.cible > 1 ? i => r.s[i] + (r.s[i] > 1 ? ' manches' : ' manche') + ' sur ' + cfg.cible : () => '');
@@ -78,6 +79,7 @@ function ouvrir(boite, cfg) {
   const histo = L => (L.length ? `<details class="hist"><summary>Voir le détail</summary><ol reversed class="soft">${L.slice().reverse().map(x => `<li>${x}</li>`).join('')}</ol></details>` : '');
   function dessiner() {
     const r = calc(), g = r.s[0] > r.s[1] ? 0 : 1, ap = r.fini && cfg.libre && cfg.apres(r);
+    if (r.fini && etaitFini === false && r.s[0] !== r.s[1]) confettis(); etaitFini = !!r.fini;
     boite.innerHTML = `<div class="mq" style="--jeu:${cfg.couleur}">${r.fini ? `<div class="suite fin"><div><b>${r.s[0] === r.s[1] ? 'Égalité' : esc(gagne(cfg.noms[g]))}</b><span>${r.s[0]} à ${r.s[1]}${ap && ap[0] ? '. ' + esc(ap[0]) : ''}</span></div>${ap ? `<div class="rang">${ap[1] ? `<button class="b" data-q="suite" data-n="1">${ap[1]}</button>` : ''}<button class="b ${ap[1] ? 'moins' : ''}" data-q="suite" data-n="0">Nouvelle partie</button></div>` : '<button class="b" data-q="fini">Enregistrer le score</button>'}</div>` : ''}${vues[cfg.type](r)}
     <div class="rang"><button class="b" data-q="annuler" ${f.length ? '' : 'disabled'}>Annuler le dernier coup</button>${r.fini || (cfg.libre && !f.length) ? '' : cfg.libre ? '<button class="b" data-q="neuve">Nouvelle partie</button>' : '<button class="b" data-q="fini">Arrêter là et enregistrer</button>'}</div></div>`;
     fixer(boite, cfg.couleur);
@@ -107,6 +109,23 @@ function ouvrir(boite, cfg) {
   dessiner();
 }
 /* Tarot : chacun pour soi, de 3 à 5 joueurs. cfg : { n, noms, f, couleur, change(f), neuve() } */
+/* Des confettis quand une partie est gagnée. Rien si le téléphone demande moins d'animations. */
+function confettis() {
+  if (typeof document === 'undefined' || document.getElementById('confettis') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); if (!x) return;
+  const k = Math.min(window.devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, T = ['#c91a1a', '#f0c465', '#fde9ac', '#7a0104', '#2f8f60', '#ffffff', '#e8791a'];
+  c.id = 'confettis'; c.setAttribute('aria-hidden', 'true'); c.width = W * k; c.height = H * k; c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
+  document.body.appendChild(c); x.scale(k, k);
+  const P = Array.from({ length: Math.min(170, Math.round(W / 3) + 50) }, (_, i) => { const g = i % 2, a = (g ? Math.PI * .62 : Math.PI * .38) + (Math.random() - .5) * .9, v = 9 + Math.random() * 11 * Math.min(1.5, H / 700);
+    return { x: g ? W + 8 : -8, y: H * .62, vx: Math.cos(a) * v * (W < 500 ? .55 : 1), vy: -Math.sin(a) * v, w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - .5) * .5, c: T[i % T.length], o: Math.random() * 6 }; });
+  const t0 = performance.now(), D = 3200; let av = t0;
+  (function pas(t) {
+    const d = Math.min(2.5, (t - av) / 16.7); av = t; const e = t - t0; x.clearRect(0, 0, W, H);
+    for (const p of P) { p.vy += .32 * d; p.vx *= Math.pow(.985, d); p.x += p.vx * d + Math.sin(e / 260 + p.o) * .8; p.y += p.vy * d; p.r += p.vr * d;
+      x.save(); x.globalAlpha = Math.max(0, Math.min(1, (D - e) / 700)); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2 * Math.cos(e / 140 + p.o), p.w, p.h * Math.cos(e / 140 + p.o)); x.restore(); }
+    if (e < D) requestAnimationFrame(pas); else c.remove();
+  })(t0);
+}
 function tarot(boite, cfg) {
   let f = cfg.f || [], d = neuve(), chelem = false;
   const n = cfg.n, o = { joueurs: n }, calc = L => M.F.tarot(L, o);
@@ -165,5 +184,5 @@ function tarot(boite, cfg) {
   boite.renommer = N => { if (N.join('\n') !== cfg.noms.join('\n')) { cfg.noms = N; dessiner(); } };
   dessiner();
 }
-racine.Marque = { ouvrir, tarot, esc, gagne };
+racine.Marque = { ouvrir, tarot, esc, gagne, confettis };
 })(this);
