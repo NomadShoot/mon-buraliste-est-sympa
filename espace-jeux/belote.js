@@ -141,7 +141,14 @@ function dMain() {
   const aMoi = e.phase === 'jeu' && e.aQui === 0 && !!attente, ok = aMoi ? B.jouables(e.mains[0], e.pli, e.atout, K(e)) : [];
   const at = e.phase === 'encheres' ? (K(e) ? (e.ench.a || '') : e.tour === 1 ? e.retourne[0] : '') : e.atout;
   zMain.classList.toggle('choix', aMoi); zMain.style.setProperty('--nc', Math.max(2, e.mains[0].length));
-  zMain.innerHTML = trier(e.mains[0], at).map((c, i) => carte(c, (aMoi ? (ok.includes(c) ? 'ok' : 'non') : '') + (c === pre ? ' pre' : '') + (neuve ? '' : ' fixe'), 'button').replace('<button', `<button style="--n:${i}${neuve ? '' : ';animation:none'}"`)).join('');
+  const html = trier(e.mains[0], at).map((c, i) => carte(c, (aMoi ? (ok.includes(c) ? 'ok' : 'non') : '') + (c === pre ? ' pre' : '') + (neuve ? '' : ' fixe'), 'button').replace('<button', `<button style="--n:${i}${neuve ? '' : ';animation:none'}"`)).join('');
+  /* Ne pas tout redessiner à chaque carte jouée : une image de carte reposée clignote en blanc le temps d'être décodée (vu sur iPhone). On garde les cartes déjà là, on retire celle qui est partie. */
+  const gab = document.createElement('template'); gab.innerHTML = html; const neufs = [...gab.content.children], vieux = [...zMain.children], cle = x => x.dataset.c;
+  const reste = vieux.filter(x => neufs.some(n => cle(n) === cle(x)));
+  if (neufs.length && reste.length === neufs.length && reste.every((x, k) => cle(x) === cle(neufs[k]))) {
+    for (const x of vieux) if (!reste.includes(x)) x.remove();
+    reste.forEach((x, k) => { const n = neufs[k]; if (x.className !== n.className) x.className = n.className; const st = (n.getAttribute('style') || '').replace(/;?animation:none/, '') + ';animation:none'; if (x.getAttribute('style') !== st) x.setAttribute('style', st); for (const at2 of ['aria-label', 'aria-disabled', 'title']) { const v = n.getAttribute(at2); if (v === null) x.removeAttribute(at2); else if (x.getAttribute(at2) !== v) x.setAttribute(at2, v); } x.disabled = n.disabled; });
+  } else zMain.innerHTML = html;
 }
 function poser(j, c, anime) { if (anime) son.carte(); centre.insertAdjacentHTML('beforeend', carte(c, 'p-' + POS[j] + (anime ? ' entre' : ''))); }
 function dCentre() {
