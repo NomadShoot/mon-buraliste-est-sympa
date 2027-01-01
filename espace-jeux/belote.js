@@ -33,7 +33,7 @@ function carte(c, cl, tag) {
 function charger() {
   let d = null; try { d = JSON.parse(localStorage.getItem(CLE)); } catch (x) {}
   if (!d || typeof d !== 'object' || d.v !== 1) d = { v: 1 };
-  d.regl = Object.assign({ vite: false, fort: true, son: true, ann: false, jeu: 'belote', tapis: 'vert', dos: 'rouge' }, d.regl); d.stats = Object.assign({ d: 0, pr: 0, ok: 0, capP: 0, capC: 0, bel: 0, ded: 0, vu: '' }, d.stats); d.serie = d.serie && Array.isArray(d.serie.v) ? d.serie : { v: [0, 0] }; d.bilan = Object.assign({ g: 0, p: 0 }, d.bilan); d.hist = Array.isArray(d.hist) ? d.hist.slice(0, 40) : [];
+  d.regl = Object.assign({ vite: false, fort: false, son: true, ann: false, jeu: 'belote', tapis: 'vert', dos: 'rouge' }, d.regl); d.stats = Object.assign({ d: 0, pr: 0, ok: 0, capP: 0, capC: 0, bel: 0, ded: 0, vu: '' }, d.stats); d.serie = d.serie && Array.isArray(d.serie.v) ? d.serie : { v: [0, 0] }; d.bilan = Object.assign({ g: 0, p: 0 }, d.bilan); d.hist = Array.isArray(d.hist) ? d.hist.slice(0, 40) : [];
   if (d.e && !(d.e.v === 1 && Array.isArray(d.e.scores) && typeof d.e.phase === 'string')) d.e = null;
   return d;
 }
