@@ -82,7 +82,7 @@ function confettis() {
 /* ---------- bruitages : fabriqués sur place, aucun fichier ; « Bruitages » dans le menu les coupe ---------- */
 let ac = null;
 const son = (() => {
-  const ctx = () => { if (!etat.regl.son) return null; try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = ac || new A(); if (ac.state === 'suspended') ac.resume(); return ac.state === 'running' ? ac : null; } catch (x) { return null; } };
+  const ctx = () => { if (!etat.regl.son) return null; try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = ac || new A(); if (ac.state !== 'running') ac.resume().catch(() => {}); /* 'suspended' avant le premier appui ; sur iPhone, 'interrupted' après un appel, une mise en veille ou un passage par une autre appli */ return ac.state === 'running' ? ac : null; } catch (x) { return null; } };
   let tampon = null;
   const bruit = (a, t, dur, f0, f1, vol, q) => {
     if (!tampon) { tampon = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = tampon.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
@@ -108,7 +108,8 @@ const son = (() => {
     perdu: jouer((a, t) => { [392, 330, 262].forEach((f, i) => note(a, t + i * 0.2, i === 2 ? 0.5 : 0.26, f, 0.12, 'triangle')); })
   };
 })();
-['pointerdown', 'touchend', 'click', 'keydown'].forEach(x => document.addEventListener(x, son.reveil, { passive: true })); /* l'iPhone ne réveille le son que sur un vrai appui : un spectateur ne joue aucune carte */
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(x => document.addEventListener(x, son.reveil, { passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) son.reveil(); }); /* l'iPhone ne réveille le son que sur un vrai appui : un spectateur ne joue aucune carte */
 
 /* ---------- dessiner la table ---------- */
 let jeton = 0, attente = null, neuve = false;
