@@ -337,6 +337,14 @@ body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
 .barre{height:10px;border-radius:5px;background:rgba(0,0,0,.35);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);overflow:hidden}.barre u{display:block;height:100%;border-radius:5px;background:linear-gradient(#fff3c4,#f0c465);text-decoration:none;min-width:0;transition:width .4s}
 .defi.ok{background:linear-gradient(#1c7a50,#14553a);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 #0c3a27,0 8px 16px rgba(10,50,30,.25)}
 
-/* Qui regarde la table */
-.yeux{position:absolute;left:max(8px,env(safe-area-inset-left));top:8px;z-index:3;display:inline-flex;align-items:center;gap:5px;max-width:42%;min-height:30px;padding:3px 10px 3px 8px;border:1px solid rgba(253,233,172,.35);border-radius:99px;background:linear-gradient(#0009,#0006);color:#fde9ac;font:600 12px/1 inherit;box-shadow:0 2px 6px #0006,inset 0 1px 0 #fff2;cursor:pointer}
+/* Qui regarde la table : une pastille dans le coin, avec le micro et le dernier pli */
+.yeux{display:inline-flex;align-items:center;gap:5px;max-width:180px;min-height:30px;padding:3px 10px 3px 8px;border:1px solid rgba(253,233,172,.35);border-radius:99px;background:linear-gradient(#0009,#0006);color:#fde9ac;font:600 12px/1 inherit;box-shadow:0 2px 6px #0006,inset 0 1px 0 #fff2;cursor:pointer}
 .yeux[hidden]{display:none}.yeux svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.yeux b{font-size:13px}.yeux span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;opacity:.9}
+.yeux .mic{width:13px;height:13px;color:#ffd98a}
+@media(max-width:899px){.yeux span{display:none}.yeux{padding:3px 9px 3px 7px}}
+/* Le dernier pli en tout petit, sur téléphone : le bouton du coin montre les quatre cartes, la gagnante cerclée d'or */
+#bDernier.minipli{display:flex;gap:2px;padding:3px;min-height:0;border:1px solid rgba(253,233,172,.3);border-radius:8px;background:linear-gradient(#0008,#0005);box-shadow:0 2px 5px #0005}
+#bDernier.minipli[hidden]{display:none}
+.minipli span{display:grid;justify-items:center;align-content:center;gap:1px;width:19px;height:27px;border-radius:4px;background:linear-gradient(#fff,#f1ece0);color:#1b1b1b;box-shadow:inset 0 -1px 0 #cfc6b3}
+.minipli span.r{color:#d3121b}.minipli b{font:700 11px/1 "Work Sans",sans-serif;letter-spacing:-.04em}.minipli svg{width:9px;height:9px;fill:currentColor}
+.minipli .g{box-shadow:0 0 0 2px var(--dore),inset 0 -1px 0 #cfc6b3}
