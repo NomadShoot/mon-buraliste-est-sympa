@@ -1,16 +1,6 @@
 {
  "courses": [
   {
-   "depart": 1798813320000,
-   "nom": "Prix Dominik Cordeau",
-   "hippodrome": "Vincennes",
-   "reunion": 1,
-   "course": 6,
-   "discipline": "Trot attelé",
-   "distance": 2100,
-   "partants": 16
-  },
-  {
    "depart": 1798899300000,
    "nom": "Prix de Nozay",
    "hippodrome": "Vincennes",
