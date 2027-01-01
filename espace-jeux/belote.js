@@ -120,7 +120,7 @@ function dSieges() {
   }
   const a = $('#atout');
   a.innerHTML = e && e.phase === 'jeu' ? `<span class="pastille"><i>${sym(e.atout)}</i><span>${K(e) ? (e.ench.v === 250 ? 'Capot' : e.ench.v) + ' à ' + B.NOMS[e.atout] + (e.ench.coef > 1 ? (e.ench.coef === 4 ? ', surcontré' : ', contré') : '') : 'Atout ' + B.NOMS[e.atout]}<small>${e.preneur === 0 && NOMS[0] === 'Vous' ? (K(e) ? 'Votre contrat' : 'Vous avez pris') : (K(e) ? 'Contrat de ' : 'Pris par ') + nom(e.preneur)}</small></span></span>` : '';
-  $('#bDernier').hidden = !(e && e.phase === 'jeu' && e.dernier);
+  $('#bDernier').hidden = !(e && e.phase === 'jeu' && e.dernier); outils();
 }
 /* La main, rangée : l'atout à gauche, puis les couleurs en alternant rouge et noir, de la plus forte à la plus faible. */
 function trier(main, at) {
@@ -159,9 +159,52 @@ function dActions() {
     } else t = e.parle === 0 ? '' : NOMS[e.parle] + (ORDI[e.parle] || !L ? ' réfléchit…' : ' parle…');
   } else if (e && e.phase === 'jeu') t = e.aQui === 0 ? (!attente ? '' : e.pli.length ? 'À vous de jouer' : 'À vous d’entamer') : e.aQui > 0 && e.pli.length < 4 ? 'Au tour de ' + NOMS[e.aQui] : '';
   zAct.innerHTML = h;
-  if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span> <button type="button" class="aide" id="bAide">Un conseil ?</button>' : L && t ? '<span id="chrono"></span>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide" data-m="dire">Dire…</button>' : '');
+  if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span>' + (aideOk() ? ' <button type="button" class="aide" id="bAide">Un conseil ?</button>' : '') : L && t ? '<span id="chrono"></span>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide" data-m="dire">Dire…</button>' : '');
 }
+/* Le conseil : à plusieurs comme avant ; contre l'ordinateur, au niveau tranquille seulement, et si le joueur ne l'a pas coupé. */
+const aideOk = () => !!L || (!etat.regl.fort && etat.regl.aide !== false);
 function toutDessiner() { dScore(); dSieges(); dCentre(); dMain(); dActions(); }
+/* ---------- sur ordinateur : les raccourcis à droite du tapis (la feuille de style les cache sur petit écran) ---------- */
+const IC = {
+  pli: '<rect x="3.500" y="6" width="9" height="13" rx="1.800" transform="rotate(-10 8 12.500)"/><rect x="11.500" y="5" width="9" height="13" rx="1.800" transform="rotate(10 16 11.500)"/>',
+  son: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+  muet: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="m15.500 9.500 5 5m0-5-5 5"/>',
+  feuille: '<rect x="5" y="3.500" width="14" height="17" rx="2"/><path d="M8.500 8.500h7M8.500 12h7M8.500 15.500h4"/>',
+  valeurs: '<rect x="6" y="3.500" width="12" height="17" rx="2"/><path d="M12 9.200c-1.700-2-4-.2-2.600 1.700L12 13.800l2.600-2.900c1.400-1.900-.9-3.700-2.600-1.700z"/>',
+  regles: '<path d="M12 6.500C10 5 7 4.800 4 5.500v13c3-.7 6-.5 8 1 2-1.500 5-1.700 8-1v-13c-3-.700-6-.500-8 1zM12 6.500v13"/>',
+  vite: '<path d="m4 6 7 6-7 6zM13 6l7 6-7 6z"/>',
+  decor: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.600 0 2-1.200 1.300-2.200-.9-1.300 0-2.800 1.600-2.800h2.100a3.500 3.500 0 0 0 3.500-3.500c0-4.700-3.800-8.500-8.500-8.500z"/><circle cx="8" cy="11" r=".8"/><circle cx="11.500" cy="7.500" r=".8"/><circle cx="16" cy="9.500" r=".8"/>',
+  plein: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  inviter: '<circle cx="9.500" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6.500-6s6 2 6.500 6M18.500 7v6M15.500 10h6"/>',
+  raz: '<path d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400M4.500 4.500v4h4"/>',
+  sortir: '<path d="M14 4.500h4.500v15H14M10.500 8 6 12l4.500 4M6 12h9"/>'
+};
+function outils() {
+  const z = $('#outils'); if (!z) return;
+  const e = cur(), d = L && L.d, jeu = !!(e && (L ? d && d.phase === 'jeu' : true)), r = etat.regl;
+  if (ECRAN || !jeu) { z.hidden = true; return; }
+  const b = (g, i, t, o) => `<button type="button" ${g}${o && o.off ? ' disabled' : ''}${o && o.cl ? ' class="' + o.cl + '"' : ''}${o && o.p !== undefined ? ' aria-pressed="' + o.p + '"' : ''} title="${(o && o.aide) || t}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg><span>${t}</span></button>`;
+  const mic = voixPossible() ? `<button type="button" data-o="micro" class="${V.etat === 1 ? 'on' : V.etat === 2 ? 'muet' : ''}" title="${V.etat === 1 ? 'Couper mon micro' : V.etat === 2 ? 'Rouvrir mon micro' : 'Activer mon micro pour se parler'}">${MIC(V.etat === 2)}<span>${V.etat === 1 ? 'Micro ouvert' : V.etat === 2 ? 'Micro coupé' : 'Activer le micro'}</span></button>` : '';
+  const raz = L ? d.hote && !d.pub : true;
+  const h = '<h2>Raccourcis</h2>'
+    + b('data-m="dernier"', 'pli', 'Dernier pli', { off: !(e.dernier && e.phase === 'jeu'), aide: 'Revoir le dernier pli' })
+    + b('data-m="feuille"', 'feuille', 'Feuille de marque')
+    + b('data-m="valeurs"', 'valeurs', 'Valeur des cartes')
+    + b('data-m="regles"', 'regles', 'Les règles')
+    + '<hr>'
+    + b('data-o="bruit"', r.son ? 'son' : 'muet', r.son ? 'Son activé' : 'Son coupé', { cl: r.son ? '' : 'muet', aide: r.son ? 'Couper les bruitages' : 'Remettre les bruitages' })
+    + mic
+    + b('data-o="vitesse"', 'vite', r.vite ? 'Jeu rapide' : 'Jeu normal', { p: !!r.vite, aide: 'Changer la vitesse du jeu' })
+    + b('data-m="decor"', 'decor', 'Tapis et cartes')
+    + (document.documentElement.requestFullscreen ? b('data-o="plein"', 'plein', document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran') : '')
+    + '<hr>'
+    + (L && d && !d.pub && d.assis ? b('data-o="inviter"', 'inviter', 'Inviter des amis') : '')
+    + (raz && !(L && !d.assis) ? b('data-m="neuve"', 'raz', 'Réinitialiser', { aide: 'Tout remettre à zéro' }) : '')
+    + (L ? b('data-o="quitter"', 'sortir', 'Quitter la table') : '');
+  z.hidden = false; if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
+}
+document.addEventListener('fullscreenchange', () => outils());
+
 
 /* ---------- le déroulement ---------- */
 function demander(t) { return new Promise(ok => { attente = { t, ok }; if (t === 'carte') dMain(); dActions(); }); }
@@ -307,7 +350,7 @@ function accueil() {
     <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
     <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
     <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
-    <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et un conseil est toujours disponible.</p>
+    <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et au niveau tranquille vous pouvez demander un conseil.</p>
     <button type="button" class="raz" data-m="regles">Les règles en deux minutes</button>`);
 }
 
@@ -328,7 +371,7 @@ const FEN = {
       <div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>
       <div><h3>Bruitages</h3><div class="choix2"><button type="button" data-r="son" data-x="1" aria-pressed="${!!r.son}">Activés</button><button type="button" data-r="son" data-x="0" aria-pressed="${!r.son}">Coupés</button></div></div>
       ${L ? '' : `<div><h3>Annonces : tierce, cinquante, cent, carré</h3><div class="choix2"><button type="button" data-r="ann" data-x="0" aria-pressed="${!r.ann}">Sans</button><button type="button" data-r="ann" data-x="1" aria-pressed="${!!r.ann}">Avec</button></div>${!!r.ann !== !!(etat.e && etat.e.ann) ? '<p class="soft petit">Ce choix comptera à la prochaine partie.</p>' : ''}</div>`}
-      ${L ? '' : `<div><h3>Niveau des joueurs ordinateur</h3><div class="choix2"><button type="button" data-r="fort" data-x="0" aria-pressed="${!r.fort}">Tranquille</button><button type="button" data-r="fort" data-x="1" aria-pressed="${!!r.fort}">Fort</button></div></div>`}
+      ${L ? '' : `<div><h3>Niveau des joueurs ordinateur</h3><div class="choix2"><button type="button" data-r="fort" data-x="0" aria-pressed="${!r.fort}">Tranquille</button><button type="button" data-r="fort" data-x="1" aria-pressed="${!!r.fort}">Fort</button></div>${r.fort ? '<p class="soft petit">Au niveau fort, on joue sans conseil.</p>' : ''}</div>${r.fort ? '' : `<div><h3>Conseils</h3><div class="choix2"><button type="button" data-r="aide" data-x="1" aria-pressed="${r.aide !== false}">Activés</button><button type="button" data-r="aide" data-x="0" aria-pressed="${r.aide === false}">Coupés</button></div></div>`}`}
       ${!L && b.g + b.p ? `<p class="soft">Sur cet appareil : ${b.g} partie${b.g > 1 ? 's' : ''} gagnée${b.g > 1 ? 's' : ''} sur ${b.g + b.p}.</p>` : ''}
       <div class="pile">${L ? (L.d && !L.d.pub ? '<button type="button" class="b" data-o="inviter">Inviter des amis</button>' : '') + (V.etat ? '<button type="button" class="b" data-o="voixQuitter">Quitter la conversation</button>' : '') + '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>'}<a class="b" href="./">Retour à l’Espace jeux</a><a class="b" href="../">Le site du bar</a></div>
       ${(L ? L.d && L.d.hote && !L.d.pub && L.d.phase === 'jeu' : e) ? '<button type="button" class="raz" data-m="neuve">Réinitialiser</button>' : ''}
@@ -413,6 +456,7 @@ const FEN = {
 
 /* ---------- le conseil ---------- */
 function conseil() {
+  if (!aideOk()) return;
   const e = cur(); if (!attente || !e) return;
   if (attente.t === 'carte') {
     const c = B.choisir(e, 0, rng, { mondes: 60, ms: 350 }); zMain.querySelectorAll('.conseil').forEach(x => x.classList.remove('conseil'));
@@ -615,6 +659,7 @@ function voixSuivre() {
   const d = L && L.d, b = $('#bVoix');
   if (V.etat && !voixPossible()) voixQuitter(true);
   if (b) { b.hidden = !voixPossible() || d.phase !== 'jeu'; b.className = 'mini rond' + (V.etat === 1 ? ' on' : V.etat === 2 ? ' muet' : ''); b.innerHTML = MIC(V.etat === 2); b.setAttribute('aria-label', V.etat === 1 ? 'Micro ouvert : couper mon micro' : V.etat === 2 ? 'Micro coupé : rouvrir mon micro' : 'Se parler : activer mon micro'); }
+  outils();
   if (!d || !V.etat) return;
   if (d.voix[d.moi] !== V.etat) envoyer({ a: 'voix', x: V.etat });
   for (let k = 0; k < 4; k++) { if (k === d.moi) continue; if (d.voix[k] && !V.pcs[k] && d.moi < k && d.voix[d.moi]) voixLien(k, true); if (!d.voix[k] && V.pcs[k]) voixFermer(k); }
@@ -634,6 +679,8 @@ function voixQuitter(silence) {
 const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><button type="button" data-o="voixMuet" aria-pressed="${V.etat === 2}">${V.etat === 2 ? 'Micro coupé' : 'Couper mon micro'}</button><button type="button" data-o="voixQuitter">Quitter la conversation</button></div>` : `<button type="button" class="b" data-o="voixEntrer">${MIC()}Se parler : activer mon micro</button>`);
 
 const GESTES = {
+  bruit() { etat.regl.son = !etat.regl.son; sauver(); outils(); son.carte(); }, vitesse() { etat.regl.vite = !etat.regl.vite; sauver(); outils(); },
+  micro() { if (V.etat) voixMuet(); else FEN.voix(); }, plein() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (x) {} },
   voixEntrer() { if (dlg.open) dlg.close(); voixEntrer(); }, voixMuet() { voixMuet(); if (dlg.open) FEN.menu(); }, voixQuitter() { voixQuitter(false); if (dlg.open) dlg.close(); },
   creer() { ouvrirTable(false); }, hasard() { ouvrirTable(true); }, inviter() { if (L) inviter(); },
   quitter() {
@@ -671,7 +718,7 @@ document.addEventListener('click', ev => {
   if (d.o && GESTES[d.o]) { GESTES[d.o](d); return; }
   if (d.p && L) { envoyer({ a: 'dire', n: +d.p }); dlg.close(); return; }
   if (d.r === 'tapis' || d.r === 'dos') { etat.regl[d.r] = d.x; sauver(); decor(); FEN.decor(); return; }
-  if (d.r) { etat.regl[d.r] = d.x === '1'; sauver(); FEN.menu(); if (d.r === 'son') son.carte(); return; }
+  if (d.r) { etat.regl[d.r] = d.x === '1'; sauver(); FEN.menu(); outils(); if (d.r === 'aide' || d.r === 'fort') dActions(); if (d.r === 'son') son.carte(); return; }
   if (d.ck) { CK[d.ck] = d.x; FEN.contrat(); return; }
   if (d.e && attente && attente.t === 'enchere') { if (dlg.open) dlg.close(); attente.ok(d.e); return; }
   if (d.v) {
