@@ -87,7 +87,7 @@ function noter() {
 const change = () => { dTout(); noter(); garder(); if (T === 'joueurs') dJoueurs(); };
 /* Mêmes joueurs, mêmes réglages, mêmes niveaux, tout repart de zéro */
 function refaire() { demander('Refaire un tournoi, avec les mêmes joueurs et les mêmes réglages ?', () => { const v = S; S = { ...neuf(v.c), n: v.n, son: v.son, lieu: v.lieu, js: v.js.map(j => ({ id: uid(), nom: j.nom })) }; S.reste = S.n[0].d * 6e4; garder(); onglet('horloge'); }); }
-function basculer() { audio(); if (fini() && !S.tourne) return refaire(); S.tourne = !S.tourne; last = Date.now(); if (S.tourne && !S.joue) annonce(); eveil(S.tourne); change(); }
+function basculer() { audio(); if (fini() && !S.tourne) return refaire(); S.tourne = !S.tourne; last = Date.now(); if (S.tourne && !S.joue) { annonce(); (window.aCompter = window.aCompter || []).push(['poker', 'partie']); } eveil(S.tourne); change(); }
 function gagne() { if (!fini()) return; S.tourne = false; eveil(false); audio(); bip(784, .3); bip(1047, .8, .3); const g = S.js.find(j => !j.out); dire('Tournoi terminé. Bravo ' + (g ? 'à ' + g.nom : 'au vainqueur')); }
 function elim(id) { if (vifs() <= 1) return; if (id) { const j = S.js.find(x => x.id === id); j.out = vifs(); } else S.vifs--; gagne(); change(); }
 
