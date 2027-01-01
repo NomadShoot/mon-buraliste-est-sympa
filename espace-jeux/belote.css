@@ -161,10 +161,71 @@ dialog::backdrop{background:rgba(8,36,24,.7)}
 #toast{position:fixed;left:50%;bottom:calc(var(--cw)*1.45 + 90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1c0a08;color:#fff;padding:10px 16px;border-radius:14px;font-weight:600;font-size:14px;max-width:calc(100vw - 28px);text-align:center;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #toast.on{opacity:1;transform:translateX(-50%)}
 
+/* ---------- du relief : bois, feutre éclairé, cartes épaisses, boutons bombés ---------- */
+.haut{background:linear-gradient(var(--bd2),#620103);box-shadow:inset 0 -1px 0 rgba(0,0,0,.4),0 1.5px 0 #c99a3e,0 4px 14px rgba(0,0,0,.45)}
+.score{background:linear-gradient(#470406,#5a0709);box-shadow:inset 0 2px 6px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,220,160,.16),0 1px 0 rgba(255,220,160,.22)}
+.score b{text-shadow:0 1px 0 rgba(0,0,0,.55);display:inline-block}.score b.bouge{animation:bouge .7s}
+@keyframes bouge{35%{transform:scale(1.3);color:var(--dore)}}
+.menu{background:linear-gradient(rgba(255,236,190,.24),rgba(255,236,190,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 0 rgba(0,0,0,.3)}.menu:active{transform:translateY(1px)}
+/* le tapis : un rebord de bois, une couture, la lumière d'une lampe au-dessus de la table */
+.tapis{box-shadow:inset 0 0 0 4px #4a2a12,inset 0 0 0 5px rgba(240,196,101,.5),inset 0 0 0 6px rgba(0,0,0,.35),inset 0 0 70px 12px rgba(0,0,0,.42)}
+@media(min-width:900px){.tapis{box-shadow:inset 0 0 70px 12px rgba(0,0,0,.42),0 0 0 2px rgba(240,196,101,.55),0 0 0 9px #4a2a12,0 0 0 10px #2c180a,0 14px 44px rgba(0,0,0,.55)}}
+.bord{position:absolute;inset:11px;z-index:-1;pointer-events:none;border-radius:16px;border:1.5px dashed rgba(255,243,210,.17);background:radial-gradient(62% 40% at 50% 40%,rgba(255,246,205,.17),rgba(255,246,205,.05) 55%,transparent 75%)}
+/* pastilles et noms : du verre fumé */
+.nom,.pastille,.mini,.aide,.retourne p{background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.4));box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 6px rgba(0,0,0,.25)}
+.mini:active,.aide:active{transform:translateY(1px)}
+.mini.rond.on{background:linear-gradient(#fff,#efe6d6)}.mini.rond.muet{background:linear-gradient(#94090d,var(--bd2))}
+.pastille i,.nom i{background:linear-gradient(#fff,#f1eadc);box-shadow:inset 0 0 0 1px #fff,0 1px 0 #b9ac98,0 2px 5px rgba(0,0,0,.4)}
+.nom em{background:radial-gradient(circle at 35% 30%,#fff6cf,var(--dore));box-shadow:0 1px 0 #a8701c,0 2px 4px rgba(0,0,0,.4)}
+.siege.tour .nom{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.6));animation:halo 1.6s ease-in-out infinite}
+@keyframes halo{0%,100%{box-shadow:0 0 0 3px rgba(240,196,101,.2),0 0 10px rgba(240,196,101,.25)}50%{box-shadow:0 0 0 6px rgba(240,196,101,.1),0 0 22px rgba(240,196,101,.6)}}
+.bulle{transition:opacity .15s,transform .28s cubic-bezier(.3,1.6,.5,1);box-shadow:inset 0 0 0 1px #fff,0 2px 0 #cbbfa9,0 8px 20px rgba(0,0,0,.4)}
+/* les cartes : un papier épais, posé sur le feutre */
+.c{background:linear-gradient(155deg,#fff,#fffdf8 55%,#f4efe3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 4px 8px rgba(0,0,0,.38)}
+.c:not(.dosc)::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.28),transparent 32%,transparent 62%,rgba(110,80,30,.09))}
+.c.dosc{box-shadow:inset 0 0 0 calc(var(--w)*.045) #fdf3d8,inset 0 0 0 calc(var(--w)*.06) #a85d0c,0 0 0 1px rgba(0,0,0,.42),0 1.5px 0 1px rgba(0,0,0,.35),0 4px 8px rgba(0,0,0,.38)}
+.c.dosc::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent 35%,transparent 65%,rgba(0,0,0,.2))}
+.dos u{box-shadow:inset 0 0 0 1.5px #fdf3d8,0 0 0 1px rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.45)}
+/* la main en éventail */
+.main{--m:calc((var(--nc,8) - 1)/2);--pas:min(calc(var(--cw)*1.05),calc((var(--L) - 46px - var(--cw))/(var(--nc,8) - 1)));padding-top:calc(13px + var(--m)*var(--m)*1.15px)}
+.main .c{--d:calc(var(--n) - var(--m));transform-origin:50% 100%;rotate:calc(var(--d)*1.45deg);translate:0 calc((var(--d)*var(--d) - var(--m)*var(--m))*1.15px);transition:transform .18s cubic-bezier(.3,1.4,.5,1),filter .16s,box-shadow .18s}
+.main.choix .c.ok{transform:translateY(-12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 10px 16px rgba(0,0,0,.42)}
+.main.choix .c.ok:active{transform:translateY(-20px) scale(1.04)}
+.main .c.conseil{transform:translateY(-22px);box-shadow:0 0 0 3px var(--dore),0 0 18px rgba(240,196,101,.7),0 10px 18px rgba(0,0,0,.45)}
+/* le pli : la carte claque sur le tapis, la gagnante s'illumine */
+.centre .c{box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 9px 16px rgba(0,0,0,.4)}
+.centre .c.entre{animation:pose .34s cubic-bezier(.2,.8,.3,1)}
+@keyframes pose{0%{transform:translate(calc(-50% + var(--x0)),calc(-50% + var(--y0))) rotate(calc(var(--a)*-4)) scale(1.22);opacity:.3}70%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--a)) scale(.96);opacity:1}}
+.centre .c.gagne{animation:gagne .9s ease-in-out infinite alternate;z-index:1}
+@keyframes gagne{from{box-shadow:0 0 0 3px var(--dore),0 0 8px rgba(240,196,101,.5),0 9px 16px rgba(0,0,0,.4)}to{box-shadow:0 0 0 3px #ffe9a6,0 0 26px 4px rgba(255,220,130,.85),0 9px 16px rgba(0,0,0,.4)}}
+.retourne .c:first-child{animation:arrive .3s backwards,flotte 2.6s ease-in-out .3s infinite alternate}
+@keyframes flotte{to{translate:0 -4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 16px 22px rgba(0,0,0,.34)}}
+/* les boutons : bombés, ils s'enfoncent sous le doigt */
+.t{background:linear-gradient(#fffefb,#eee4d2);box-shadow:inset 0 1px 0 #fff,0 3px 0 #b5a791,0 9px 16px rgba(0,0,0,.26);transition:transform .08s,box-shadow .08s}
+.t.or,.b.or{background:linear-gradient(#fff3c4,#f3c964 55%,#e8b54a);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 3px 0 #a8701c,0 9px 18px rgba(0,0,0,.24);text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.t.passe{background:linear-gradient(rgba(0,0,0,.24),rgba(0,0,0,.42));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32),0 3px 0 rgba(0,0,0,.3)}
+.t:active,.b.or:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 #a8701c,0 3px 8px rgba(0,0,0,.25)}
+.b{background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb;transition:transform .08s}.b:active{transform:translateY(2px)}
+.b.pri{background:linear-gradient(#a30c11,var(--bd2));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 #4a0303}
+.choix2 button{background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb}
+.choix2 button[aria-pressed=true]{background:linear-gradient(#94090d,var(--bd2));box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
+/* les fiches : elles montent, un filet doré en haut */
+.voile{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.fiche,dialog{background:linear-gradient(90deg,#a85d0c,#f0c465 30%,#ffe9a6 50%,#f0c465 70%,#a85d0c) top/100% 4px no-repeat,var(--bg)}
+.fiche{animation:monte .36s cubic-bezier(.2,.9,.3,1.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 24px 60px rgba(0,0,0,.55)}
+dialog[open]{animation:monte .3s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes monte{from{opacity:0;transform:translateY(22px) scale(.95)}}
+.fiche h2::after{content:"";display:block;width:46px;height:3px;border-radius:2px;margin-top:9px;background:linear-gradient(90deg,var(--or),var(--dore))}
+.ecran .fiche h2::after{margin-left:auto;margin-right:auto}
+.fiche img{filter:drop-shadow(0 6px 10px rgba(60,20,10,.3))}
+.compte .tot td{color:var(--bd2)}
+#toast{background:linear-gradient(#2a100c,#170706);box-shadow:inset 0 0 0 1px rgba(240,196,101,.45),0 10px 26px rgba(0,0,0,.45)}
+
 /* téléphone couché ou petit écran en hauteur : on resserre */
 @media(max-width:480px){.ret .long{display:none}.ret .court{display:inline}}
 @media(max-height:520px){.tapis{overflow-y:auto;padding-top:4px}.coins{position:absolute;left:0;right:0;top:4px;z-index:2}.centre{min-height:calc(var(--ct)*2.5)}.dos{display:none}.haut{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:2px}.actions{min-height:44px}.t{min-height:42px;flex-direction:row;gap:6px}.retourne p{display:none}}
-@media(prefers-reduced-motion:reduce){.main .c,.centre .c,.retourne .c,.voile{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.main .c,.centre .c,.retourne .c,.voile,.fiche,dialog[open],.siege.tour .nom,.score b{animation:none!important;transition:none!important}}
+@media(max-height:520px){.main{--m:0;padding-top:12px}.main .c{rotate:none;translate:none}}
 
 /* décor au choix : tapis et dos des cartes */
 body[data-dos=bleu]{--dos:#173a7a}body[data-dos=vert]{--dos:#14553a}body[data-dos=noir]{--dos:#22201f}
