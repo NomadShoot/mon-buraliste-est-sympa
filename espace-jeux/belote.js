@@ -177,7 +177,7 @@ function dPli() {
   const b = $('#bDernier'); if (b) b.setAttribute('aria-pressed', on);
   if (!on) { if (z) z.remove(); return; }
   if (!z) { z = document.createElement('aside'); z.id = 'pli'; z.className = 'encart'; z.setAttribute('aria-label', 'Le dernier pli'); $('#tapis').appendChild(z); }
-  const h = `<h2>Dernier pli<button type="button" data-o="pliFermer" aria-label="Masquer le dernier pli">×</button></h2><div>${d.pli.map(x => `<span class="${x.j === d.g ? 'g' : ''}">${carte(x.c)}<small>${nom(x.j)}</small></span>`).join('')}</div>`;
+  const h = `<h2>Dernier pli<button type="button" data-o="pliFermer" aria-label="Masquer le dernier pli">×</button></h2><div class="rang">${d.pli.map((x, k) => `<span class="un${x.j === d.g ? ' g' : ''}"><i>${k + 1}</i>${carte(x.c)}<small>${nom(x.j)}</small></span>`).join('')}</div><p>Pli pour ${d.g === 0 && NOMS[0] === 'Vous' ? 'vous' : nom(d.g)}</p>`;
   if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
 }
 GRAND.addEventListener('change', () => dPli());
