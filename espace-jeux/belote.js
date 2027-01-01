@@ -14,16 +14,24 @@ const maj = t => t[0].toUpperCase() + t.slice(1), nb = n => String(n).replace(/\
 const rouge = k => k === 'C' || k === 'K';
 const sym = k => `<svg class="k ${rouge(k) ? 'rg' : 'nr'}" viewBox="0 0 24 24" aria-hidden="true"><use href="#k${k}"/></svg>`;
 const rang = c => (c[1] === 'X' ? '10' : c[1]);
+/* Les figures portent leur nom, comme sur un vrai jeu français. */
+const FIGURES = { CR: 'Charles', KR: 'César', TR: 'Alexandre', PR: 'David', CD: 'Judith', KD: 'Rachel', TD: 'Argine', PD: 'Pallas', CV: 'Lahire', KV: 'Hector', TV: 'Lancelot', PV: 'Ogier' };
+const G = [0, 1], H4 = [0, 1 / 3, 2 / 3, 1], H3 = [0, 0.5, 1];
+const SEMIS = { A: [[0.5, 0.5]], 7: [...G.flatMap(x => H3.map(y => [x, y])), [0.5, 0.25]], 8: [...G.flatMap(x => H3.map(y => [x, y])), [0.5, 0.25], [0.5, 0.75]], 9: [...G.flatMap(x => H4.map(y => [x, y])), [0.5, 0.5]], X: [...G.flatMap(x => H4.map(y => [x, y])), [0.5, 1 / 6], [0.5, 5 / 6]] };
+Object.keys(FIGURES).forEach(c => { new Image().src = 'cartes/' + c + '.webp'; });
 function carte(c, cl, tag) {
   const fig = 'VDR'.includes(c[1]); tag = tag || 'div';
-  return `<${tag} ${tag === 'button' ? 'type="button"' : 'role="img"'} class="c ${rouge(c[0]) ? 'r' : 'n'}${fig ? ' fig' : ''}${c[1] === 'A' ? ' as' : ''} ${cl || ''}" data-c="${c}" aria-label="${B.nomCarte(c)}"><span class="i"><b>${rang(c)}</b><svg class="k" viewBox="0 0 24 24" aria-hidden="true"><use href="#k${c[0]}"/></svg></span><span class="g">${fig ? `<b>${c[1]}</b>` : ''}<svg class="k" viewBox="0 0 24 24" aria-hidden="true"><use href="#k${c[0]}"/></svg></span></${tag}>`;
+  const k = `<use href="#k${c[0]}"/></svg>`, ind = `<b${c[1] === 'X' ? ' class="dix"' : ''}>${rang(c)}</b><svg class="k" viewBox="0 0 24 24" aria-hidden="true">${k}`;
+  const milieu = fig ? `<img class="f" src="cartes/${c}.webp" alt="" width="338" height="490" draggable="false">`
+    : `<span class="p">${SEMIS[c[1]].map(([x, y]) => `<svg class="k${y > 0.5 ? ' inv' : ''}" style="left:${x * 100}%;top:${(y * 100).toFixed(1)}%" viewBox="0 0 24 24" aria-hidden="true">${k}`).join('')}</span>`;
+  return `<${tag} ${tag === 'button' ? 'type="button"' : 'role="img"'} class="c ${rouge(c[0]) ? 'r' : 'n'}${fig ? ' fig' : ''}${c[1] === 'A' ? ' as' : ''} ${cl || ''}" data-c="${c}" aria-label="${B.nomCarte(c)}${fig ? ' (' + FIGURES[c] + ')' : ''}">${milieu}<span class="i">${ind}</span><span class="i bas">${ind}</span></${tag}>`;
 }
 
 /* ---------- ce qui est gardé sur l'appareil ---------- */
 function charger() {
   let d = null; try { d = JSON.parse(localStorage.getItem(CLE)); } catch (x) {}
   if (!d || typeof d !== 'object' || d.v !== 1) d = { v: 1 };
-  d.regl = Object.assign({ vite: false, fort: true }, d.regl); d.serie = d.serie && Array.isArray(d.serie.v) ? d.serie : { v: [0, 0] }; d.bilan = Object.assign({ g: 0, p: 0 }, d.bilan);
+  d.regl = Object.assign({ vite: false, fort: true, son: true }, d.regl); d.serie = d.serie && Array.isArray(d.serie.v) ? d.serie : { v: [0, 0] }; d.bilan = Object.assign({ g: 0, p: 0 }, d.bilan);
   if (d.e && !(d.e.v === 1 && Array.isArray(d.e.scores) && typeof d.e.phase === 'string')) d.e = null;
   return d;
 }
@@ -57,6 +65,37 @@ function confettis() {
     if (e < D) requestAnimationFrame(pas); else c.remove();
   })(t0);
 }
+
+/* ---------- bruitages : fabriqués sur place, aucun fichier ; « Bruitages » dans le menu les coupe ---------- */
+let ac = null;
+const son = (() => {
+  const ctx = () => { if (!etat.regl.son) return null; try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = ac || new A(); if (ac.state === 'suspended') ac.resume(); return ac.state === 'running' ? ac : null; } catch (x) { return null; } };
+  let tampon = null;
+  const bruit = (a, t, dur, f0, f1, vol, q) => {
+    if (!tampon) { tampon = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = tampon.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = tampon; f.type = 'bandpass'; f.Q.value = q || 0.8;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.012, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t, Math.random() * 0.5, dur + 0.05);
+  };
+  const note = (a, t, dur, f, vol, forme) => {
+    const o = a.createOscillator(), g = a.createGain(); o.type = forme || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+  };
+  const jouer = f => (...x) => { const a = ctx(); if (a) try { f(a, a.currentTime + 0.01, ...x); } catch (e) {} };
+  return {
+    reveil: () => { ctx(); },
+    carte: jouer((a, t) => { bruit(a, t, 0.07, 2600, 900, 0.5, 0.7); note(a, t, 0.09, 150, 0.32); note(a, t, 0.05, 95, 0.2); }),
+    pli: jouer((a, t) => { bruit(a, t, 0.28, 700, 2800, 0.22, 0.9); bruit(a, t + 0.2, 0.09, 1800, 900, 0.25, 0.8); }),
+    donne: jouer((a, t) => { for (let i = 0; i < 5; i++) bruit(a, t + i * 0.085, 0.06, 3000, 1300, 0.26, 0.8); }),
+    annonce: jouer((a, t) => { note(a, t, 0.16, 660, 0.14, 'triangle'); note(a, t + 0.13, 0.26, 880, 0.14, 'triangle'); }),
+    tour: jouer((a, t) => { note(a, t, 0.12, 587, 0.1, 'triangle'); }),
+    gagne: jouer((a, t) => { [523, 659, 784, 1047].forEach((f, i) => note(a, t + i * 0.13, i === 3 ? 0.5 : 0.2, f, 0.15, 'triangle')); }),
+    perdu: jouer((a, t) => { [392, 330, 262].forEach((f, i) => note(a, t + i * 0.2, i === 2 ? 0.5 : 0.26, f, 0.12, 'triangle')); })
+  };
+})();
+document.addEventListener('pointerdown', son.reveil, { passive: true });
 
 /* ---------- dessiner la table ---------- */
 let jeton = 0, attente = null, neuve = false;
@@ -96,7 +135,7 @@ function dMain() {
   zMain.classList.toggle('choix', aMoi); zMain.style.setProperty('--nc', Math.max(2, e.mains[0].length));
   zMain.innerHTML = trier(e.mains[0], at).map((c, i) => carte(c, (aMoi ? (ok.includes(c) ? 'ok' : 'non') : '') + (neuve ? '' : ' fixe'), 'button').replace('<button', `<button style="--n:${i}${neuve ? '' : ';animation:none'}"`)).join('');
 }
-function poser(j, c, anime) { centre.insertAdjacentHTML('beforeend', carte(c, 'p-' + POS[j] + (anime ? ' entre' : ''))); }
+function poser(j, c, anime) { if (anime) son.carte(); centre.insertAdjacentHTML('beforeend', carte(c, 'p-' + POS[j] + (anime ? ' entre' : ''))); }
 function dCentre() {
   const e = cur(); centre.className = 'centre'; centre.innerHTML = '';
   if (!e) return;
@@ -114,7 +153,7 @@ function dActions() {
     } else t = e.parle === 0 ? '' : NOMS[e.parle] + (ORDI[e.parle] || !L ? ' réfléchit…' : ' parle…');
   } else if (e && e.phase === 'jeu') t = e.aQui === 0 ? (!attente ? '' : e.pli.length ? 'À vous de jouer' : 'À vous d’entamer') : e.aQui > 0 && e.pli.length < 4 ? 'Au tour de ' + NOMS[e.aQui] : '';
   zAct.innerHTML = h;
-  if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span> <button type="button" class="aide" id="bAide">Un conseil ?</button>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide" data-m="dire">Dire…</button>' : '');
+  if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span> <button type="button" class="aide" id="bAide">Un conseil ?</button>' : L && t ? '<span id="chrono"></span>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide" data-m="dire">Dire…</button>' : '');
 }
 function toutDessiner() { dScore(); dSieges(); dCentre(); dMain(); dActions(); }
 
@@ -126,7 +165,7 @@ async function tourner() {
   while (vif()) {
     if (e.phase === 'attente' || e.phase === 'passee') {
       if (e.phase === 'passee') { centre.innerHTML = '<div class="retourne"><p>Personne ne prend : on redonne.</p></div>'; await pause(1700); if (!vif()) return; }
-      B.donner(e, rng); sauver(); neuve = true; toutDessiner(); neuve = false; await pause(800);
+      B.donner(e, rng); sauver(); son.donne(); neuve = true; toutDessiner(); neuve = false; await pause(800);
     } else if (e.phase === 'encheres') {
       const j = e.parle, tour = e.tour; dSieges(); dActions(); let a;
       if (j === 0) a = await demander('enchere'); else { await pause(950); if (!vif()) return; a = B.parler(e, j, rng, ia()); }
@@ -141,12 +180,12 @@ async function tourner() {
       if (!vif()) return; attente = null;
       const ev = B.jouer(e, c); sauver();
       poser(j, c, true); dMain(); dSieges(); dActions();
-      for (const x of ev) if (x.t === 'belote' || x.t === 'rebelote') dire(j, x.t === 'belote' ? 'Belote !' : 'Rebelote !', 1700);
+      for (const x of ev) if (x.t === 'belote' || x.t === 'rebelote') { dire(j, x.t === 'belote' ? 'Belote !' : 'Rebelote !', 1700); son.annonce(); }
       const p = ev.find(x => x.t === 'pli');
       if (p) {
         const g = centre.querySelector(`[data-c="${p.pli.find(x => x.j === p.g).c}"]`); if (g) g.classList.add('gagne');
         await pause(1250); if (!vif()) return;
-        centre.classList.add('part', 'vers-' + POS[p.g]); await pause(430); if (!vif()) return;
+        son.pli(); centre.classList.add('part', 'vers-' + POS[p.g]); await pause(430); if (!vif()) return;
         centre.className = 'centre'; centre.innerHTML = '';
       }
     } else if (e.phase === 'finDonne') {
@@ -180,8 +219,8 @@ function bilan() {
 }
 function finPartie() {
   const e = cur(), g = e.gagnant, S = serie();
-  if (L) { if (L.fete !== e.donnes.length) { L.fete = e.donnes.length; if (g === 0 && L.d.assis) confettis(); } }
-  else if (!e.compte) { e.compte = true; S.v[g]++; etat.bilan[g === 0 ? 'g' : 'p']++; sauver(); if (g === 0) confettis(); }
+  if (L) { if (L.fete !== e.donnes.length) { L.fete = e.donnes.length; if (L.d.assis) son[g === 0 ? 'gagne' : 'perdu'](); if (g === 0 && L.d.assis) confettis(); } }
+  else if (!e.compte) { e.compte = true; S.v[g]++; etat.bilan[g === 0 ? 'g' : 'p']++; sauver(); son[g === 0 ? 'gagne' : 'perdu'](); if (g === 0) confettis(); }
   const fini = S.fin || S.v[0] === 2 || S.v[1] === 2, belle = !fini && S.v[0] === 1 && S.v[1] === 1, p = phraseDonne(e);
   dScore();
   ouvrirVoile(`<h2>${g === 0 ? (L ? 'Votre équipe gagne la partie !' : 'Vous gagnez la partie !') : nom(1) + ' et ' + nom(3) + ' gagnent la partie'}</h2>
@@ -215,9 +254,11 @@ const FEN = {
       <button type="button" class="b" data-m="valeurs">La valeur des cartes</button>
       <button type="button" class="b" data-m="regles">Les règles</button></div>
       <div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>
+      <div><h3>Bruitages</h3><div class="choix2"><button type="button" data-r="son" data-x="1" aria-pressed="${!!r.son}">Activés</button><button type="button" data-r="son" data-x="0" aria-pressed="${!r.son}">Coupés</button></div></div>
       ${L ? '' : `<div><h3>Niveau des joueurs ordinateur</h3><div class="choix2"><button type="button" data-r="fort" data-x="0" aria-pressed="${!r.fort}">Tranquille</button><button type="button" data-r="fort" data-x="1" aria-pressed="${!!r.fort}">Fort</button></div></div>`}
       ${!L && b.g + b.p ? `<p class="soft">Sur cet appareil : ${b.g} partie${b.g > 1 ? 's' : ''} gagnée${b.g > 1 ? 's' : ''} sur ${b.g + b.p}.</p>` : ''}
-      <div class="pile">${L ? (L.d && !L.d.pub ? '<button type="button" class="b" data-o="inviter">Inviter des amis</button>' : '') + '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : (e ? '<button type="button" class="b" data-m="neuve">Recommencer une partie</button>' : '') + '<button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>'}<a class="b" href="./">Retour à l’Espace jeux</a><a class="b" href="../">Le site du bar</a></div>
+      <div class="pile">${L ? (L.d && !L.d.pub ? '<button type="button" class="b" data-o="inviter">Inviter des amis</button>' : '') + '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>'}<a class="b" href="./">Retour à l’Espace jeux</a><a class="b" href="../">Le site du bar</a></div>
+      ${(L ? L.d && L.d.hote && !L.d.pub && L.d.phase === 'jeu' : e) ? '<button type="button" class="raz" data-m="neuve">Réinitialiser</button>' : ''}
       <a class="raz" href="mailto:${COURRIEL}?subject=${encodeURIComponent('Belote : une idée')}">Proposer une amélioration</a>`);
   },
   dernier() {
@@ -240,12 +281,13 @@ const FEN = {
       <p><b>Prendre.</b> Chacun reçoit 5 cartes et une carte est retournée. À votre tour, vous prenez cette couleur comme atout, ou vous passez. Si personne ne prend, un deuxième tour permet de choisir une autre couleur. Celui qui prend doit faire plus de points que ses adversaires, sinon il est « dedans » et ils marquent tout.</p>
       <p><b>Jouer.</b> On doit fournir la couleur demandée. Si on n’en a pas, on coupe à l’atout, sauf si son partenaire tient le pli. À l’atout, on monte quand on peut. Les cartes permises se soulèvent toutes seules.</p>
       <p><b>Compter.</b> L’ordinateur s’en charge : dix de der, belote et rebelote, capot et litige.</p>
-      <div class="pile"><button type="button" class="b" data-m="valeurs">La valeur des cartes</button><a class="b" href="./#/regles/belote">Toutes les règles de la belote</a></div>`);
+      <div class="pile"><button type="button" class="b" data-m="valeurs">La valeur des cartes</button><a class="b" href="./#/regles/belote">Toutes les règles de la belote</a></div>
+      <p class="soft petit">Les figures sont celles du jeu français traditionnel, avec leurs noms : Rachel est la dame de carreau, Lancelot le valet de trèfle. Dessins de David Bellot (SVG-cards), sous licence libre LGPL.</p>`);
   },
   neuve() {
-    ouvrir('Recommencer ?', `<p>La partie en cours sera abandonnée et les scores remis à zéro.</p><div class="pile"><button type="button" class="b pri" data-m="oui-neuve">Oui, nouvelle partie</button><button type="button" class="b" data-m="fermer">Non, je continue</button></div>`);
+    ouvrir('Tout remettre à zéro ?', `<p>La partie en cours est abandonnée et les scores repartent de zéro${L ? ', pour toute la table' : ', avec le compte des parties gagnées'}. Une nouvelle partie commence.</p><div class="pile"><button type="button" class="b pri" data-m="oui-neuve">Oui, réinitialiser</button><button type="button" class="b" data-m="fermer">Non, je continue</button></div>`);
   },
-  'oui-neuve'() { dlg.close(); if (!L) lancer(1001); }
+  'oui-neuve'() { dlg.close(); if (L) envoyer({ a: 'raz' }); else { etat.bilan = { g: 0, p: 0 }; voile.hidden = true; lancer(1001); } }
 };
 
 /* ---------- le conseil ---------- */
@@ -270,7 +312,7 @@ const nomSaisi = () => { const c = $('#nom'); if (c) { etat.nom = c.value.replac
 let tChrono = 0;
 function chrono() {
   clearInterval(tChrono);
-  const pas = () => { const z = $('#chrono') || $('#compte'), s = L ? Math.max(0, Math.ceil((L.fin - Date.now()) / 1000)) : 0; if (!L || !z) return; z.textContent = z.id === 'compte' ? s : s <= 20 && attente ? ' · ' + s + ' s' : ''; };
+  const pas = () => { const z = $('#chrono') || $('#compte'), s = L ? Math.max(0, Math.ceil((L.fin - Date.now()) / 1000)) : 0; if (!L || !z) return; z.textContent = z.id === 'compte' ? s : attente || (s > 0 && s <= 20) ? ' · ' + s + ' s' : ''; z.classList.toggle('presse', z.id === 'chrono' && s <= 10); };
   pas(); tChrono = setInterval(pas, 500);
 }
 async function ouvrirTable(hasard) {
@@ -339,16 +381,16 @@ async function traiter(l, d) {
   if (c && avant && avant.phase === 'jeu' && avant.mains) {
     l.e = e; if (l.pose === c.c) l.pose = ''; else poser(c.j, c.c, true);
     dMain(); dSieges(); dActions();
-    for (const x of ev) if (x.t === 'belote' || x.t === 'rebelote') dire(x.j, x.t === 'belote' ? 'Belote !' : 'Rebelote !', 1700);
+    for (const x of ev) if (x.t === 'belote' || x.t === 'rebelote') { dire(x.j, x.t === 'belote' ? 'Belote !' : 'Rebelote !', 1700); son.annonce(); }
     if (p) {
       const g = centre.querySelector(`[data-c="${p.pli.find(x => x.j === p.g).c}"]`); if (g) g.classList.add('gagne');
-      await pause(1250); if (!vif()) return; centre.classList.add('part', 'vers-' + POS[p.g]); await pause(430); if (!vif()) return; centre.className = 'centre'; centre.innerHTML = '';
+      await pause(1250); if (!vif()) return; son.pli(); centre.classList.add('part', 'vers-' + POS[p.g]); await pause(430); if (!vif()) return; centre.className = 'centre'; centre.innerHTML = '';
     }
     dScore();
   } else {
     l.pose = ''; const x = ev.find(y => y.t === 'passe' || y.t === 'prise');
     if (x && x.j !== 0 && avant && avant.mains) { dire(x.j, x.t === 'passe' ? (x.tour === 1 ? 'Je passe' : 'Deux') : x.tour === 1 ? 'Je prends !' : maj(B.NOMS[x.atout]) + ' !', x.t === 'passe' ? 1100 : 1700); if (x.t === 'prise') { await pause(1000); if (!vif()) return; } }
-    l.e = e; neuve = ev.some(y => y.t === 'donne' || y.t === 'prise'); toutDessiner(); neuve = false;
+    l.e = e; if (ev.some(y => y.t === 'donne')) son.donne(); neuve = ev.some(y => y.t === 'donne' || y.t === 'prise'); toutDessiner(); neuve = false;
   }
   armer(l);
 }
@@ -362,7 +404,7 @@ function armer(l) {
   }
   if (!$('#prendre')) voile.hidden = true;
   if (d.assis && e.phase === 'encheres' && e.parle === 0) attente = { t: 'enchere', ok: x => { attente = null; dActions(); envoyer({ a: 'enchere', x }); } };
-  else if (d.assis && e.phase === 'jeu' && e.aQui === 0 && e.pli.length < 4) attente = { t: 'carte', ok: c => { attente = null; l.pose = c; poser(0, c, true); const b = zMain.querySelector(`[data-c="${c}"]`); if (b) b.remove(); zMain.classList.remove('choix'); dActions(); envoyer({ a: 'carte', x: c }); } };
+  else if (d.assis && e.phase === 'jeu' && e.aQui === 0 && e.pli.length < 4) attente = { son: l.tic !== (l.tic = e.nb * 10 + e.pli.length) && son.tour(), t: 'carte', ok: c => { attente = null; l.pose = c; poser(0, c, true); const b = zMain.querySelector(`[data-c="${c}"]`); if (b) b.remove(); zMain.classList.remove('choix'); dActions(); envoyer({ a: 'carte', x: c }); } };
   if (!d.assis && !d.pub && !l.vuPlaces && d.noms.some(x => x.ordi)) { l.vuPlaces = true; FEN.places(); }
   dMain(); dActions(); chrono();
 }
@@ -406,7 +448,7 @@ document.addEventListener('click', ev => {
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
   if (d.o && GESTES[d.o]) { GESTES[d.o](d); return; }
   if (d.p && L) { envoyer({ a: 'dire', n: +d.p }); dlg.close(); return; }
-  if (d.r) { etat.regl[d.r] = d.x === '1'; sauver(); FEN.menu(); return; }
+  if (d.r) { etat.regl[d.r] = d.x === '1'; sauver(); FEN.menu(); if (d.r === 'son') son.carte(); return; }
   if (d.e && attente && attente.t === 'enchere') { attente.ok(d.e); return; }
   if (d.v) {
     if (d.v === 'suite' && attente && attente.t === 'suite') { voile.hidden = true; attente.ok(); }
