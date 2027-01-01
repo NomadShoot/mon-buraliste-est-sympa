@@ -111,7 +111,7 @@ function dSieges() {
     const z = $('#s' + j), b = z.querySelector('.bulle'), tour = e && ((e.phase === 'encheres' && e.parle === j) || (e.phase === 'jeu' && e.aQui === j));
     z.classList.toggle('tour', !!tour); z.classList.toggle('loin', !!LOIN[j]);
     const n = e && e.mains ? e.mains[j].length : 0, jeu = e && (e.phase === 'encheres' || e.phase === 'jeu');
-    const html = `<span class="nom">${jeu && e.donneur === j ? '<em title="Donneur" aria-label="Donneur">D</em>' : ''}<b>${nom(j)}</b>${jeu && e.preneur === j ? `<i title="A pris">${sym(e.atout)}</i>` : ''}</span>`
+    const html = `<span class="nom">${jeu && e.donneur === j ? '<em title="Donneur" aria-label="Donneur">D</em>' : ''}<b>${nom(j)}</b>${L && L.d && L.d.voix && L.d.moi >= 0 && j && L.d.voix[(j + L.d.moi) % 4] ? MIC(L.d.voix[(j + L.d.moi) % 4] === 2) : ''}${jeu && e.preneur === j ? `<i title="A pris">${sym(e.atout)}</i>` : ''}</span>`
       + (j ? `<span class="dos" aria-label="${n} cartes">${'<u></u>'.repeat(n)}</span><span class="dit">${paroles[j] || (ORDI[j] ? 'ordinateur' : LOIN[j] ? 'absent' : '')}</span>` : `<span class="etat" id="etatj"></span>`);
     [...z.children].forEach(x => { if (x !== b) x.remove(); });
     z.insertAdjacentHTML('afterbegin', html);
@@ -257,7 +257,7 @@ const FEN = {
       <div><h3>Bruitages</h3><div class="choix2"><button type="button" data-r="son" data-x="1" aria-pressed="${!!r.son}">Activés</button><button type="button" data-r="son" data-x="0" aria-pressed="${!r.son}">Coupés</button></div></div>
       ${L ? '' : `<div><h3>Niveau des joueurs ordinateur</h3><div class="choix2"><button type="button" data-r="fort" data-x="0" aria-pressed="${!r.fort}">Tranquille</button><button type="button" data-r="fort" data-x="1" aria-pressed="${!!r.fort}">Fort</button></div></div>`}
       ${!L && b.g + b.p ? `<p class="soft">Sur cet appareil : ${b.g} partie${b.g > 1 ? 's' : ''} gagnée${b.g > 1 ? 's' : ''} sur ${b.g + b.p}.</p>` : ''}
-      <div class="pile">${L ? (L.d && !L.d.pub ? '<button type="button" class="b" data-o="inviter">Inviter des amis</button>' : '') + '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>'}<a class="b" href="./">Retour à l’Espace jeux</a><a class="b" href="../">Le site du bar</a></div>
+      <div class="pile">${L ? (L.d && !L.d.pub ? '<button type="button" class="b" data-o="inviter">Inviter des amis</button>' : '') + (V.etat ? '<button type="button" class="b" data-o="voixQuitter">Quitter la conversation</button>' : '') + '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>'}<a class="b" href="./">Retour à l’Espace jeux</a><a class="b" href="../">Le site du bar</a></div>
       ${(L ? L.d && L.d.hote && !L.d.pub && L.d.phase === 'jeu' : e) ? '<button type="button" class="raz" data-m="neuve">Réinitialiser</button>' : ''}
       <a class="raz" href="mailto:${COURRIEL}?subject=${encodeURIComponent('Belote : une idée')}">Proposer une amélioration</a>`);
   },
@@ -283,6 +283,9 @@ const FEN = {
       <p><b>Compter.</b> L’ordinateur s’en charge : dix de der, belote et rebelote, capot et litige.</p>
       <div class="pile"><button type="button" class="b" data-m="valeurs">La valeur des cartes</button><a class="b" href="./#/regles/belote">Toutes les règles de la belote</a></div>
       <p class="soft petit">Les figures sont celles du jeu français traditionnel, avec leurs noms : Rachel est la dame de carreau, Lancelot le valet de trèfle. Dessins de David Bellot (SVG-cards), sous licence libre LGPL.</p>`);
+  },
+  voix() {
+    ouvrir('Se parler pendant la partie', `<p>Activez votre micro pour parler avec les autres joueurs de la table. Vous entendrez ceux qui ont activé le leur.</p><p class="soft">La voix va directement d’un joueur à l’autre. Elle n’est ni enregistrée ni écoutée. Vous coupez votre micro quand vous voulez, avec le même bouton.</p><div class="pile"><button type="button" class="b or" data-o="voixEntrer">Activer mon micro</button><button type="button" class="b" data-m="fermer">Pas maintenant</button></div>`);
   },
   neuve() {
     ouvrir('Tout remettre à zéro ?', `<p>La partie en cours est abandonnée et les scores repartent de zéro${L ? ', pour toute la table' : ', avec le compte des parties gagnées'}. Une nouvelle partie commence.</p><div class="pile"><button type="button" class="b pri" data-m="oui-neuve">Oui, réinitialiser</button><button type="button" class="b" data-m="fermer">Non, je continue</button></div>`);
@@ -330,7 +333,7 @@ async function rejoindre(code, sur) {
 }
 function brancher() {
   const l = L, ws = new WebSocket(`${WSS}/t/${l.code}?id=${monId()}&nom=${encodeURIComponent(etat.nom || '')}`); l.ws = ws;
-  ws.onopen = () => { l.essais = 0; };
+  ws.onopen = () => { l.essais = 0; Object.keys(V.pcs).forEach(voixFermer); };
   ws.onmessage = m => { if (L !== l) return; let d; try { d = JSON.parse(m.data); } catch (x) { return; } l.file = l.file.then(() => traiter(l, d)).catch(() => {}); };
   ws.onclose = () => {
     if (L !== l || l.ferme) return; const n = ++l.essais;
@@ -339,9 +342,9 @@ function brancher() {
   };
 }
 function quitter(silence) {
-  if (!L) return; const l = L; l.ferme = true; clearInterval(tChrono);
+  if (!L) return; const l = L; voixQuitter(true); l.ferme = true; clearInterval(tChrono);
   try { if (!silence) l.ws.send(JSON.stringify({ a: 'lever' })); l.ws.close(); } catch (x) {}
-  L = null; attente = null; NOMS = SOLO.slice(); ORDI = [0, 0, 0, 0]; LOIN = [0, 0, 0, 0]; history.replaceState(null, '', location.pathname);
+  L = null; attente = null; $('#bVoix').hidden = true; NOMS = SOLO.slice(); ORDI = [0, 0, 0, 0]; LOIN = [0, 0, 0, 0]; history.replaceState(null, '', location.pathname);
 }
 function revenir() { if (dlg.open) dlg.close(); voile.hidden = true; accueil(); }
 function inviter() {
@@ -357,12 +360,12 @@ function salon() {
   if (!$('#salon')) ouvrirVoile(`<div id="salon" class="pile"><h2>${d.pub ? 'Partie rapide' : 'Table ' + esc(d.code)}</h2><p class="soft" id="sExp"></p>
     ${d.pub ? '' : `<button type="button" class="b or" data-o="inviter">Inviter des amis</button><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" autocapitalize="words" value="${esc(etat.nom || '')}"></label>`}
     <div id="sPlaces"></div><div id="sBas" class="pile"></div></div>`);
-  const place = k => { const x = d.places[k]; return d.pub ? `<span class="pl${x ? (x.moi ? ' moi' : '') : ' vide'}">${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') : 'On cherche…'}</span>` : `<button type="button" class="pl" data-o="asseoir" data-s="${k}" aria-pressed="${!!(x && x.moi)}" ${x && !x.moi ? 'disabled' : ''}>${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') : 'S’asseoir ici'}</button>`; };
+  const place = k => { const x = d.places[k]; return d.pub ? `<span class="pl${x ? (x.moi ? ' moi' : '') : ' vide'}">${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') : 'On cherche…'}</span>` : `<button type="button" class="pl" data-o="asseoir" data-s="${k}" aria-pressed="${!!(x && x.moi)}" ${x && !x.moi ? 'disabled' : ''}>${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') + (d.voix[k] ? MIC(d.voix[k] === 2) : '') : 'S’asseoir ici'}</button>`; };
   $('#sExp').innerHTML = d.pub ? 'La partie commence dans <b id="compte"></b> secondes, avec les joueurs arrivés. L’ordinateur prend les places vides.' : 'Envoyez le lien à vos amis, puis choisissez chacun une place. Les partenaires sont dans la même équipe, face à face.';
   $('#sPlaces').innerHTML = `<div class="equipe"><h3>Équipe 1</h3><div class="choix2">${place(0)}${place(2)}</div></div><div class="equipe"><h3>Équipe 2</h3><div class="choix2">${place(1)}${place(3)}</div></div>`;
   const bon = n === 2 || n === 4;
   $('#sBas').innerHTML = (d.pub ? '' : `<p class="soft">${n === 3 ? 'On joue à 2 ou à 4, pas à 3 : il manque un joueur.' : n < 2 ? 'On joue à 2 ou à 4. À 2, l’ordinateur prend les deux autres places.' : n === 2 ? 'À 2 : l’ordinateur prend les deux autres places.' : 'La table est complète.'}</p>`
-    + (moi < 0 ? '' : d.hote ? `<button type="button" class="b ${bon ? 'or' : ''}" data-o="lancer" ${bon ? '' : 'disabled'}>Lancer la partie</button>` : '<p><b>En attente du lancement de la partie…</b></p>'))
+    + (moi < 0 ? '' : voixSalon()) + (moi < 0 ? '' : d.hote ? `<button type="button" class="b ${bon ? 'or' : ''}" data-o="lancer" ${bon ? '' : 'disabled'}>Lancer la partie</button>` : '<p><b>En attente du lancement de la partie…</b></p>'))
     + '<button type="button" class="raz" data-o="quitter">Quitter la table</button>';
   L.fin = Date.now() + d.reste; chrono();
 }
@@ -372,8 +375,9 @@ async function traiter(l, d) {
   if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); return; }
   if (d.t === 'ailleurs') { toast('Cette table part à 2 : on vous cherche une autre table.'); l.ferme = true; L = null; ouvrirTable(true); return; }
   if (d.t === 'refus') { toast('On joue à 2 ou à 4, pas à 3 : cette place reste à l’ordinateur pour l’instant.'); return; }
+  if (d.t === 'rtc') { voixRecu(d); return; }
   if (d.t !== 'etat') return;
-  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null;
+  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
   NOMS = d.noms.map((x, j) => (j === 0 && d.assis ? 'Vous' : x.nom)); ORDI = d.noms.map(x => (x.ordi ? 1 : 0)); LOIN = d.noms.map(x => (!x.ordi && !x.la ? 1 : 0));
   if (d.phase === 'salon' || !e) { l.e = null; salon(); return; }
   if ($('#salon')) voile.hidden = true, voile.innerHTML = '';
@@ -424,7 +428,59 @@ Object.assign(FEN, {
       <div class="choix2">${d.places.map((x, k) => (x ? '' : `<button type="button" data-o="asseoir" data-s="${k}">Équipe ${k % 2 + 1}, place libre</button>`)).join('')}</div><button type="button" class="b" data-m="fermer">Regarder la partie</button></div>`);
   }
 });
+/* ---------- se parler de vive voix, à une table entre amis ----------
+   La voix va directement d'un joueur à l'autre (WebRTC) ; le serveur de jeu ne fait que mettre en relation. Rien n'est enregistré. */
+const MIC = m => `<svg class="mic${m ? ' muet' : ''}" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/>${m ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
+const V = { etat: 0, flux: null, pcs: {} };
+const GLACE = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }] };
+if (location.hostname === 'localhost') window.__belote = { V, get L() { return L; } }; /* pour les essais */
+const voixPossible = () => !!(L && L.d && L.d.vocal && !L.d.pub && L.d.assis && window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+function voixFermer(k) { const p = V.pcs[k]; if (!p) return; delete V.pcs[k]; try { p.pc.close(); } catch (x) {} p.audio.srcObject = null; p.audio.remove(); }
+function voixLien(k, appelle) {
+  voixFermer(k);
+  const pc = new RTCPeerConnection(GLACE), audio = document.createElement('audio'), p = V.pcs[k] = { pc, audio, file: [], pret: false };
+  audio.autoplay = true; audio.playsInline = true; audio.hidden = true; document.body.appendChild(audio);
+  V.flux.getTracks().forEach(t => pc.addTrack(t, V.flux));
+  pc.onicecandidate = e => { if (e.candidate) envoyer({ a: 'rtc', to: k, d: { c: e.candidate } }); };
+  pc.ontrack = e => { audio.srcObject = e.streams[0]; const r = audio.play(); if (r && r.catch) r.catch(() => {}); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && V.pcs[k] === p) { voixFermer(k); if (!p.refait && L && L.d && L.d.voix[k] && L.d.moi < k) { voixLien(k, true).refait = true; } else if (L && L.d && L.d.moi < k) toast('La voix ne passe pas avec ' + NOMS[(k - L.d.moi + 4) % 4] + '.'); } };
+  if (appelle) pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => envoyer({ a: 'rtc', to: k, d: { s: pc.localDescription } })).catch(() => {});
+  return p;
+}
+async function voixRecu(m) {
+  if (!V.etat || !m.d) return; const k = m.de; let p = V.pcs[k];
+  try {
+    if (m.d.s && m.d.s.type === 'offer') { p = voixLien(k, false); await p.pc.setRemoteDescription(m.d.s); p.pret = true; await p.pc.setLocalDescription(await p.pc.createAnswer()); envoyer({ a: 'rtc', to: k, d: { s: p.pc.localDescription } }); }
+    else if (m.d.s && p) { await p.pc.setRemoteDescription(m.d.s); p.pret = true; }
+    else if (m.d.c && p) { if (!p.pret) { p.file.push(m.d.c); return; } await p.pc.addIceCandidate(m.d.c); }
+    if (p && p.pret) while (p.file.length) await p.pc.addIceCandidate(p.file.shift());
+  } catch (x) {}
+}
+/* À chaque nouvelle de la table : qui a ouvert son micro ? Le plus petit numéro de place appelle l'autre. */
+function voixSuivre() {
+  const d = L && L.d, b = $('#bVoix');
+  if (V.etat && !voixPossible()) voixQuitter(true);
+  if (b) { b.hidden = !voixPossible() || d.phase !== 'jeu'; b.className = 'mini rond' + (V.etat === 1 ? ' on' : V.etat === 2 ? ' muet' : ''); b.innerHTML = MIC(V.etat === 2); b.setAttribute('aria-label', V.etat === 1 ? 'Micro ouvert : couper mon micro' : V.etat === 2 ? 'Micro coupé : rouvrir mon micro' : 'Se parler : activer mon micro'); }
+  if (!d || !V.etat) return;
+  if (d.voix[d.moi] !== V.etat) envoyer({ a: 'voix', x: V.etat });
+  for (let k = 0; k < 4; k++) { if (k === d.moi) continue; if (d.voix[k] && !V.pcs[k] && d.moi < k && d.voix[d.moi]) voixLien(k, true); if (!d.voix[k] && V.pcs[k]) voixFermer(k); }
+}
+async function voixEntrer() {
+  if (!voixPossible()) { toast('La voix ne marche pas sur ce navigateur.'); return; }
+  try { V.flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (x) { toast('Le micro est refusé. Autorisez-le dans les réglages du navigateur.'); return; }
+  if (!voixPossible()) { V.flux.getTracks().forEach(t => t.stop()); V.flux = null; return; }
+  V.etat = 1; envoyer({ a: 'voix', x: 1 }); toast('Micro ouvert. Les autres doivent activer le leur pour vous entendre.'); voixSuivre(); if ($('#salon')) salon();
+}
+function voixMuet() { if (!V.etat) return; V.etat = V.etat === 1 ? 2 : 1; V.flux.getAudioTracks().forEach(t => { t.enabled = V.etat === 1; }); envoyer({ a: 'voix', x: V.etat }); toast(V.etat === 1 ? 'Micro ouvert' : 'Micro coupé : vous entendez toujours les autres'); voixSuivre(); if ($('#salon')) salon(); }
+function voixQuitter(silence) {
+  if (!V.etat) return; V.etat = 0; Object.keys(V.pcs).forEach(voixFermer); if (V.flux) V.flux.getTracks().forEach(t => t.stop()); V.flux = null;
+  if (!silence && L) { envoyer({ a: 'voix', x: 0 }); voixSuivre(); if ($('#salon')) salon(); }
+}
+const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><button type="button" data-o="voixMuet" aria-pressed="${V.etat === 2}">${V.etat === 2 ? 'Micro coupé' : 'Couper mon micro'}</button><button type="button" data-o="voixQuitter">Quitter la conversation</button></div>` : `<button type="button" class="b" data-o="voixEntrer">${MIC()}Se parler : activer mon micro</button>`);
+
 const GESTES = {
+  voixEntrer() { if (dlg.open) dlg.close(); voixEntrer(); }, voixMuet() { voixMuet(); if (dlg.open) FEN.menu(); }, voixQuitter() { voixQuitter(false); if (dlg.open) dlg.close(); },
   creer() { ouvrirTable(false); }, hasard() { ouvrirTable(true); }, inviter() { if (L) inviter(); },
   quitter() { quitter(false); revenir(); },
   asseoir(d) { const n = nomSaisi(); if (!n) { toast('Écrivez d’abord votre prénom.'); const c = $('#nom'); if (c) c.focus(); return; } envoyer({ a: 'asseoir', s: +d.s, nom: n }); if (dlg.open) dlg.close(); },
@@ -444,6 +500,7 @@ document.addEventListener('click', ev => {
   if (t.id === 'bMenu') { FEN.menu(); return; }
   if (t.id === 'score') { FEN.feuille(); return; }
   if (t.id === 'bDernier') { FEN.dernier(); return; }
+  if (t.id === 'bVoix') { if (V.etat) voixMuet(); else FEN.voix(); return; }
   const d = t.dataset;
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
   if (d.o && GESTES[d.o]) { GESTES[d.o](d); return; }

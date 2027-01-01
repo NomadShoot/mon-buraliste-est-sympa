@@ -21,6 +21,7 @@ export class Table extends DurableObject {
   async ecrire() { await this.ctx.storage.put('t', this.t); }
   presents() { const s = new Set(); for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (a) s.add(a.id); } return s; }
   siege(id) { return this.t.sieges.findIndex(s => s && s.id === id); }
+  voix() { const r = [0, 0, 0, 0]; if (this.t.pub) return r; for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(), k = a ? this.siege(a.id) : -1; if (k >= 0 && a.voix) r[k] = a.voix; } return r; }
   humainsLa() { const p = this.presents(); return this.t.sieges.some(s => s && p.has(s.id)); }
 
   async fetch(req) {
@@ -49,7 +50,7 @@ export class Table extends DurableObject {
     const t = this.t, e = t.e, d = v < 0 ? 0 : v, r = j => (j < 0 ? j : (j - d + 4) % 4), q = A => (d & 1 ? [A[1], A[0]] : [A[0], A[1]]), qe = x => (x < 0 ? x : x ^ (d & 1)), tour = A => [0, 1, 2, 3].map(k => A[(k + d) % 4]);
     const res = x => x && { issue: x.issue, plis: q(x.plis), bel: q(x.bel), tot: q(x.tot), marque: q(x.marque), capot: qe(x.capot), verse: x.verse, litige: x.litige };
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c }));
-    const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
+    const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
       places: t.sieges.map((s, k) => (s ? { nom: s.nom, moi: k === v, la: presents.has(s.id) } : null)),
       noms: tour(t.sieges.map((s, k) => (s ? { nom: s.nom, la: presents.has(s.id) } : { nom: ORDIS[k], ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
@@ -114,9 +115,16 @@ export class Table extends DurableObject {
     await this.suite(ev);
   }
   async webSocketMessage(ws, brut) {
-    if (typeof brut !== 'string' || brut.length > 300) return; let m; try { m = JSON.parse(brut); } catch (x) { return; }
-    const t = await this.lire(); if (!t || !m || typeof m.a !== 'string') return;
+    if (typeof brut !== 'string' || brut.length > 12000) return; let m; try { m = JSON.parse(brut); } catch (x) { return; }
+    const t = await this.lire(); if (!t || !m || typeof m.a !== 'string' || (m.a !== 'rtc' && brut.length > 300)) return;
     const att = ws.deserializeAttachment(), id = att.id, v = this.siege(id), e = t.e; t.vu = Date.now();
+    /* Conversation de vive voix, entre amis seulement : le serveur dit qui a ouvert son micro et passe les messages de mise en relation ; la voix va d'un joueur à l'autre, jamais par ici. */
+    if (m.a === 'voix') { if (t.pub || v < 0) return; att.voix = [0, 1, 2].includes(m.x) ? m.x : 0; ws.serializeAttachment(att); this.diffuser([]); return; }
+    if (m.a === 'rtc') {
+      const c = t.sieges[m.to]; if (t.pub || v < 0 || !att.voix || !c || m.to === v || !m.d || typeof m.d !== 'object') return;
+      for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (a && a.id === c.id && a.voix) { try { w.send(JSON.stringify({ t: 'rtc', de: v, d: m.d })); } catch (x) {} } }
+      return;
+    }
     if (m.a === 'asseoir') {
       const s = m.s, nom = propre(m.nom); if (![0, 1, 2, 3].includes(s) || !nom || t.sieges[s] || t.pub || (v >= 0 && t.phase !== 'salon')) return;
       if (t.phase !== 'salon' && !PERMIS.includes(t.sieges.filter(Boolean).length + 1)) { try { ws.send(JSON.stringify({ t: 'refus', r: 'trois' })); } catch (x) {} return; }
