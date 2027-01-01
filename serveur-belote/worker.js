@@ -245,11 +245,13 @@ export class Salon extends DurableObject {
   async classement(id) {
     const mois = paris(), h = id ? await this.compte(await empreinte(id)) : '', r = { mois }, Tt = (await this.ctx.storage.get('cl:tout')) || {}, gr = x => grade(Tt[x] ? Tt[x].p : 0);
     const W = semaine(), D = DEFIS[W.n % DEFIS.length], P = ((await this.ctx.storage.get('defi:' + W.cle)) || {})[h] || { n: 0, ok: false };
+    /* Les pseudos sont masqués, sauf le sien et ceux de ses amis. */
+    const esp = h ? await this.ctx.storage.get('a:' + h) : null, clair = new Set([h].concat(esp ? esp.amis : [])), vu = (x, n) => (clair.has(x) ? String(n || '') : masque(n));
     r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { p: Tt[h] ? Tt[h].p : 0, j: Tt[h] ? Tt[h].j : 0, g: Tt[h] ? Tt[h].g : 0, cap: Tt[h] ? Tt[h].cap || 0 : 0, capc: Tt[h] ? Tt[h].capc || 0 : 0, bel: Tt[h] ? Tt[h].bel || 0 : 0, ded: Tt[h] ? Tt[h].ded || 0 : 0, gr: gr(h), seuils: GRADES };
     for (const [k, cle] of [['m', 'cl:' + mois], ['t', 'cl:tout']]) {
       const C = (await this.ctx.storage.get(cle)) || {}, T = Object.keys(C).sort((a, b) => C[b].p - C[a].p || C[b].g - C[a].g || C[a].j - C[b].j), i = T.indexOf(h);
-      r[k] = T.slice(0, LISTE).map((x, n) => ({ r: n + 1, n: masque(C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h }));
-      if (i >= LISTE) r[k].push({ r: i + 1, n: masque(C[h].n), p: C[h].p, j: C[h].j, g: C[h].g, gr: gr(h), moi: true });
+      r[k] = T.slice(0, LISTE).map((x, n) => ({ r: n + 1, n: vu(x, C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h }));
+      if (i >= LISTE) r[k].push({ r: i + 1, n: vu(h, C[h].n), p: C[h].p, j: C[h].j, g: C[h].g, gr: gr(h), moi: true });
     }
     return r;
   }

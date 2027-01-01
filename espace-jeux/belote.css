@@ -177,8 +177,10 @@ dialog::backdrop{background:rgba(8,36,24,.7)}
 .mini.rond.on{background:linear-gradient(#fff,#efe6d6)}.mini.rond.muet{background:linear-gradient(#94090d,var(--bd2))}
 .pastille i,.nom i{background:linear-gradient(#fff,#f1eadc);box-shadow:inset 0 0 0 1px #fff,0 1px 0 #b9ac98,0 2px 5px rgba(0,0,0,.4)}
 .nom em{background:radial-gradient(circle at 35% 30%,#fff6cf,var(--dore));box-shadow:0 1px 0 #a8701c,0 2px 4px rgba(0,0,0,.4)}
-.siege.tour .nom{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.6));animation:halo 1.6s ease-in-out infinite}
-@keyframes halo{0%,100%{box-shadow:0 0 0 3px rgba(240,196,101,.2),0 0 10px rgba(240,196,101,.25)}50%{box-shadow:0 0 0 6px rgba(240,196,101,.1),0 0 22px rgba(240,196,101,.6)}}
+/* Le halo du joueur qui doit jouer : seule l'opacité bouge, sur un calque à part. Animer l'ombre elle-même faisait repeindre le tapis 60 fois par seconde et chauffer les téléphones. */
+.siege.tour .nom{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.6))}
+.siege.tour .nom::after{content:"";position:absolute;inset:-4px;border-radius:99px;pointer-events:none;box-shadow:0 0 0 3px rgba(240,196,101,.16),0 0 18px rgba(240,196,101,.6);animation:halo 1.8s ease-in-out infinite;will-change:opacity}
+@keyframes halo{0%,100%{opacity:.25}50%{opacity:1}}
 .bulle{transition:opacity .15s,transform .28s cubic-bezier(.3,1.6,.5,1);box-shadow:inset 0 0 0 1px #fff,0 2px 0 #cbbfa9,0 8px 20px rgba(0,0,0,.4)}
 /* les cartes : un papier épais, posé sur le feutre */
 .c{background:linear-gradient(155deg,#fff,#fffdf8 55%,#f4efe3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 4px 8px rgba(0,0,0,.38)}
@@ -197,10 +199,10 @@ dialog::backdrop{background:rgba(8,36,24,.7)}
 .centre .c{box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 9px 16px rgba(0,0,0,.4)}
 .centre .c.entre{animation:pose .34s cubic-bezier(.2,.8,.3,1)}
 @keyframes pose{0%{transform:translate(calc(-50% + var(--x0)),calc(-50% + var(--y0))) rotate(calc(var(--a)*-4)) scale(1.22);opacity:.3}70%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--a)) scale(.96);opacity:1}}
-.centre .c.gagne{animation:gagne .9s ease-in-out infinite alternate}
+.centre .c.gagne{box-shadow:0 0 0 3px #ffe9a6,0 0 20px 3px rgba(255,220,130,.75),0 9px 16px rgba(0,0,0,.4)}
 @keyframes gagne{from{box-shadow:0 0 0 3px var(--dore),0 0 8px rgba(240,196,101,.5),0 9px 16px rgba(0,0,0,.4)}to{box-shadow:0 0 0 3px #ffe9a6,0 0 26px 4px rgba(255,220,130,.85),0 9px 16px rgba(0,0,0,.4)}}
 .retourne .c:first-child{animation:arrive .3s backwards,flotte 2.6s ease-in-out .3s infinite alternate}
-@keyframes flotte{to{translate:0 -4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 16px 22px rgba(0,0,0,.34)}}
+@keyframes flotte{to{translate:0 -4px}}
 /* les boutons : bombés, ils s'enfoncent sous le doigt */
 .t{background:linear-gradient(#fffefb,#eee4d2);box-shadow:inset 0 1px 0 #fff,0 3px 0 #b5a791,0 9px 16px rgba(0,0,0,.26);transition:transform .08s,box-shadow .08s}
 .t.or,.b.or{background:linear-gradient(#fff3c4,#f3c964 55%,#e8b54a);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 3px 0 #a8701c,0 9px 18px rgba(0,0,0,.24);text-shadow:0 1px 0 rgba(255,255,255,.45)}
@@ -211,7 +213,7 @@ dialog::backdrop{background:rgba(8,36,24,.7)}
 .choix2 button{background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb}
 .choix2 button[aria-pressed=true]{background:linear-gradient(#94090d,var(--bd2));box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
 /* les fiches : elles montent, un filet doré en haut */
-.voile{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+
 .fiche,dialog{background:linear-gradient(90deg,#a85d0c,#f0c465 30%,#ffe9a6 50%,#f0c465 70%,#a85d0c) top/100% 4px no-repeat,var(--bg)}
 .fiche{animation:monte .36s cubic-bezier(.2,.9,.3,1.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 24px 60px rgba(0,0,0,.55)}
 dialog[open]{animation:monte .3s cubic-bezier(.2,.9,.3,1.1)}
