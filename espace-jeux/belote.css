@@ -184,7 +184,9 @@ dialog::backdrop{background:rgba(8,36,24,.7)}
 .c{background:linear-gradient(155deg,#fff,#fffdf8 55%,#f4efe3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 4px 8px rgba(0,0,0,.38)}
 .c:not(.dosc)::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.28),transparent 32%,transparent 62%,rgba(110,80,30,.09))}
 .c.dosc{box-shadow:inset 0 0 0 calc(var(--w)*.045) #fdf3d8,inset 0 0 0 calc(var(--w)*.06) #a85d0c,0 0 0 1px rgba(0,0,0,.42),0 1.5px 0 1px rgba(0,0,0,.35),0 4px 8px rgba(0,0,0,.38)}
-.c.dosc::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent 35%,transparent 65%,rgba(0,0,0,.2))}
+/* le dos : le pélican, et « MONJBAR » juste dessous */
+.c.dosc::before{content:"MONJBAR";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent 35%,transparent 65%,rgba(0,0,0,.2));display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(var(--w)*.17);font:700 calc(var(--w)*.15)/1 var(--tit);letter-spacing:.07em;color:#fdf3d8;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.c.dosc::after{top:43%}
 .dos u{box-shadow:inset 0 0 0 1.5px #fdf3d8,0 0 0 1px rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.45)}
 /* la main en éventail */
 .main{--m:calc((var(--nc,8) - 1)/2);--pas:min(calc(var(--cw)*1.05),calc((var(--L) - 46px - var(--cw))/(var(--nc,8) - 1)));padding-top:calc(13px + var(--m)*var(--m)*1.15px)}
