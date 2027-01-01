@@ -132,10 +132,14 @@ function trier(main, at) {
 /* Carte choisie d'avance : touchée avant son tour, elle part toute seule quand le tour arrive, si la règle la permet. */
 let pre = '', preDit = false;
 function preJouer() {
-  const a = attente, e = cur(); if (!pre || !a || a.t !== 'carte' || !e) return; const c = pre; pre = '';
-  if (!e.mains[0].includes(c)) return;
+  const a = attente, e = cur(); if (!a || a.t !== 'carte' || !e || !e.mains || e.aQui !== 0) return;
+  const partir = (c, ms) => setTimeout(() => { if (attente === a && cur() === e) a.ok(c); }, ms);
+  const ok = B.jouables(e.mains[0], e.pli, e.atout, K(e)), c = pre; pre = '';
+  /* Une seule carte possible : elle part toute seule, il n'y a rien à choisir. */
+  if (ok.length === 1) { partir(ok[0], 700); return; }
+  if (!c || !e.mains[0].includes(c)) return;
   const r = B.pourquoi(e.mains[0], e.pli, e.atout, c, K(e)); if (r) { toast(r + ' Choisissez une autre carte.', 3500); dMain(); return; }
-  setTimeout(() => { if (attente === a && cur() === e) a.ok(c); }, 450);
+  partir(c, 450);
 }
 function dMain() {
   const e = cur(); if (!e || !e.mains || e.mains[0].some(c => !c)) { zMain.innerHTML = ''; return; } /* un spectateur ne reçoit aucune main */
