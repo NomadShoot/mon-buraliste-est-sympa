@@ -389,3 +389,8 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 .racc{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.racc button{position:relative;min-height:42px;border:0;border-radius:12px;background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb;font-weight:600;font-size:14.5px;color:var(--ink);cursor:pointer}
 .racc button small{display:block;font-size:11px;font-weight:500;color:#14553a}.racc .pastilleN{position:absolute;top:-6px;right:-4px}
 .liens{display:flex;justify-content:center;gap:22px;flex-wrap:wrap}
+/* L'image du joueur posée sur sa pastille, qu'elle chevauche un peu : les deux ne font qu'un. Le jeton du donneur et la couleur prise passent en bas de la pastille. */
+.siege .av{position:relative;z-index:1;width:44px;height:44px;margin-bottom:-14px;box-shadow:0 0 0 2px #f0c465,0 3px 8px rgba(0,0,0,.45)}
+.siege.n .nom,.siege.o .nom,.siege.e .nom{padding-top:12px}.siege .nom em,.siege .nom i{top:auto;bottom:-9px}
+.siege.tour .av{box-shadow:0 0 0 2.5px var(--dore),0 0 14px rgba(240,196,101,.7),0 3px 8px rgba(0,0,0,.45)}
+.siege.s .av{margin:0 -16px 0 0}.siege.s .nom{padding-left:22px}.siege.s .nom em{left:12px}

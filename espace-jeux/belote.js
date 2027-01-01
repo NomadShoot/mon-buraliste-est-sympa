@@ -127,8 +127,8 @@ function dSieges() {
     const z = $('#s' + j), b = z.querySelector('.bulle'), tour = e && ((e.phase === 'encheres' && e.parle === j) || (e.phase === 'jeu' && e.aQui === j));
     z.classList.toggle('tour', !!tour); z.classList.toggle('loin', !!LOIN[j]);
     const n = e && e.mains ? e.mains[j].length : 0, jeu = e && (e.phase === 'encheres' || e.phase === 'jeu');
-    const html = `<span class="nom">${jeu && e.donneur === j ? '<em title="Donneur" aria-label="Donneur">D</em>' : ''}<b>${nom(j)}</b>${L && L.d && L.d.voix && L.d.moi >= 0 && j && L.d.voix[(j + L.d.moi) % 4] ? MIC(L.d.voix[(j + L.d.moi) % 4] === 2) : ''}${jeu && e.preneur === j ? `<i title="A pris">${sym(e.atout)}</i>` : ''}</span>`
-      + (j ? `${AV(IM[j])}<span class="dos" aria-label="${n} cartes">${'<u></u>'.repeat(n)}</span><span class="dit">${paroles[j] || (ORDI[j] ? 'ordinateur' : LOIN[j] ? 'absent' : '')}</span>` : `<span class="etat" id="etatj"></span>`);
+    const html = AV(IM[j]) + `<span class="nom">${jeu && e.donneur === j ? '<em title="Donneur" aria-label="Donneur">D</em>' : ''}<b>${j === 0 && NOMS[0] === 'Vous' && etat.nom ? esc(etat.nom) : nom(j)}</b>${L && L.d && L.d.voix && L.d.moi >= 0 && j && L.d.voix[(j + L.d.moi) % 4] ? MIC(L.d.voix[(j + L.d.moi) % 4] === 2) : ''}${jeu && e.preneur === j ? `<i title="A pris">${sym(e.atout)}</i>` : ''}</span>`
+      + (j ? `<span class="dos" aria-label="${n} cartes">${'<u></u>'.repeat(n)}</span><span class="dit">${paroles[j] || (ORDI[j] ? 'ordinateur' : LOIN[j] ? 'absent' : '')}</span>` : `<span class="etat" id="etatj"></span>`);
     [...z.children].forEach(x => { if (x !== b) x.remove(); });
     z.insertAdjacentHTML('afterbegin', html);
     if (!b) z.insertAdjacentHTML('beforeend', '<span class="bulle" aria-live="polite"></span>');
