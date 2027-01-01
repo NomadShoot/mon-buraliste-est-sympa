@@ -66,10 +66,10 @@ export class Table extends DurableObject {
     if (req.headers.get('Upgrade') !== 'websocket') return Response.json({ ok: true, phase: t.phase, pub: t.pub });
     const id = url.searchParams.get('id') || ''; if (!/^[a-z0-9]{16,40}$/.test(id)) return new Response('id', { status: 400 });
     if (this.ctx.getWebSockets().length >= 12) return new Response('plein', { status: 429 });
-    const paire = new WebSocketPair(); this.ctx.acceptWebSocket(paire[1]); const spec = url.searchParams.get('spec') === '1'; paire[1].serializeAttachment({ id, dit: 0, spec, nom: propre(url.searchParams.get('nom')) });
+    const paire = new WebSocketPair(); this.ctx.acceptWebSocket(paire[1]); const spec = url.searchParams.get('spec') === '1'; const img = Math.min(9, Math.max(0, url.searchParams.get('img') | 0)); paire[1].serializeAttachment({ id, dit: 0, spec, img, nom: propre(url.searchParams.get('nom')) });
     if (spec) { this.diffuser([]); return new Response(null, { status: 101, webSocket: paire[0] }); }
     t.vu = Date.now();
-    if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = t.sieges.indexOf(null); if (s >= 0) t.sieges[s] = { id, le: Date.now(), nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; if (t.salle && quatre(t.salle) && !t.sieges.includes(null)) t.debut = Date.now() + 5000; }
+    if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = t.sieges.indexOf(null); if (s >= 0) t.sieges[s] = { id, le: Date.now(), img, nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; if (t.salle && quatre(t.salle) && !t.sieges.includes(null)) t.debut = Date.now() + 5000; }
     { const k = this.siege(id); if (k >= 0) { t.sieges[k].abs = 0; t.sieges[k].lent = 0; } }
     if (!t.pub && (!t.hote || (t.hote !== id && !this.presents().has(t.hote) && t.phase === 'salon'))) t.hote = id;
     await this.planifier(0, true); this.diffuser([]); if (t.phase === 'jeu' || t.salle) await this.signaler();
@@ -84,7 +84,7 @@ export class Table extends DurableObject {
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
     const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
       places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null, salle: t.salle | 0, fixe: t.salle ? cibleSalle(t.salle) : 0, quatre: !!t.salle && quatre(t.salle),
-      noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id) } : { nom: (t.ordis || ORDIS)[k], ordi: true }))),
+      noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id), img: s.img | 0 } : { nom: (t.ordis || ORDIS)[k], ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
     if (e && t.phase === 'jeu') {
       const jeu = e.phase === 'encheres' || e.phase === 'jeu' || e.phase === 'finDonne' || e.phase === 'finPartie';
@@ -188,7 +188,7 @@ export class Table extends DurableObject {
     if (m.a === 'asseoir') {
       const s = m.s, nom = propre(m.nom); if (![0, 1, 2, 3].includes(s) || !nom || t.sieges[s] || t.pub || (v >= 0 && t.phase !== 'salon')) return;
       if (t.phase !== 'salon' && !PERMIS.includes(t.sieges.filter(Boolean).length + 1)) { try { ws.send(JSON.stringify({ t: 'refus', r: 'trois' })); } catch (x) {} return; }
-      const vote = v >= 0 ? t.sieges[v].vote || 0 : 0; if (v >= 0) t.sieges[v] = null; t.sieges[s] = { id, nom, vote }; await this.planifier(0, true); this.diffuser([]);
+      const vote = v >= 0 ? t.sieges[v].vote || 0 : 0; if (v >= 0) t.sieges[v] = null; t.sieges[s] = { id, nom, vote, img: ((ws.deserializeAttachment() || {}).img) | 0 }; await this.planifier(0, true); this.diffuser([]);
     } else if (m.a === 'lever') {
       if (v < 0) return; t.sieges[v] = null; if (t.hote === id) { const a = t.sieges.find(Boolean); t.hote = a ? a.id : ''; } await this.planifier(0, true); this.diffuser([]);
     } else if (m.a === 'lancer') {

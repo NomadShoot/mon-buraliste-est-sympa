@@ -377,3 +377,6 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 .aide.ico{min-width:40px;min-height:36px;padding:4px 9px;display:inline-grid;place-items:center;vertical-align:middle}.aide.ico svg{width:20px;height:20px;display:block}
 /* Sur téléphone (son choix du 2 janv.) : pas de cartes de dos autour du tapis, seulement les prénoms ; le tapis est resserré pour que la main tienne en entier. */
 @media(max-width:899px){.dos{display:none}.siege{gap:3px}.centre{min-height:calc(var(--ct)*2.1)}.actions{min-height:46px}}
+/* Images des joueurs : un petit rond sous le prénom, et le choix dans l'espace joueur. */
+.av{width:40px;height:40px;border-radius:50%;display:block;background:#7a0104 center/cover;box-shadow:0 3px 8px rgba(0,0,0,.45)}.siege.loin .av{opacity:.55}.ecran .av{width:clamp(48px,5vw,84px);height:clamp(48px,5vw,84px)}
+.choixAv{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;justify-items:center;margin:8px 0 4px}.choixAv button{padding:3px;border:0;border-radius:50%;background:none;cursor:pointer}.choixAv .av{width:50px;height:50px}.choixAv button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bd2,#7a0104)}
