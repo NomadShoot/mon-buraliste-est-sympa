@@ -30,7 +30,9 @@ export class Table extends DurableObject {
   /* Qui est là : une page qui battait et ne bat plus depuis 35 secondes (tunnel, téléphone en veille) compte comme absente, même si sa connexion n'est pas encore fermée. */
   presents() { const s = new Set(); for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (!a || a.spec) continue; let d = null; try { d = this.ctx.getWebSocketAutoResponseTimestamp(w); } catch (x) {} if (d && Date.now() - d.getTime() > 35000) continue; s.add(a.id); } return s; }
   place(a) { return !a || a.spec ? -1 : this.siege(a.id); }
-  yeux() { let n = 0; for (const w of this.ctx.getWebSockets()) if (this.place(w.deserializeAttachment()) < 0) n++; return n; }
+  /* Ceux qui regardent sans être assis : leur pseudo, ou rien s'ils n'en ont pas donné. Une personne ne compte qu'une fois. */
+  regards() { const vus = new Set(), L = []; for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (!a || a.parti || this.place(a) >= 0 || vus.has(a.id)) continue; vus.add(a.id); L.push(a.nom || ''); } return L; }
+  yeux() { return this.regards().length; }
   /* Dire au salon où en est la table : il tient la liste des tables à regarder et celle des parties terminées. Une panne ici ne doit jamais gêner le jeu. */
   async signaler(fin) {
     try {
@@ -58,7 +60,7 @@ export class Table extends DurableObject {
     if (req.headers.get('Upgrade') !== 'websocket') return Response.json({ ok: true, phase: t.phase, pub: t.pub });
     const id = url.searchParams.get('id') || ''; if (!/^[a-z0-9]{16,40}$/.test(id)) return new Response('id', { status: 400 });
     if (this.ctx.getWebSockets().length >= 12) return new Response('plein', { status: 429 });
-    const paire = new WebSocketPair(); this.ctx.acceptWebSocket(paire[1]); const spec = url.searchParams.get('spec') === '1'; paire[1].serializeAttachment({ id, dit: 0, spec });
+    const paire = new WebSocketPair(); this.ctx.acceptWebSocket(paire[1]); const spec = url.searchParams.get('spec') === '1'; paire[1].serializeAttachment({ id, dit: 0, spec, nom: propre(url.searchParams.get('nom')) });
     if (spec) { this.diffuser([]); return new Response(null, { status: 101, webSocket: paire[0] }); }
     t.vu = Date.now();
     if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = t.sieges.indexOf(null); if (s >= 0) t.sieges[s] = { id, le: Date.now(), nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; }
@@ -74,7 +76,7 @@ export class Table extends DurableObject {
     const res = x => x && { issue: x.issue, plis: q(x.plis), bel: q(x.bel), ann: q(x.ann || [0, 0]), tot: q(x.tot), marque: q(x.marque), capot: qe(x.capot), verse: x.verse, litige: x.litige, contrat: x.contrat, coef: x.coef };
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c }));
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
-    const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
+    const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
       places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null,
       noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id) } : { nom: (t.ordis || ORDIS)[k], ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
@@ -188,7 +190,7 @@ export class Table extends DurableObject {
       for (const w of this.ctx.getWebSockets()) { const d = Math.max(0, this.siege(w.deserializeAttachment().id)); try { w.send(JSON.stringify({ t: 'dit', j: (v - d + 4) % 4, n })); } catch (x) {} }
     }
   }
-  async webSocketClose(ws) { try { ws.close(); } catch (x) {} const t = await this.lire(); if (!t) return; await this.planifier(0, true); this.diffuser([]); if (t.phase === 'jeu' && !this.humainsLa()) await this.signaler(); }
+  async webSocketClose(ws) { try { ws.serializeAttachment(Object.assign({}, ws.deserializeAttachment(), { parti: true })); } catch (x) {} try { ws.close(); } catch (x) {} const t = await this.lire(); if (!t) return; await this.planifier(0, true); this.diffuser([]); if (t.phase === 'jeu' && !this.humainsLa()) await this.signaler(); }
   async webSocketError(ws) { await this.webSocketClose(ws); }
 }
 

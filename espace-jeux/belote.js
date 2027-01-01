@@ -390,7 +390,18 @@ function ecranLancer() {
   s.onload = () => { try { const q = qrcode(0, 'M'); q.addData('https://monburalisteestsympa.fr/espace-jeux/belote.html'); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (x) {} ecranChercher(); };
   s.onerror = ecranChercher; document.head.appendChild(s);
 }
+/* Qui regarde la table : une pastille discrète sur le tapis, que les joueurs et les spectateurs voient. */
+const qui = d => (Array.isArray(d.regards) ? d.regards : Array(d.yeux || 0).fill('')).map(n => String(n || ''));
+function quiDit(d) { const R = qui(d), N = R.filter(Boolean), a = R.length - N.length, L2 = N.map(esc).concat(a ? [a === 1 ? (N.length ? 'un visiteur' : 'Un visiteur') : a + ' visiteurs'] : []); return (L2.length > 1 ? L2.slice(0, -1).join(', ') + ' et ' + L2[L2.length - 1] : L2[0]) + (R.length > 1 ? ' regardent la partie.' : ' regarde la partie.'); }
+function dYeux() {
+  let b = $('#yeux'); const R = L && L.d && L.d.phase === 'jeu' && !ECRAN ? qui(L.d) : [];
+  if (!R.length) { if (b) b.hidden = true; return; }
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'yeux'; b.className = 'yeux'; b.dataset.m = 'yeux'; $('#tapis').appendChild(b); }
+  b.hidden = false; b.setAttribute('aria-label', R.length === 1 ? 'Un spectateur' : R.length + ' spectateurs'); const N = R.filter(Boolean);
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><b>' + R.length + '</b><span>' + (R.length === 1 ? esc(N[0] || 'spectateur') : N.length ? esc(N[0]) + ' +' + (R.length - 1) : 'spectateurs') + '</span>';
+}
 function accueil() {
+  dYeux();
   dScore(); dSieges(); dCentre(); dMain(); zAct.innerHTML = ''; if (ECRAN) { voile.hidden = true; ecranChercher(); return; }
   const C = etat.regl.jeu === 'coinche';
   ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>${C ? 'Coinche' : 'Belote'}</h2>
@@ -414,7 +425,7 @@ const FEN = {
       <button type="button" class="b" data-m="valeurs">La valeur des cartes</button>
       <button type="button" class="b" data-m="regles">Les règles</button>
       <button type="button" class="b" data-m="copains">Mes amis</button><button type="button" class="b" data-m="mesParties">Mes parties</button><button type="button" class="b" data-m="stats">Mes statistiques</button><button type="button" class="b" data-m="decor">Le tapis et les cartes</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
-      ${L && L.d && L.d.yeux ? `<p class="soft">${L.d.yeux === 1 ? 'Un spectateur regarde' : L.d.yeux + ' spectateurs regardent'} cette table.</p>` : ''}
+      ${L && L.d && qui(L.d).length ? `<p class="soft">${quiDit(L.d)}</p>` : ''}
       ${L && L.d && L.d.hote && !L.d.pub && L.d.vis !== undefined ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!L.d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!L.d.vis}">Oui</button></div></div>` : ''}
       <div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>
       <div><h3>Bruitages</h3><div class="choix2"><button type="button" data-r="son" data-x="1" aria-pressed="${!!r.son}">Activés</button><button type="button" data-r="son" data-x="0" aria-pressed="${!r.son}">Coupés</button></div></div>
@@ -619,7 +630,7 @@ async function traiter(l, d) {
   let nouvelle = false; const note = (t, ms) => { nouvelle = true; toast(t, ms); };
   if (l.d && l.d.assis && d.assis && l.d.phase === 'jeu' && d.phase === 'jeu' && l.d.moi === d.moi) for (let j = 1; j < 4; j++) { const a = l.d.noms[j], b = d.noms[j]; if (!a.ordi && b.ordi) note(a.nom + ' a quitté la table : l’ordinateur le remplace.', 4000); else if (!a.ordi && !b.ordi && a.la && !b.la) note(b.nom + ' a perdu la connexion : l’ordinateur joue pour lui en attendant.', 4000); else if (!a.ordi && !b.ordi && !a.la && b.la) note(b.nom + ' est de retour.'); else if (a.ordi && !b.ordi) note(b.nom + ' prend la place de l’ordinateur.'); }
   if (l.code && d.assis && !(d.e && d.e.phase === 'finPartie')) { if (!etat.table || etat.table.code !== l.code || Date.now() - etat.table.t > 60000) { etat.table = { code: l.code, t: Date.now() }; sauver(); } } else if (l.code && etat.table && etat.table.code === l.code && d.e && d.e.phase === 'finPartie') { etat.table = null; sauver(); }
-  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; if (d.assis && d.phase === 'jeu' && !nouvelle && d.yeux > (l.yeux || 0)) toast(d.yeux === 1 ? 'Un spectateur regarde la partie.' : d.yeux + ' spectateurs regardent la partie.'); l.yeux = d.yeux || 0; d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
+  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; { const R = qui(d), av = l.regards || []; if (d.phase === 'jeu' && !nouvelle && l.regards) { const k = av.slice(), neufs = R.filter(n => { const i = k.indexOf(n); if (i < 0) return true; k.splice(i, 1); return false; }); if (neufs.length) toast(neufs.length === 1 ? (neufs[0] || 'Un visiteur') + ' regarde la partie.' : neufs.length + ' spectateurs de plus regardent la partie.'); } l.regards = R; } dYeux(); d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
   NOMS = d.noms.map((x, j) => (j === 0 && d.assis ? 'Vous' : x.nom)); ORDI = d.noms.map(x => (x.ordi ? 1 : 0)); LOIN = d.noms.map(x => (!x.ordi && !x.la ? 1 : 0));
   if (d.phase === 'salon' || !e) { l.e = null; salon(); return; }
   /* Partie neuve à plusieurs : seul le premier joueur assis la signale, pour ne la compter qu'une fois. */
@@ -683,6 +694,7 @@ Object.assign(FEN, {
     ouvrir('Rejoindre une partie', `<form class="pile" id="fCode"><label class="champ"><span>Un ami vous a donné un code ? Tapez-le ici</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button class="b or">Rejoindre la table</button></form>
       <p class="soft">Pas de code ? Jouez tout de suite avec des joueurs au hasard.</p><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>`);
   },
+  yeux() { if (!L || !L.d) return; const R = qui(L.d); ouvrir('Qui regarde ?', R.length ? `<ul class="tables">${R.map(n => `<li><b>${n ? esc(n) : 'Un visiteur sans pseudo'}</b></li>`).join('')}</ul><p class="soft petit">Un spectateur voit les cartes jouées, jamais les mains. Il ne peut ni jouer ni écrire.</p>` : '<p class="soft">Personne ne regarde pour le moment.</p>'); },
   amis() {
     ouvrir('Jouer avec des amis', `<p>Créez une table, puis envoyez le lien à vos amis. On joue à 2 ou à 4 : à 2, l’ordinateur prend les deux autres places.</p>
       <button type="button" class="b or" data-o="creer">Créer une table</button>
