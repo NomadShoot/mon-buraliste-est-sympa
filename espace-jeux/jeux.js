@@ -61,7 +61,7 @@ const JEUX = {
       ['Coinche ou contrée', 'On annonce un contrat de 80 à 160, de 10 en 10, ou capot. L’adversaire peut coincher (contrer) : le contrat compte double. Le preneur peut surcoincher : il compte quatre fois. S’il est chuté, la défense marque 160 plus le contrat.'],
       ['Sans-atout et tout-atout', 'Variante de la coinche. Sans atout, l’as vaut 19, rien ne coupe et il n’y a pas de belote. Tout atout : valet 13, neuf 9, as 6, dix 5, roi 3, dame 2. Certaines tables comptent le valet 14 et la dame 1. Le total reste à 162.'],
       ['Belote à deux', 'Une adaptation à 1 contre 1, sans règlement officiel. Une partie des cartes se pose sur la table, moitié cachée, moitié visible. Les cartes gardent la même valeur. Mettez-vous d’accord sur la distribution avant de commencer.'],
-      ['Gagner la partie', 'Hors concours, la feuille compte une partie en 1 001 points, sans limite de donnes : la première équipe qui les atteint gagne. La revanche se joue pareil. À une partie partout, la belle se joue en 1 500 points. Vous pouvez changer ces réglages sous la feuille.'],
+      ['Gagner la partie', 'Hors concours, la feuille compte une partie en 1 001 points, sans limite de donnes : la première équipe qui les atteint gagne. La revanche se joue pareil. À une partie partout, la belle se joue en 1 501 points. Vous pouvez changer ces réglages sous la feuille.'],
       ['En concours', 'L’usage est de jouer 4 parties de 12 donnes et de classer sur le total des points.']
     ],
     sources: [

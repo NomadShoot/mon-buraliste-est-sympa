@@ -360,9 +360,9 @@ function finPartie() {
   const fini = S.fin || S.v[0] === 2 || S.v[1] === 2, belle = !fini && S.v[0] === 1 && S.v[1] === 1, p = phraseDonne(e);
   dScore();
   ouvrirVoile(`<h2>${g === 0 ? (L ? 'Votre équipe gagne la partie !' : 'Vous gagnez la partie !') : nom(1) + ' et ' + nom(3) + ' gagnent la partie'}</h2>
-    <p><b>${nb(e.scores[0])} à ${nb(e.scores[1])}.</b> ${fini ? (S.v[0] > S.v[1] ? 'Vous gagnez ' : 'Ils gagnent ') + S.v[Math.max(S.v[0], S.v[1]) === S.v[0] ? 0 : 1] + ' partie' + (Math.max(...S.v) > 1 ? 's' : '') + ' à ' + Math.min(...S.v) + '.' : belle ? 'Une partie partout : la belle se joue en ' + nb(e.cible === 1001 ? 1500 : e.cible) + ' points.' : g === 0 ? 'Ils ont droit à leur revanche.' : 'Vous avez droit à votre revanche.'}</p>
+    <p><b>${nb(e.scores[0])} à ${nb(e.scores[1])}.</b> ${fini ? (S.v[0] > S.v[1] ? 'Vous gagnez ' : 'Ils gagnent ') + S.v[Math.max(S.v[0], S.v[1]) === S.v[0] ? 0 : 1] + ' partie' + (Math.max(...S.v) > 1 ? 's' : '') + ' à ' + Math.min(...S.v) + '.' : belle ? 'Une partie partout : la belle se joue en ' + nb(e.cible === 501 ? 1001 : 1501) + ' points.' : g === 0 ? 'Ils ont droit à leur revanche.' : 'Vous avez droit à votre revanche.'}</p>
     <p class="soft">Dernière donne : ${p.titre.toLowerCase()}. ${p.qui}</p>${tableCompte(e)}
-    <div class="pile">${fini ? '' : `<button type="button" class="b or" data-v="${belle ? 'belle' : 'revanche'}">${belle ? 'Jouer la belle' : 'Revanche'}</button>`}<button type="button" class="b ${fini ? 'or' : ''}" data-v="neuve">Nouvelle partie</button>${L ? '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<a class="b" href="./">Retour à l’Espace jeux</a>'}</div>`);
+    <div class="pile">${fini ? '' : `<button type="button" class="b or" data-v="${belle ? 'belle' : 'revanche'}">${belle ? 'Jouer la belle' : 'Revanche'}</button>`}<button type="button" class="b ${fini ? 'or' : ''}" data-v="neuve">Nouvelle partie</button>${L ? '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<a class="b" href="./">Retour à l’Espace jeux</a>'}</div>${L && L.d.assis && L.d.noms ? [1, 2, 3].filter(j => !L.d.noms[j].ordi && !(AM && AM.amis.some(a => a.n === L.d.noms[j].nom))).map(j => `<button type="button" class="raz" data-o="amiAjouter" data-x="${esc(L.d.noms[j].nom)}">Ajouter ${esc(L.d.noms[j].nom)} en ami</button>`).join('') : ''}`);
   if (L && !L.d.assis) voile.querySelectorAll('[data-v]').forEach(x => x.remove());
 }
 function robots(neufs) {
@@ -429,7 +429,7 @@ const FEN = {
       <button type="button" class="b" data-m="feuille">La feuille de marque</button>
       <button type="button" class="b" data-m="valeurs">La valeur des cartes</button>
       <button type="button" class="b" data-m="regles">Les règles</button>
-      <button type="button" class="b" data-m="copains">Mes amis</button><button type="button" class="b" data-m="mesParties">Mes parties</button><button type="button" class="b" data-m="stats">Mes statistiques</button><button type="button" class="b" data-m="decor">Le tapis et les cartes</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
+      <button type="button" class="b" data-m="copains">Mon espace joueur</button><button type="button" class="b" data-m="mesParties">Mes parties</button><button type="button" class="b" data-m="stats">Mes statistiques</button><button type="button" class="b" data-m="decor">Le tapis et les cartes</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
       ${L && L.d && qui(L.d).length ? `<p class="soft">${quiDit(L.d)}</p>` : ''}
       ${L && L.d && L.d.hote && !L.d.pub && L.d.vis !== undefined ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!L.d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!L.d.vis}">Oui</button></div></div>` : ''}
       ${regarde() ? '' : `<div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>`}
@@ -495,7 +495,7 @@ const FEN = {
     const T = 'Le classement en ligne'; quoi = quoi === 't' ? 't' : 'm';
     if (!FEN.clt || Date.now() - FEN.clt.t > 20000) { ouvrir(T, '<p class="soft">Un instant…</p>'); try { const r = await fetch(HTTP + '/classement?id=' + monId()), d = await r.json(); if (!r.ok || !d.m) throw 0; FEN.clt = { d, t: Date.now() }; } catch (x) { ouvrir(T, '<p>Le classement arrive bientôt : le serveur de jeu ne le donne pas encore.</p>'); return; } if (!dlg.open) return; }
     const d = FEN.clt.d, L2 = d[quoi], mois = new Date(d.mois + '-15').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), med = ['', '🥇', '🥈', '🥉'];
-    const GR = ['Apprenti', 'Habitué', 'As du tapis', 'Roi de la belote'], puce = g => (g === undefined ? '' : ` <i class="grade g${g}">${GR[g]}</i>`), f = d.defi, moi = d.moi;
+    const puce = g => (g === undefined ? '' : ` <i class="grade g${g}">${GR[g]}</i>`), f = d.defi, moi = d.moi;
     const suite = moi && moi.seuils && moi.gr < 3 ? `encore ${nb(moi.seuils[moi.gr + 1] - moi.p)} point${moi.seuils[moi.gr + 1] - moi.p > 1 ? 's' : ''} pour devenir ${GR[moi.gr + 1]}` : 'le plus haut grade';
     ouvrir(T, `${f ? `<div class="defi${f.ok ? ' ok' : ''}"><span>Défi de la semaine</span><b>${esc(f.t)}</b><div class="barre"><u style="width:${Math.round(100 * f.n / f.but)}%"></u></div><small>${f.ok ? 'Réussi : ' + f.bonus + ' points gagnés. Un nouveau défi arrive lundi.' : f.n + ' sur ' + f.but + ' · ' + f.bonus + ' points à gagner, jusqu’à dimanche soir'}</small></div>` : ''}
       ${moi && moi.seuils ? `<p class="mongrade">Votre grade :${puce(moi.gr)} <span class="soft petit">${nb(moi.p)} point${moi.p > 1 ? 's' : ''} depuis le début, ${suite}.</span></p>` : ''}
@@ -677,25 +677,36 @@ function armer(l) {
 }
 Object.assign(FEN, {
   copains(frais) {
+    const T = 'Mon espace joueur';
     if (!etat.ami || !AM) {
-      if (etat.ami) { ouvrir('Mes amis', '<p class="soft">Un instant…</p>'); amisAppel().then(d => { if (!dlg.open) return; if (AM || !etat.ami) FEN.copains(true); else ouvrir('Mes amis', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); }); return; }
-      ouvrir('Mes amis', `<p>Retrouvez vos amis : voyez qui est en ligne et rejoignez leur table d’un toucher.</p>
-        <form class="pile" id="fAmis"><label class="champ"><span>Votre pseudo, vu par vos amis</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(etat.nom || '')}"></label><button class="b or">Activer mes amis</button></form>
-        <p class="soft petit">Pas de compte, pas de mot de passe. Vous recevez un code ami à donner. Le site garde votre pseudo, ce code, votre liste d’amis et l’heure de votre dernier passage. Un bouton efface tout, quand vous voulez.</p>`); return;
+      if (etat.ami) { ouvrir(T, '<p class="soft">Un instant…</p>'); amisAppel().then(d => { if (!dlg.open) return; if (AM || !etat.ami) FEN.copains(true); else ouvrir(T, '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); }); return; }
+      ouvrir(T, `<p>Choisissez votre pseudo : il est à vous seul. Vos amis vous ajoutent en le tapant, vous voient en ligne et vous rejoignent d’un toucher.</p>
+        <form class="pile" id="fAmis"><label class="champ"><span>Mon pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(etat.nom || '')}"></label><button class="b or">Créer mon espace joueur</button></form>
+        <button type="button" class="raz" data-m="reprendre">J’ai déjà un espace joueur sur un autre appareil</button>
+        <p class="soft petit">Pas de mot de passe, pas d’adresse e-mail. Le site garde votre pseudo, votre liste d’amis et l’heure de votre dernier passage. Un bouton efface tout, quand vous voulez.</p>`); return;
     }
     /* La liste affichée peut dater : on la relit en l'ouvrant. */
-    if (frais !== true) { const v = JSON.stringify(AM); amisAppel().then(() => { if (dlg.open && $('#amis') && AM && JSON.stringify(AM) !== v && !($('#codeAmi') && $('#codeAmi').value && document.activeElement === $('#codeAmi'))) FEN.copains(true); }); }
+    if (frais !== true) { const v = JSON.stringify(AM); amisAppel().then(() => { if (dlg.open && $('#amis') && AM && JSON.stringify(AM) !== v && !($('#pseudoAmi') && $('#pseudoAmi').value && document.activeElement === $('#pseudoAmi'))) FEN.copains(true); }); }
     const a = AM, etatDe = x => (x.table ? 'À une table entre amis' : x.la ? 'En ligne' : 'Absent');
-    ouvrir('Mes amis', `<div id="amis" class="pile">
-      <div class="moncode"><span>Mon code ami<b>${esc(a.code)}</b></span><button type="button" class="b or" data-o="amiLien">Envoyer mon code</button></div>
+    ouvrir(T, `<div id="amis" class="pile">
+      <div class="moncode"><span>Mon pseudo<b>${esc(a.nom)}</b></span><span id="monGrade" class="soft petit"></span></div>
+      ${a.unique === false ? '<p class="alerte">Un autre joueur porte déjà ce pseudo. Changez le vôtre ci-dessous pour que vos amis vous trouvent.</p>' : ''}
       ${a.dem.length ? `<div><h3>${a.dem.length > 1 ? 'Demandes reçues' : 'Demande reçue'}</h3><ul class="tables">${a.dem.map(x => `<li><div><b>${esc(x.n)}</b><br><span class="soft petit">veut être votre ami</span></div><span class="deux"><button type="button" class="b or" data-o="amiOui" data-x="${x.c}">Accepter</button><button type="button" class="b" data-o="amiNon" data-x="${x.c}">Refuser</button></span></li>`).join('')}</ul></div>` : ''}
-      <div><h3>${a.amis.length ? 'Mes amis' : 'Pas encore d’ami'}</h3>${a.amis.length ? `<ul class="tables">${a.amis.map(x => `<li><div><b><i class="pt${x.la ? ' la' : ''}"></i>${esc(x.n)}</b><br><span class="soft petit">${etatDe(x)}</span></div><span class="deux">${x.table && x.table !== maTable() ? `<button type="button" class="b or" data-o="amiTable" data-x="${x.table}">Rejoindre</button>` : ''}<button type="button" class="b mince" data-o="amiRetirerDemande" data-x="${x.c}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de mes amis">×</button></span></li>`).join('')}</ul>` : '<p class="soft">Donnez votre code à un ami, ou tapez le sien ci-dessous. Dès qu’il accepte, vous vous voyez en ligne.</p>'}</div>
-      <form class="ajout" id="fAmi"><label class="champ"><span>Ajouter un ami : son code</span><input type="text" id="codeAmi" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" value="${esc(etat.amiCode || '')}"></label><button class="b">Demander</button></form>
-      ${a.env ? `<p class="soft petit">${a.env > 1 ? a.env + ' demandes envoyées attendent' : 'Une demande envoyée attend'} une réponse.</p>` : ''}
-      <p class="soft petit">Vos amis vous voient sous le pseudo « ${esc(a.nom)} ». Quand vous êtes à une table entre amis, ils peuvent vous y rejoindre.</p>
-      <button type="button" class="raz" data-m="amiEffacer">Effacer mon code et ma liste d’amis</button></div>`);
+      <div><h3>${a.amis.length ? 'Mes amis' : 'Pas encore d’ami'}</h3>${a.amis.length ? `<ul class="tables">${a.amis.map(x => `<li><div><b><i class="pt${x.la ? ' la' : ''}"></i>${esc(x.n)}</b><br><span class="soft petit">${etatDe(x)}</span></div><span class="deux">${x.table && x.table !== maTable() ? `<button type="button" class="b or" data-o="amiTable" data-x="${x.table}">Rejoindre</button>` : ''}<button type="button" class="b mince" data-o="amiRetirerDemande" data-x="${x.c}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de mes amis">×</button></span></li>`).join('')}</ul>` : '<p class="soft">Tapez le pseudo d’un ami ci-dessous, ou envoyez-lui une invitation. Dès qu’il accepte, vous vous voyez en ligne.</p>'}</div>
+      <form class="ajout" id="fAmi"><label class="champ"><span>Ajouter un ami : son pseudo</span><input type="text" id="pseudoAmi" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Son pseudo"></label><button class="b">Inviter</button></form>
+      <button type="button" class="b" data-o="amiLien">Envoyer une invitation par message</button>
+      ${a.env ? `<p class="soft petit">${a.env > 1 ? a.env + ' invitations envoyées attendent' : 'Une invitation envoyée attend'} une réponse.</p>` : ''}
+      <p class="soft petit">Quand vous êtes à une table entre amis, vos amis peuvent vous y rejoindre.</p>
+      <div id="trophees"></div>
+      <div class="rang3"><button type="button" class="raz" data-m="pseudo2">Changer de pseudo</button><button type="button" class="raz" data-o="amiSecret">Relier un appareil</button><button type="button" class="raz" data-m="amiEffacer">Tout effacer</button></div></div>`);
+    fetch(HTTP + '/classement?id=' + monId()).then(x => x.json()).then(c => { const z = $('#monGrade'), t = $('#trophees'), m = c && c.moi; if (!m) return; if (z) z.innerHTML = `<span class="grade g${m.gr}">${GR[m.gr]}</span> ${nb(m.p)} point${m.p > 1 ? 's' : ''}`;
+      if (t && m.j !== undefined) { m.per = m.j - m.g; const pal = n => (n >= 1000 ? nb(n) : String(n)), F = x => { const v = m[x[0]] || 0, ok = x[2].filter(p => v >= p).length, suiv = x[2][ok]; return `<li class="${ok ? 'ok' : ''}${x[3] ? ' bof' : ''}"><div><b>${x[1]}</b><em>${nb(v)}</em></div><div class="pal">${x[2].map(p => `<i class="${v >= p ? 'on' : ''}">${pal(p)}</i>`).join('')}</div><span>${suiv ? 'Prochain trophée à ' + nb(suiv) : 'Tous les trophées gagnés !'}</span></li>`; };
+        const tot = TROPHEES.reduce((a, x) => a + x[2].length, 0), eus = TROPHEES.reduce((a, x) => a + x[2].filter(p => (m[x[0]] || 0) >= p).length, 0);
+        t.innerHTML = `<h3>Mes trophées <span class="soft petit">${eus} sur ${tot}</span></h3><p class="soft petit">${m.j ? 'Victoires : ' + Math.round(100 * m.g / m.j) + ' % (' + nb(m.g) + ' gagnée' + (m.g > 1 ? 's' : '') + ', ' + nb(m.per) + ' perdue' + (m.per > 1 ? 's' : '') + ').' : 'Jouez une partie à plusieurs pour gagner le premier.'} Seules les parties à plusieurs comptent.</p><ul class="trophees">${TROPHEES.filter(x => !x[3]).map(F).join('')}</ul><h3 class="bofs">Les trophées dont on se passerait</h3><ul class="trophees">${TROPHEES.filter(x => x[3]).map(F).join('')}</ul>`; } }).catch(() => {});
   },
-  amiEffacer() { ouvrir('Tout effacer ?', '<p>Votre code ami, votre pseudo et votre liste d’amis sont effacés du site. Vos amis ne vous verront plus. Vous pourrez recommencer avec un nouveau code.</p><div class="pile"><button type="button" class="b pri" data-o="amiEffacerOui">Oui, tout effacer</button><button type="button" class="b" data-m="copains">Non, je garde</button></div>'); },
+  reprendre() { ouvrir('Relier cet appareil', `<p>Sur l’appareil où vous avez déjà votre espace, ouvrez « Mon espace joueur », puis « Relier un appareil » : il affiche votre code secret.</p><form class="pile" id="fReprendre"><label class="champ"><span>Mon pseudo</span><input type="text" id="rPseudo" maxlength="14" autocomplete="nickname"></label><label class="champ"><span>Le code secret</span><input type="text" id="rSecret" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="b or">Relier cet appareil</button></form><button type="button" class="raz" data-m="copains">Retour</button>`); },
+  pseudo2() { ouvrir('Changer de pseudo', `<form class="pile" id="fPseudo2"><label class="champ"><span>Mon nouveau pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(AM ? AM.nom : '')}"></label><button class="b or">Enregistrer</button></form><p class="soft petit">Vos amis vous verront sous ce nouveau pseudo. S’il est déjà pris, vous gardez l’ancien.</p><button type="button" class="raz" data-m="copains">Retour</button>`); },
+  amiEffacer() { ouvrir('Tout effacer ?', '<p>Votre pseudo et votre liste d’amis sont effacés du site. Vos amis ne vous verront plus, et votre pseudo redevient libre.</p><div class="pile"><button type="button" class="b pri" data-o="amiEffacerOui">Oui, tout effacer</button><button type="button" class="b" data-m="copains">Non, je garde</button></div>'); },
   rejoindre() {
     ouvrir('Rejoindre une partie', `<form class="pile" id="fCode"><label class="champ"><span>Un ami vous a donné un code ? Tapez-le ici</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button class="b or">Rejoindre la table</button></form>
       <p class="soft">Pas de code ? Jouez tout de suite avec des joueurs au hasard.</p><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>`);
@@ -718,7 +729,7 @@ Object.assign(FEN, {
       <button type="button" class="b or" ${CK.a ? `data-e="${mot}:${CK.a}"` : 'disabled'}>${CK.a ? 'Annoncer ' + (v === 250 ? 'le capot' : v) + ' à ' + B.NOMS[CK.a] : 'Choisissez l’atout'}</button>
       <p class="soft petit">${v === 250 ? 'Capot : votre équipe doit gagner les 8 plis.' : 'Votre équipe devra faire au moins ' + v + ' points, belote comprise.'}</p>`);
   },
-  dire() { const sec = Math.ceil((tDit + 4000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${PHRASES.slice(0, 5).map(bt).join('')}</div><div class="emos">${PHRASES.slice(5).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 4 secondes.</p>' : ''}`); },
+  dire() { const sec = Math.ceil((tDit + 12000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${PHRASES.slice(0, 5).map(bt).join('')}</div><div class="emos">${PHRASES.slice(5).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 4 secondes.</p>' : ''}`); },
   places() {
     const d = L && L.d; if (!d) return;
     ouvrir('La partie a commencé', `<div id="prendre" class="pile"><p>Vous pouvez regarder, ou prendre la place d’un ordinateur.</p><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" value="${esc(etat.nom || '')}"></label>
@@ -780,7 +791,9 @@ function voixQuitter(silence) {
 const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><button type="button" data-o="voixMuet" aria-pressed="${V.etat === 2}">${V.etat === 2 ? 'Micro coupé' : 'Couper mon micro'}</button><button type="button" data-o="voixQuitter">Quitter la conversation</button></div>` : `<button type="button" class="b" data-o="voixEntrer">${MIC()}Se parler : activer mon micro</button>`);
 
 const GESTES = {
-  amiLien() { if (!AM) return; const u = location.origin + location.pathname + '#ami=' + AM.code, t = 'Ajoute-moi à la belote du bar. Mon code ami : ' + AM.code; if (navigator.share) navigator.share({ title: 'Belote', text: t, url: u }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(t + ' ' + u).then(() => toast('Code et lien copiés : collez-les dans un message.'), () => toast(AM.code)); else toast('Votre code ami : ' + AM.code, 6000); },
+  async amiSecret() { const d = await amisAppel('secret'); if (!d || !d.secret) { toast('Le serveur de jeu ne répond pas.'); return; } ouvrir('Relier un appareil', `<p>Un autre téléphone, un ordinateur, ou le même téléphone ouvert depuis Snapchat ou Safari : chacun est relié une seule fois. Sur l’autre appareil, ouvrez la belote, « Mon espace joueur », puis « J’ai déjà un espace joueur ». Tapez votre pseudo et ce code secret :</p><div class="moncode"><span>Code secret<b>${esc(d.secret)}</b></span></div><p class="soft petit">Gardez-le pour vous et notez-le : il donne accès à votre espace. Les parties à plusieurs, les points, le grade, les trophées et les amis sont alors les mêmes partout. ${AM && AM.app > 1 ? AM.app + ' appareils sont reliés.' : ''}</p><button type="button" class="b" data-m="copains">Retour</button>`); },
+  amiAjouter(d) { if (!etat.ami) { toast('Créez d’abord votre espace joueur, puis invitez-le par son pseudo.', 4500); FEN.copains(); return; } amisAppel('demander', { pseudo: d.x }); const b = document.querySelector(`[data-o=amiAjouter][data-x="${CSS.escape(d.x)}"]`); if (b) b.remove(); },
+  amiLien() { if (!AM) return; const u = location.origin + location.pathname + '#ami=' + AM.code, t = 'Rejoins-moi à la belote du bar ! Mon pseudo : ' + AM.nom; if (navigator.share) navigator.share({ title: 'Belote', text: t, url: u }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(t + ' ' + u).then(() => toast('Invitation copiée : collez-la dans un message.'), () => toast(u, 6000)); else toast(u, 6000); },
   async amiOui(d) { await amisAppel('repondre', { code: d.x, ok: true }); FEN.copains(true); }, async amiNon(d) { await amisAppel('repondre', { code: d.x, ok: false }); FEN.copains(true); },
   amiRetirerDemande(d) { ouvrir('Retirer cet ami ?', `<p><b>${esc(d.n || 'Cet ami')}</b> ne sera plus dans votre liste, et vous ne serez plus dans la sienne. Pour redevenir amis, il faudra refaire une demande.</p><div class="pile"><button type="button" class="b pri" data-o="amiRetirer" data-x="${esc(d.x)}">Oui, retirer</button><button type="button" class="b" data-m="copains">Non, je le garde</button></div>`); },
   async amiRetirer(d) { await amisAppel('retirer', { code: d.x }); FEN.copains(true); toast('Retiré de vos amis.'); },
@@ -811,8 +824,10 @@ const GESTES = {
 document.addEventListener('submit', ev => {
   ev.preventDefault();
   if (ev.target.id === 'fCode') rejoindre($('#code').value);
-  else if (ev.target.id === 'fAmis') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(async d => { if (!d || !AM) { toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return; } amisVeille(); if (etat.amiCode) { const c = etat.amiCode; etat.amiCode = ''; sauver(); await amisAppel('demander', { code: c }); } FEN.copains(true); }); }
-  else if (ev.target.id === 'fAmi') { const c = $('#codeAmi').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 6) { toast('Le code ami a 6 lettres ou chiffres.'); return; } etat.amiCode = ''; sauver(); amisAppel('demander', { code: c }).then(() => FEN.copains(true)); }
+  else if (ev.target.id === 'fAmis') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(async d => { if (!d || !AM) { if (d !== null) toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return; } amisVeille(); if (etat.amiCode) { const c = etat.amiCode; etat.amiCode = ''; sauver(); await amisAppel('demander', { code: c }); } FEN.copains(true); }); }
+  else if (ev.target.id === 'fAmi') { const c = $('#pseudoAmi').value.trim(); if (c.length < 2) { toast('Écrivez le pseudo de votre ami.'); return; } amisAppel('demander', { pseudo: c }).then(() => FEN.copains(true)); }
+  else if (ev.target.id === 'fReprendre') { fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify({ id: monId(), op: 'reprendre', pseudo: $('#rPseudo').value.trim(), secret: $('#rSecret').value.toUpperCase().replace(/[^A-Z0-9]/g, '') }) }).then(x => (x.status === 429 ? { erreur: 'trop' } : x.json())).then(d => { if (!d || d.erreur || d.absent) { toast(d && d.erreur === 'trop' ? 'Trop d’essais. Réessayez dans une minute.' : d && d.erreur === 'plein' ? ERR.plein : ERR.faux, 4500); return; } AM = d; etat.ami = true; etat.nom = d.nom; sauver(); amisVeille(); amisBadge(); FEN.copains(true); toast('Bon retour, ' + d.nom + ' !'); }).catch(() => toast('Le serveur de jeu ne répond pas.')); }
+  else if (ev.target.id === 'fPseudo2') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(d => { if (AM) { etat.nom = AM.nom; sauver(); } FEN.copains(true); }); }
   else if (ev.target.id === 'fPseudo') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } dlg.close(); ouvrirTable(true); }
 });
 addEventListener('hashchange', () => { const m = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash); if (m && !(L && L.code === m[1].toUpperCase())) rejoindre(m[1]); });
@@ -820,16 +835,24 @@ addEventListener('hashchange', () => { const m = /^#t=([A-Za-z0-9]{6})$/.exec(lo
 /* ---------- les amis : sans compte. L'appareil a un code ami à donner ; le serveur garde le pseudo, le code, la liste d'amis et l'heure du dernier passage.
    Rien n'est envoyé tant que le joueur n'a pas activé « Mes amis ». ---------- */
 let AM = null, tAmis = 0, vuAmis = 0;
-const NOTES = { envoye: 'Demande envoyée. Votre ami la verra en ouvrant la belote.', amis: 'C’est fait : vous êtes amis.', inconnu: 'Ce code ami n’existe pas. Vérifiez les 6 caractères.', deja: 'Vous êtes déjà amis.', soi: 'C’est votre propre code.', plein: 'La liste est pleine (50 amis au plus).' };
+/* Les trophées : une famille par chose comptée, des paliers à franchir. Seules les parties à plusieurs comptent, le serveur tient les compteurs. */
+const TROPHEES = [
+  ['j', 'Parties jouées', [1, 10, 50, 100, 500, 1000, 5000, 10000]], ['g', 'Parties gagnées', [1, 10, 50, 100, 500, 1000, 5000]],
+  ['cap', 'Capots réussis', [1, 10, 50, 100, 500]], ['bel', 'Belotes et rebelotes', [1, 10, 100, 500, 1000]],
+  ['per', 'Parties perdues', [10, 100, 500, 1000], 1], ['capc', 'Capots encaissés', [1, 10, 50, 100, 500], 1], ['ded', 'Fois dedans', [10, 50, 100, 500], 1]];
+const GR = ['Apprenti', 'Habitué', 'As du tapis', 'Roi de la belote'];
+const ERR = { plein: 'Trop d’appareils sont déjà reliés à cet espace.', pris: 'Ce pseudo est déjà pris. Choisissez-en un autre.', court: 'Le pseudo doit avoir au moins 2 lettres ou chiffres.', faux: 'Pseudo ou code secret incorrect.' };
+const NOTES = { envoye: 'Demande envoyée. Il la verra en ouvrant la belote.', amis: 'C’est fait : vous êtes amis.', inconnu: 'Aucun joueur ne porte ce pseudo. Vérifiez comment il s’écrit.', deja: 'Vous êtes déjà amis.', soi: 'C’est vous !', pris: 'Ce pseudo est déjà pris : vous gardez le vôtre.', plein: 'La liste est pleine (50 amis au plus).' };
 const maTable = () => (L && L.code && L.d && L.d.assis && !L.d.pub ? L.code : '');
 async function amisAppel(op, x) {
   let d = null;
   try { const r = await fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify(Object.assign({ id: monId(), op: op || '', nom: etat.nom || '', table: maTable() }, x)) }); if (r.status === 429) { toast('Trop de demandes d’un coup. Réessayez dans une minute.'); return null; } if (!r.ok) return null; d = await r.json(); } catch (e) { return null; }
+  if (d && ERR[d.erreur]) { toast(ERR[d.erreur], 4500); return null; }
   if (!d || d.erreur) return null;
   if (d.absent) { AM = null; if (etat.ami) { etat.ami = false; sauver(); } amisBadge(); return d; }
   const avant = AM; AM = d; vuAmis = Date.now(); if (!etat.ami) { etat.ami = true; sauver(); }
   if (d.note && NOTES[d.note]) toast(NOTES[d.note], 3500);
-  else if (avant && !(dlg.open && $('#amis'))) { const n = d.dem.find(a => !avant.dem.some(b => b.c === a.c)), la = d.amis.find(a => a.la && avant.amis.some(b => b.c === a.c && !b.la)); if (n) toast(n.n + ' vous demande en ami. Ouvrez « Mes amis ».', 5000); else if (la) toast(la.n + ' est en ligne.', 3500); }
+  else if (avant && !(dlg.open && $('#amis'))) { const n = d.dem.find(a => !avant.dem.some(b => b.c === a.c)), la = d.amis.find(a => a.la && avant.amis.some(b => b.c === a.c && !b.la)); if (n) toast(n.n + ' vous demande en ami. Ouvrez « Mon espace joueur ».', 5000); else if (la) toast(la.n + ' est en ligne.', 3500); }
   amisBadge(); return d;
 }
 function amisBadge() { const b = $('#bAmis'); if (!b) return; const n = AM ? AM.amis.filter(a => a.la).length : 0, q = AM ? AM.dem.length : 0; b.innerHTML = 'Mes amis' + (q ? `<i class="pastilleN">${q}</i>` : '') + (n ? `<small>${n} en ligne</small>` : ''); }
@@ -851,7 +874,7 @@ document.addEventListener('click', ev => {
   const d = t.dataset;
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
   if (d.o && GESTES[d.o]) { GESTES[d.o](d); return; }
-  if (d.p && L) { dlg.close(); if (Date.now() - tDit < 4000) { toast('Un instant : une expression toutes les 4 secondes.'); return; } tDit = Date.now(); envoyer({ a: 'dire', n: +d.p }); return; }
+  if (d.p && L) { dlg.close(); if (Date.now() - tDit < 12000) { toast('Un instant : une expression toutes les 12 secondes.'); return; } tDit = Date.now(); envoyer({ a: 'dire', n: +d.p }); return; }
   if (d.r === 'tapis' || d.r === 'dos') { etat.regl[d.r] = d.x; sauver(); decor(); FEN.decor(); return; }
   if (d.r) { etat.regl[d.r] = d.x === '1'; sauver(); FEN.menu(); outils(); if (d.r === 'aide' || d.r === 'fort') dActions(); if (d.r === 'son') son.carte(); return; }
   if (d.ck) { CK[d.ck] = d.x; FEN.contrat(); return; }
@@ -862,7 +885,7 @@ document.addEventListener('click', ev => {
     else if (d.v === 'reprendre') tourner();
     else if (d.v === 'neuve') lancer(base());
     else if (d.v === 'revanche') lancer(etat.e && etat.e.cible === 501 ? 501 : base(), true);
-    else if (d.v === 'belle') { etat.serie.fin = true; lancer(etat.e && etat.e.cible === 501 ? 501 : 1500, true); }
+    else if (d.v === 'belle') { etat.serie.fin = true; lancer(etat.e && etat.e.cible === 501 ? 1001 : 1501, true); }
     return;
   }
   if (d.c && t.closest('#main')) {

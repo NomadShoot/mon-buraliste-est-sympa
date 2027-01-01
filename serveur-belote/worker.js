@@ -17,6 +17,8 @@ const PERMIS = [2, 4];
 const MIN = 60000, ATTENTE_HASARD = 30000, OUBLI = 30 * MIN;
 const rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const propre = n => String(n || '').replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+const norme = n => propre(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), x => LETTRES[x % LETTRES.length]).join('');
 const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => LETTRES[x % LETTRES.length]).join('');
 const IA = { mondes: 14 };
 /* Dans toute liste publique, un pseudo ne montre que sa première et sa dernière lettre. */
@@ -39,7 +41,7 @@ export class Table extends DurableObject {
       const t = this.t, e = t.e, noms = t.sieges.map(s => (s ? masque(s.nom) : '')), r = { code: t.code, oeil: t.oeil, pub: t.pub, noms, scores: e ? e.scores : [0, 0], cible: e ? e.cible : 1001 };
       r.on = !!(t.oeil && (t.pub || t.vis) && t.phase === 'jeu' && e && e.phase !== 'finPartie' && this.humainsLa()); if (fin) r.fin = true;
       /* Classement de la belote en ligne : une partie finie compte s'il y avait au moins deux vraies personnes à la table. */
-      if (fin && e && e.phase === 'finPartie' && t.sieges.filter(Boolean).length >= 2) r.joueurs = t.sieges.map((s, k) => (s ? { id: s.id, nom: s.nom, g: (k & 1) === e.gagnant, cap: e.donnes.some(x => x.c === (k & 1)), ec: e.scores[k & 1] - e.scores[1 - (k & 1)] } : null)).filter(Boolean);
+      if (fin && e && e.phase === 'finPartie' && t.sieges.filter(Boolean).length >= 2) r.joueurs = t.sieges.map((s, k) => (s ? { id: s.id, nom: s.nom, g: (k & 1) === e.gagnant, cap: e.donnes.filter(x => x.c === (k & 1)).length, capc: e.donnes.filter(x => x.c === 1 - (k & 1)).length, bel: e.donnes.filter(x => x.b === k).length, ded: e.donnes.filter(x => x.p === k && x.i === 'chute').length, ec: e.scores[k & 1] - e.scores[1 - (k & 1)] } : null)).filter(Boolean);
       await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/suivi', { method: 'POST', body: JSON.stringify(r) });
     } catch (x) {}
   }
@@ -194,9 +196,9 @@ export class Table extends DurableObject {
     else if (m.a === 'raz') { if (t.pub || t.hote !== id) return; await this.demarrer(t.cible || 1001); }
     else if (m.a === 'rejouer') {
       if (e.phase !== 'finPartie') return; const S = t.serie, fini = S.fin || S.v[0] === 2 || S.v[1] === 2;
-      if (m.x === 'suite' && !fini) { const belle = S.v[0] === 1 && S.v[1] === 1; if (belle) S.fin = true; await this.demarrer(belle && (t.cible || 1001) === 1001 ? 1500 : t.cible || 1001, true); } else await this.demarrer(t.cible || 1001);
+      if (m.x === 'suite' && !fini) { const belle = S.v[0] === 1 && S.v[1] === 1; if (belle) S.fin = true; await this.demarrer(belle ? ((t.cible || 1001) === 501 ? 1001 : 1501) : t.cible || 1001, true); } else await this.demarrer(t.cible || 1001);
     } else if (m.a === 'dire') {
-      const n = m.n | 0; if (n < 0 || n >= NB_PHRASES || Date.now() - att.dit < 4000) return; att.dit = Date.now(); ws.serializeAttachment(att);
+      const n = m.n | 0; if (n < 0 || n >= NB_PHRASES || Date.now() - att.dit < 12000) return; att.dit = Date.now(); ws.serializeAttachment(att);
       for (const w of this.ctx.getWebSockets()) { const d = Math.max(0, this.siege(w.deserializeAttachment().id)); try { w.send(JSON.stringify({ t: 'dit', j: (v - d + 4) % 4, n })); } catch (x) {} }
     }
   }
@@ -224,26 +226,26 @@ export class Salon extends DurableObject {
     const mois = paris(), jour = paris({ day: '2-digit' }), S = this.ctx.storage;
     const W = semaine(), D = DEFIS[W.n % DEFIS.length], P = (await S.get('defi:' + W.cle)) || {}, bonus = {};
     for (const j of joueurs) {
-      const h = await empreinte(j.id), x = P[h] || { n: 0, ok: false }; if (x.ok) continue;
+      const h = j.h = await this.compte(await empreinte(j.id)), x = P[h] || { n: 0, ok: false }; if (x.ok) continue;
       x.n += D.k === 'j' ? 1 : D.k === 'g' ? (j.g ? 1 : 0) : D.k === 'cap' ? (j.cap ? 1 : 0) : j.g && j.ec >= 300 ? 1 : 0; if (x.n >= D.but) { x.ok = true; bonus[h] = true; } P[h] = x;
     }
     await S.put('defi:' + W.cle, P); const vieux = await S.get('defiCle'); if (vieux !== W.cle) { if (vieux) await S.delete('defi:' + vieux); await S.put('defiCle', W.cle); }
     for (const cle of ['cl:' + mois, 'cl:tout']) {
       const C = (await this.ctx.storage.get(cle)) || {};
       for (const j of joueurs) {
-        const h = await empreinte(j.id), x = C[h] || { n: '', p: 0, j: 0, g: 0, d: '', q: 0 };
+        const h = j.h, x = C[h] || { n: '', p: 0, j: 0, g: 0, d: '', q: 0 };
         if (bonus[h]) { x.p += BONUS; if (!x.n) x.n = String(j.nom || '').slice(0, 14); C[h] = x; }
         if (x.d !== jour) { x.d = jour; x.q = 0; } if (x.q >= POINTS.parJour) continue;
-        x.q++; x.n = String(j.nom || '').slice(0, 14); x.j++; x.p += POINTS.partie; if (j.g) { x.g++; x.p += POINTS.victoire; } C[h] = x;
+        x.q++; x.n = String(j.nom || '').slice(0, 14); x.j++; x.p += POINTS.partie; if (j.g) { x.g++; x.p += POINTS.victoire; } for (const c of ['cap', 'capc', 'bel', 'ded']) { const v = Math.min(50, Math.max(0, j[c] | 0)); if (v) x[c] = (x[c] || 0) + v; } C[h] = x;
       }
       const K = Object.keys(C); if (K.length > 1200) K.sort((a, b) => C[a].p - C[b].p).slice(0, K.length - 1000).forEach(k => delete C[k]);
       await this.ctx.storage.put(cle, C);
     }
   }
   async classement(id) {
-    const mois = paris(), h = id ? await empreinte(id) : '', r = { mois }, Tt = (await this.ctx.storage.get('cl:tout')) || {}, gr = x => grade(Tt[x] ? Tt[x].p : 0);
+    const mois = paris(), h = id ? await this.compte(await empreinte(id)) : '', r = { mois }, Tt = (await this.ctx.storage.get('cl:tout')) || {}, gr = x => grade(Tt[x] ? Tt[x].p : 0);
     const W = semaine(), D = DEFIS[W.n % DEFIS.length], P = ((await this.ctx.storage.get('defi:' + W.cle)) || {})[h] || { n: 0, ok: false };
-    r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { p: Tt[h] ? Tt[h].p : 0, gr: gr(h), seuils: GRADES };
+    r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { p: Tt[h] ? Tt[h].p : 0, j: Tt[h] ? Tt[h].j : 0, g: Tt[h] ? Tt[h].g : 0, cap: Tt[h] ? Tt[h].cap || 0 : 0, capc: Tt[h] ? Tt[h].capc || 0 : 0, bel: Tt[h] ? Tt[h].bel || 0 : 0, ded: Tt[h] ? Tt[h].ded || 0 : 0, gr: gr(h), seuils: GRADES };
     for (const [k, cle] of [['m', 'cl:' + mois], ['t', 'cl:tout']]) {
       const C = (await this.ctx.storage.get(cle)) || {}, T = Object.keys(C).sort((a, b) => C[b].p - C[a].p || C[b].g - C[a].g || C[a].j - C[b].j), i = T.indexOf(h);
       r[k] = T.slice(0, LISTE).map((x, n) => ({ r: n + 1, n: masque(C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h }));
@@ -253,16 +255,33 @@ export class Salon extends DurableObject {
   }
   /* Les amis, sans compte : chaque appareil a un identifiant secret (gardé ici en empreinte seulement), un pseudo et un « code ami » à donner.
      On garde la liste d'amis, les demandes reçues et envoyées, et l'heure du dernier passage pour dire qui est en ligne. « effacer » retire tout. */
+  /* Espace joueur : un pseudo ne va qu'à une personne (« ap:<pseudo sans accent ni majuscule> »). Un code secret, choisi par le serveur, sert à reprendre son espace sur un autre appareil. */
+  async compte(h) { return (await this.ctx.storage.get('ad:' + h)) || h; } /* un appareil relié renvoie à l'espace de son joueur */
+  async reprendre(d) {
+    const S = this.ctx.storage, h2 = await empreinte(d.id), H = await S.get('ap:' + norme(d.pseudo)), o = H ? await S.get('a:' + H) : null;
+    if (!o || !o.s || o.s !== String(d.secret || '').toUpperCase()) return { erreur: 'faux' };
+    if ((await this.compte(h2)) !== H) {
+      if ((o.app || []).length >= 8) return { erreur: 'plein' };
+      if (await S.get('a:' + h2)) await this.amis({ id: d.id, op: 'effacer' }); /* l'espace que cet appareil avait commencé de son côté */
+      /* les points et les parties déjà comptés sur cet appareil rejoignent l'espace */
+      for (const cle of ['cl:' + paris(), 'cl:tout']) { const C = await S.get(cle); if (C && C[h2]) { const a = C[H] || { n: o.n, p: 0, j: 0, g: 0, d: '', q: 0 }, b = C[h2]; a.p += b.p; a.j += b.j; a.g += b.g; for (const c of ['cap', 'capc', 'bel', 'ded']) if (b[c]) a[c] = (a[c] || 0) + b[c]; C[H] = a; delete C[h2]; await S.put(cle, C); } }
+      await S.put('ad:' + h2, H); o.app = (o.app || []).concat(h2); await S.put('a:' + H, o);
+    }
+    return this.amis({ id: d.id, op: '' });
+  }
   async amis(d) {
-    const S = this.ctx.storage, h = await empreinte(d.id), cle = 'a:' + h, ici = Date.now(), sans = (A, x) => A.filter(y => y !== x); let moi = await S.get(cle), note = '';
+    const S = this.ctx.storage, h = await this.compte(await empreinte(d.id)), cle = 'a:' + h, ici = Date.now(), sans = (A, x) => A.filter(y => y !== x); let moi = await S.get(cle), note = '';
     if (d.op === 'effacer') {
-      if (moi) { for (const k of new Set(moi.amis.concat(moi.dem, moi.env))) { const o = await S.get('a:' + k); if (o) { o.amis = sans(o.amis, h); o.dem = sans(o.dem, h); o.env = sans(o.env, h); await S.put('a:' + k, o); } } await S.delete([cle, 'ac:' + moi.c]); }
+      if (moi) { if ((await S.get('ap:' + norme(moi.n))) === h) await S.delete('ap:' + norme(moi.n)); for (const x of moi.app || []) await S.delete('ad:' + x); for (const k of new Set(moi.amis.concat(moi.dem, moi.env))) { const o = await S.get('a:' + k); if (o) { o.amis = sans(o.amis, h); o.dem = sans(o.dem, h); o.env = sans(o.env, h); await S.put('a:' + k, o); } } await S.delete([cle, 'ac:' + moi.c]); }
       return { absent: true };
     }
     const nom = propre(d.nom);
-    if (!moi) { if (!nom || d.op !== 'entrer') return { absent: true }; let c = ''; for (let i = 0; i < 8 && !c; i++) { const x = nouveauCode(); if (!(await S.get('ac:' + x))) c = x; } if (!c) return { erreur: 'plein' }; moi = { n: nom, c, amis: [], dem: [], env: [], vu: ici, table: '' }; await S.put('ac:' + c, h); }
-    if (nom) moi.n = nom; moi.vu = ici; moi.table = /^[A-Z2-9]{6}$/.test(d.table || '') ? d.table : '';
-    const k = /^[A-Z2-9]{6}$/.test(d.code || '') ? await S.get('ac:' + d.code) : null, o = k && k !== h ? await S.get('a:' + k) : null;
+    if (!moi) { if (!nom || d.op !== 'entrer') return { absent: true }; const pris = await S.get('ap:' + norme(nom)); if (pris && pris !== h) return { absent: true, erreur: 'pris' }; if (norme(nom).length < 2) return { absent: true, erreur: 'court' }; let c = ''; for (let i = 0; i < 8 && !c; i++) { const x = nouveauCode(); if (!(await S.get('ac:' + x))) c = x; } if (!c) return { erreur: 'plein' }; moi = { n: nom, c, amis: [], dem: [], env: [], vu: ici, table: '' }; await S.put('ac:' + c, h); }
+    if (nom && nom !== moi.n && d.op === 'entrer') { const pris = await S.get('ap:' + norme(nom)); if ((pris && pris !== h) || norme(nom).length < 2) note = 'pris'; else { if ((await S.get('ap:' + norme(moi.n))) === h) await S.delete('ap:' + norme(moi.n)); moi.n = nom; } }
+    { const np = 'ap:' + norme(moi.n), t = await S.get(np); if (!t) await S.put(np, h); moi.dbl = !!(t && t !== h); } /* un espace d'avant les pseudos uniques prend son pseudo s'il est libre */
+    if (!moi.s) moi.s = secret();
+    moi.vu = ici; moi.table = /^[A-Z2-9]{6}$/.test(d.table || '') ? d.table : '';
+    const k = /^[A-Z2-9]{6}$/.test(d.code || '') ? await S.get('ac:' + d.code) : d.pseudo ? (await S.get('ap:' + norme(d.pseudo))) || null : null, o = k && k !== h ? await S.get('a:' + k) : null;
     const lier = () => { moi.dem = sans(moi.dem, k); moi.env = sans(moi.env, k); o.dem = sans(o.dem, h); o.env = sans(o.env, h); if (!moi.amis.includes(k)) moi.amis.push(k); if (!o.amis.includes(h)) o.amis.push(h); };
     if (d.op === 'demander') {
       if (k === h) note = 'soi'; else if (!o) note = 'inconnu'; else if (moi.amis.includes(k)) note = 'deja';
@@ -275,11 +294,11 @@ export class Salon extends DurableObject {
     await S.put(cle, moi);
     const fiche = async x => { const f = await S.get('a:' + x); if (!f) return null; const la = ici - f.vu < 100000; return { c: f.c, n: f.n, la, table: la ? f.table : '' }; };
     const amis = (await Promise.all(moi.amis.map(fiche))).filter(Boolean).sort((a, b) => b.la - a.la || a.n.localeCompare(b.n));
-    return { code: moi.c, nom: moi.n, note, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n })), env: moi.env.length };
+    return { code: moi.c, nom: moi.n, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n })), env: moi.env.length };
   }
   async fetch(req) {
     const url = new URL(req.url);
-    if (url.pathname === '/amis') return Response.json(await this.amis(await req.json()));
+    if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : await this.amis(d)); }
     if (url.pathname === '/classement') return Response.json(await this.classement(url.searchParams.get('id') || ''));
     if (url.pathname === '/suivi') {
       const d = await req.json(), T = (await this.ctx.storage.get('tables')) || {};
@@ -327,8 +346,8 @@ export default {
       if (req.method === 'POST' && url.pathname === '/amis') {
         if (+(req.headers.get('Content-Length') || 0) > 400) return json({ erreur: 'long' }, 413);
         const d = await req.json().catch(() => null); if (!d || typeof d !== 'object' || !/^[a-z0-9]{16,40}$/.test(d.id || '')) return json({ erreur: 'id' }, 400);
-        if (d.op === 'demander' && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
-        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), table: d.table, ok: !!d.ok }) }); return json(await r.json(), r.status);
+        if ((d.op === 'demander' || d.op === 'reprendre') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
+        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), table: d.table, ok: !!d.ok }) }); return json(await r.json(), r.status);
       }
       if (req.method === 'GET' && url.pathname === '/tables') { const r = await salon.fetch('https://salon/liste'); return json(await r.json(), r.status); }
       /* Regarder une table de la liste : on y entre par son « œil », jamais par son code, et sans pouvoir s'asseoir. */
