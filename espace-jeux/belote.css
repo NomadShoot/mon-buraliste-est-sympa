@@ -402,3 +402,10 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 /* Sa retouche du 2 janv. : petit dernier pli un peu plus grand, score de la donne plus gros et sans libellé. */
 .minipli span{width:24px;height:34px;border-radius:5px}.minipli b{font-size:14px}.minipli svg{width:11px;height:11px}.minipli em{font-size:11px}#bDernier.minipli{gap:3px;padding:4px}
 #ptsDonne{padding:5px 11px;gap:6px}#ptsDonne b{font-size:20px}#ptsDonne i{font-size:12px}
+/* Retouche du 2 janv. : sur téléphone, plus d'encart d'atout à la belote (le symbole est sur le pseudo du preneur), le score de la donne à sa place ; l'ampoule du conseil dans le bandeau, entre le score et le menu. */
+#atout{display:flex;align-items:center;gap:6px}#ptsDonne{position:static;order:0;padding:6px 12px}
+@media(max-width:899px){.pastille.simple{display:none}}
+@media(min-width:900px) and (min-height:560px){#ptsDonne{order:2;padding:8px 11px}}
+.siege .nom i{right:-12px;bottom:-11px;width:24px;height:24px;border-radius:7px;display:grid;place-items:center}.siege .nom i .k{width:15px;height:15px}
+.aideH{position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 54px);bottom:5px;width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;color:#ffe9a6;background:linear-gradient(rgba(255,236,190,.24),rgba(255,236,190,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 0 rgba(0,0,0,.3)}
+.aideH[hidden]{display:none}.haut .aideH svg{fill:currentColor;stroke:none;width:22px;height:22px}.ecran .aideH{display:none}
