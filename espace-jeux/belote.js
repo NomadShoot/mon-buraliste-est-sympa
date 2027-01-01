@@ -102,7 +102,8 @@ let jeton = 0, attente = null, neuve = false;
 const manche = () => { const v = serie().v, e = cur(); return v[0] + v[1] === 0 ? '' : e && e.cible === 1500 ? 'La belle' : v[0] + v[1] === 1 && !(e && e.phase === 'finPartie') ? 'Revanche' : ''; };
 function dScore() {
   const e = cur(), s = e ? e.scores : [0, 0], m = manche();
-  $('#score').innerHTML = `<span>Nous</span><span>Eux</span><b>${nb(s[0])}</b><b>${nb(s[1])}</b><small>${m ? m + ' · ' : ''}Partie en ${nb(e ? e.cible : 1001)}</small>`;
+  const vu = dScore.vu || s; dScore.vu = s.slice();
+  $('#score').innerHTML = `<span>Nous</span><span>Eux</span><b class="${s[0] > vu[0] ? 'bouge' : ''}">${nb(s[0])}</b><b class="${s[1] > vu[1] ? 'bouge' : ''}">${nb(s[1])}</b><small>${m ? m + ' · ' : ''}Partie en ${nb(e ? e.cible : 1001)}</small>`;
 }
 function dSieges() {
   const e = cur(), paroles = {};
