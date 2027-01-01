@@ -134,17 +134,7 @@ function trier(main, at) {
   return main.slice().sort((a, b) => ordre.indexOf(a[0]) - ordre.indexOf(b[0]) || B.force(b, at) - B.force(a, at));
 }
 /* Carte choisie d'avance : touchée avant son tour, elle part toute seule quand le tour arrive, si la règle la permet. */
-let pre = '', preDit = false;
-function preJouer() {
-  const a = attente, e = cur(); if (!a || a.t !== 'carte' || !e || !e.mains || e.aQui !== 0) return;
-  const partir = (c, ms) => setTimeout(() => { if (attente === a && cur() === e) a.ok(c); }, ms);
-  const ok = B.jouables(e.mains[0], e.pli, e.atout, K(e)), c = pre; pre = '';
-  /* Une seule carte possible : elle part toute seule, il n'y a rien à choisir. */
-  if (ok.length === 1) { partir(ok[0], 700); return; }
-  if (!c || !e.mains[0].includes(c)) return;
-  const r = B.pourquoi(e.mains[0], e.pli, e.atout, c, K(e)); if (r) { toast(r + ' Choisissez une autre carte.', 3500); dMain(); return; }
-  partir(c, 450);
-}
+const pre = '';
 function dMain() {
   const e = cur(); if (!e || !e.mains || e.mains[0].some(c => !c)) { zMain.innerHTML = ''; return; } /* un spectateur ne reçoit aucune main */
   if (pre && (e.phase !== 'jeu' || !e.mains[0].includes(pre))) pre = '';
@@ -256,7 +246,7 @@ LARGE.addEventListener('change', () => document.body.classList.remove('deroule')
 
 
 /* ---------- le déroulement ---------- */
-function demander(t) { return new Promise(ok => { attente = { t, ok }; if (t === 'carte') dMain(); dActions(); if (t === 'carte') preJouer(); }); }
+function demander(t) { return new Promise(ok => { attente = { t, ok }; if (t === 'carte') dMain(); dActions(); }); }
 async function tourner() {
   const moi = ++jeton, vif = () => moi === jeton, e = etat.e;
   attente = null; voile.hidden = true; toutDessiner();
@@ -548,7 +538,7 @@ const nomSaisi = () => { const c = $('#nom'); if (c) { etat.nom = c.value.replac
 let tChrono = 0;
 function chrono() {
   clearInterval(tChrono);
-  const pas = () => { const z = $('#chrono') || $('#compte'), s = L ? Math.max(0, Math.ceil((L.fin - Date.now()) / 1000)) : 0; if (!L || !z) return; z.textContent = z.id === 'compte' ? s : attente || (s > 0 && s <= 20 && !ORDI[(e => (e ? (e.phase === 'encheres' ? e.parle : e.aQui) : 0))(cur())]) ? ' · ' + s + ' s' : ''; z.classList.toggle('presse', z.id === 'chrono' && s <= 10); };
+  const pas = () => { const z = $('#chrono') || $('#compte'), s = L ? Math.max(0, Math.ceil((L.fin - Date.now()) / 1000)) : 0; if (!L || !z || document.hidden) return; const txt = z.id === 'compte' ? String(s) : attente || (s > 0 && s <= 20 && !ORDI[(e => (e ? (e.phase === 'encheres' ? e.parle : e.aQui) : 0))(cur())]) ? ' · ' + s + ' s' : ''; if (z.textContent !== txt) z.textContent = txt; z.classList.toggle('presse', z.id === 'chrono' && s <= 10); };
   pas(); tChrono = setInterval(pas, 500);
 }
 function regarder(oeil) {
@@ -671,7 +661,6 @@ function armer(l) {
   if (!$('#prendre')) voile.hidden = true;
   if (d.assis && e.phase === 'encheres' && e.parle === 0) attente = { t: 'enchere', ok: x => { attente = null; dActions(); envoyer({ a: 'enchere', x }); } };
   else if (d.assis && e.phase === 'jeu' && e.aQui === 0 && e.pli.length < 4) attente = { son: l.tic !== (l.tic = e.nb * 10 + e.pli.length) && son.tour(), t: 'carte', ok: c => { attente = null; l.pose = c; poser(0, c, true); const b = zMain.querySelector(`[data-c="${c}"]`); if (b) b.remove(); zMain.classList.remove('choix'); dActions(); envoyer({ a: 'carte', x: c }); } };
-  preJouer();
   if (!d.assis && !d.pub && !d.spec && !l.vuPlaces && d.noms.some(x => x.ordi)) { l.vuPlaces = true; FEN.places(); }
   dMain(); dActions(); chrono();
 }
@@ -702,7 +691,7 @@ Object.assign(FEN, {
     fetch(HTTP + '/classement?id=' + monId()).then(x => x.json()).then(c => { const z = $('#monGrade'), t = $('#trophees'), m = c && c.moi; if (!m) return; if (z) z.innerHTML = `<span class="grade g${m.gr}">${GR[m.gr]}</span> ${nb(m.p)} point${m.p > 1 ? 's' : ''}`;
       if (t && m.j !== undefined) { m.per = m.j - m.g; const pal = n => (n >= 1000 ? nb(n) : String(n)), F = x => { const v = m[x[0]] || 0, ok = x[2].filter(p => v >= p).length, suiv = x[2][ok]; return `<li class="${ok ? 'ok' : ''}${x[3] ? ' bof' : ''}"><div><b>${x[1]}</b><em>${nb(v)}</em></div><div class="pal">${x[2].map(p => `<i class="${v >= p ? 'on' : ''}">${pal(p)}</i>`).join('')}</div><span>${suiv ? 'Prochain trophée à ' + nb(suiv) : 'Tous les trophées gagnés !'}</span></li>`; };
         const tot = TROPHEES.reduce((a, x) => a + x[2].length, 0), eus = TROPHEES.reduce((a, x) => a + x[2].filter(p => (m[x[0]] || 0) >= p).length, 0);
-        t.innerHTML = `<h3>Mes trophées <span class="soft petit">${eus} sur ${tot}</span></h3><p class="soft petit">${m.j ? 'Victoires : ' + Math.round(100 * m.g / m.j) + ' % (' + nb(m.g) + ' gagnée' + (m.g > 1 ? 's' : '') + ', ' + nb(m.per) + ' perdue' + (m.per > 1 ? 's' : '') + ').' : 'Jouez une partie à plusieurs pour gagner le premier.'} Seules les parties à plusieurs comptent.</p><ul class="trophees">${TROPHEES.filter(x => !x[3]).map(F).join('')}</ul><h3 class="bofs">Les trophées dont on se passerait</h3><ul class="trophees">${TROPHEES.filter(x => x[3]).map(F).join('')}</ul>`; } }).catch(() => {});
+        t.innerHTML = `<h3>Mes trophées <span class="soft petit">${eus} sur ${tot}</span></h3><p class="soft petit">${m.j ? 'Victoires : ' + Math.round(100 * m.g / m.j) + ' % (' + nb(m.g) + ' gagnée' + (m.g > 1 ? 's' : '') + ', ' + nb(m.per) + ' perdue' + (m.per > 1 ? 's' : '') + ').' : 'Le premier trophée se gagne à 100.'} Seules les parties à plusieurs comptent.</p><ul class="trophees">${TROPHEES.filter(x => !x[3]).map(F).join('')}</ul><h3 class="bofs">Les trophées dont on se passerait</h3><ul class="trophees">${TROPHEES.filter(x => x[3]).map(F).join('')}</ul>`; } }).catch(() => {});
   },
   reprendre() { ouvrir('Relier cet appareil', `<p>Sur l’appareil où vous avez déjà votre espace, ouvrez « Mon espace joueur », puis « Relier un appareil » : il affiche votre code secret.</p><form class="pile" id="fReprendre"><label class="champ"><span>Mon pseudo</span><input type="text" id="rPseudo" maxlength="14" autocomplete="nickname"></label><label class="champ"><span>Le code secret</span><input type="text" id="rSecret" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="b or">Relier cet appareil</button></form><button type="button" class="raz" data-m="copains">Retour</button>`); },
   pseudo2() { ouvrir('Changer de pseudo', `<form class="pile" id="fPseudo2"><label class="champ"><span>Mon nouveau pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(AM ? AM.nom : '')}"></label><button class="b or">Enregistrer</button></form><p class="soft petit">Vos amis vous verront sous ce nouveau pseudo. S’il est déjà pris, vous gardez l’ancien.</p><button type="button" class="raz" data-m="copains">Retour</button>`); },
@@ -767,10 +756,13 @@ async function voixRecu(m) {
   } catch (x) {}
 }
 /* À chaque nouvelle de la table : qui a ouvert son micro ? Le plus petit numéro de place appelle l'autre. */
+/* Pendant les enchères, personne ne parle : les micros sont coupés d'office, puis rouverts comme ils étaient. */
+const voixGel = () => { const e = L && L.e; return !!(e && L.d && L.d.phase === 'jeu' && e.phase === 'encheres'); };
 function voixSuivre() {
   const d = L && L.d, b = $('#bVoix');
+  if (V.flux) { const g = voixGel(), on = V.etat === 1 && !g; V.flux.getAudioTracks().forEach(t => { if (t.enabled !== on) t.enabled = on; }); if (V.etat === 1 && g !== !!V.gel) toast(g ? 'Micros coupés pendant les enchères.' : 'Micros rouverts.', 2200); V.gel = g; }
   if (V.etat && !voixPossible()) voixQuitter(true);
-  if (b) { b.hidden = !voixPossible() || d.phase !== 'jeu'; b.className = 'mini rond' + (V.etat === 1 ? ' on' : V.etat === 2 ? ' muet' : ''); b.innerHTML = MIC(V.etat === 2); b.setAttribute('aria-label', V.etat === 1 ? 'Micro ouvert : couper mon micro' : V.etat === 2 ? 'Micro coupé : rouvrir mon micro' : 'Se parler : activer mon micro'); }
+  if (b) { b.hidden = !voixPossible() || d.phase !== 'jeu'; b.className = 'mini rond' + (V.etat === 1 && !voixGel() ? ' on' : V.etat ? ' muet' : ''); b.innerHTML = MIC(V.etat === 2 || (V.etat === 1 && voixGel())); b.setAttribute('aria-label', V.etat === 1 ? 'Micro ouvert : couper mon micro' : V.etat === 2 ? 'Micro coupé : rouvrir mon micro' : 'Se parler : activer mon micro'); }
   outils();
   if (!d || !V.etat) return;
   const me = moiV(d); if ((me < 0 ? 0 : d.voix[me]) !== V.etat) envoyer({ a: 'voix', x: V.etat });
@@ -783,7 +775,7 @@ async function voixEntrer() {
   if (!voixPossible()) { V.flux.getTracks().forEach(t => t.stop()); V.flux = null; return; }
   V.etat = 1; envoyer({ a: 'voix', x: 1 }); toast('Micro ouvert. Les autres doivent activer le leur pour vous entendre.'); voixSuivre(); if ($('#salon')) salon();
 }
-function voixMuet() { if (!V.etat) return; V.etat = V.etat === 1 ? 2 : 1; V.flux.getAudioTracks().forEach(t => { t.enabled = V.etat === 1; }); envoyer({ a: 'voix', x: V.etat }); toast(V.etat === 1 ? 'Micro ouvert' : 'Micro coupé : vous entendez toujours les autres'); voixSuivre(); if ($('#salon')) salon(); }
+function voixMuet() { if (!V.etat) return; V.etat = V.etat === 1 ? 2 : 1; V.flux.getAudioTracks().forEach(t => { t.enabled = V.etat === 1 && !voixGel(); }); envoyer({ a: 'voix', x: V.etat }); toast(V.etat === 1 ? 'Micro ouvert' : 'Micro coupé : vous entendez toujours les autres'); voixSuivre(); if ($('#salon')) salon(); }
 function voixQuitter(silence) {
   if (!V.etat) return; V.etat = 0; Object.keys(V.pcs).forEach(voixFermer); if (V.flux) V.flux.getTracks().forEach(t => t.stop()); V.flux = null;
   if (!silence && L) { envoyer({ a: 'voix', x: 0 }); voixSuivre(); if ($('#salon')) salon(); }
@@ -837,9 +829,9 @@ addEventListener('hashchange', () => { const m = /^#t=([A-Za-z0-9]{6})$/.exec(lo
 let AM = null, tAmis = 0, vuAmis = 0;
 /* Les trophées : une famille par chose comptée, des paliers à franchir. Seules les parties à plusieurs comptent, le serveur tient les compteurs. */
 const TROPHEES = [
-  ['j', 'Parties jouées', [1, 10, 50, 100, 500, 1000, 5000, 10000]], ['g', 'Parties gagnées', [1, 10, 50, 100, 500, 1000, 5000]],
-  ['cap', 'Capots réussis', [1, 10, 50, 100, 500]], ['bel', 'Belotes et rebelotes', [1, 10, 100, 500, 1000]],
-  ['per', 'Parties perdues', [10, 100, 500, 1000], 1], ['capc', 'Capots encaissés', [1, 10, 50, 100, 500], 1], ['ded', 'Fois dedans', [10, 50, 100, 500], 1]];
+  ['j', 'Parties jouées', [100, 500, 1000, 5000, 10000]], ['g', 'Parties gagnées', [100, 500, 1000, 5000]],
+  ['cap', 'Capots réussis', [100, 500, 1000]], ['bel', 'Belotes et rebelotes', [100, 500, 1000]],
+  ['per', 'Parties perdues', [100, 500, 1000], 1], ['capc', 'Capots encaissés', [100, 500], 1], ['ded', 'Fois dedans', [100, 500], 1]];
 const GR = ['Apprenti', 'Habitué', 'As du tapis', 'Roi de la belote'];
 const ERR = { plein: 'Trop d’appareils sont déjà reliés à cet espace.', pris: 'Ce pseudo est déjà pris. Choisissez-en un autre.', court: 'Le pseudo doit avoir au moins 2 lettres ou chiffres.', faux: 'Pseudo ou code secret incorrect.' };
 const NOTES = { envoye: 'Demande envoyée. Il la verra en ouvrant la belote.', amis: 'C’est fait : vous êtes amis.', inconnu: 'Aucun joueur ne porte ce pseudo. Vérifiez comment il s’écrit.', deja: 'Vous êtes déjà amis.', soi: 'C’est vous !', pris: 'Ce pseudo est déjà pris : vous gardez le vôtre.', plein: 'La liste est pleine (50 amis au plus).' };
@@ -890,7 +882,7 @@ document.addEventListener('click', ev => {
   }
   if (d.c && t.closest('#main')) {
     const e = cur(); if (!e || e.phase !== 'jeu') return;
-    if (!attente || attente.t !== 'carte') { if (L && !L.d.assis) return; pre = pre === d.c ? '' : d.c; dMain(); if (pre && !preDit) { preDit = true; toast('Carte choisie d’avance : elle partira à votre tour, si la règle le permet. Touchez-la encore pour annuler.', 4500); } return; }
+    if (!attente || attente.t !== 'carte') { return; } /* on ne choisit une carte qu'à son tour : plus de carte choisie d'avance, ni de carte qui part seule (demande du 1er janv. 2027, ça allait trop vite) */
     const r = B.pourquoi(e.mains[0], e.pli, e.atout, d.c, K(e)); if (r) { toast(r); return; }
     attente.ok(d.c);
   }
