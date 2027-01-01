@@ -399,3 +399,6 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 #ptsDonne small{font-size:10.5px;font-weight:500;opacity:.8}#ptsDonne b{font:700 15px/1 "Barlow Condensed","Work Sans",sans-serif;color:var(--dore)}#ptsDonne i{font-style:normal;opacity:.7;font-size:10.5px}
 @media(min-width:900px) and (min-height:560px){#ptsDonne{position:static;order:-1;padding:8px 11px}}
 .minipli u{display:grid;justify-items:center;gap:2px;text-decoration:none}.minipli em{font:700 9.5px/1 "Work Sans",sans-serif;font-style:normal;color:#fde9ac;letter-spacing:0}
+/* Sa retouche du 2 janv. : petit dernier pli un peu plus grand, score de la donne plus gros et sans libellé. */
+.minipli span{width:24px;height:34px;border-radius:5px}.minipli b{font-size:14px}.minipli svg{width:11px;height:11px}.minipli em{font-size:11px}#bDernier.minipli{gap:3px;padding:4px}
+#ptsDonne{padding:5px 11px;gap:6px}#ptsDonne b{font-size:20px}#ptsDonne i{font-size:12px}

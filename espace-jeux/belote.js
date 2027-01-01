@@ -138,7 +138,7 @@ function dSieges() {
   $('#bDernier').hidden = !(e && e.phase === 'jeu' && e.dernier); dPli(); outils();
   /* Les points de la donne en cours, à chaque pli ramassé (à plusieurs : seulement si le serveur les envoie). */
   let z = $('#ptsDonne'); const vu = e && e.phase === 'jeu' && e.pts && !ECRAN && (!L || (L.d && L.d.compte));
-  if (!vu) { if (z) z.remove(); } else { if (!z) { z = document.createElement('span'); z.id = 'ptsDonne'; z.setAttribute('aria-label', 'Points de cette donne'); $('.coins .droite').appendChild(z); } const h = `<small>Cette donne</small><b>${e.pts[0]}</b><i>à</i><b>${e.pts[1]}</b>`; if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; } }
+  if (!vu) { if (z) z.remove(); } else { if (!z) { z = document.createElement('span'); z.id = 'ptsDonne'; z.setAttribute('aria-label', 'Points de cette donne'); $('.coins .droite').appendChild(z); } const h = `<b>${e.pts[0]}</b><i>à</i><b>${e.pts[1]}</b>`; if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; } }
 }
 /* La main, rangée : l'atout à gauche, puis les couleurs en alternant rouge et noir, de la plus forte à la plus faible. */
 function trier(main, at) {
