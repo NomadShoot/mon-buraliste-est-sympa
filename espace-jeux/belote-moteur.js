@@ -46,7 +46,36 @@ function pourquoi(main, pli, at, c) {
   return c[0] === at ? 'Il faut surcouper : jouez un atout plus fort.' : 'Vous n’avez pas de ' + NOMS[dem] + ' : il faut couper à l’atout.';
 }
 
-function nouvelle(o) { o = o || {}; return { v: 1, cible: o.cible || 1001, scores: [0, 0], litige: 0, donneur: o.donneur || 0, donnes: [], phase: 'attente' }; }
+/* ---------- les annonces (règlement FF Belote, VII), seulement si la partie est « avec annonces » ----------
+   Carré : valets 200, neufs 150, as, dix, rois, dames 100. Cent : 5 cartes qui se suivent, 100. Cinquante : 4, 50. Tierce : 3, 20.
+   Ordre des suites : 7 8 9 10 valet dame roi as. Une carte ne compte que pour une annonce. */
+const O_SUITE = '789XVDRA', O_CARRE = 'DRXA9V', V_CARRE = { V: 200, 9: 150, A: 100, X: 100, R: 100, D: 100 };
+const NOMS_ANN = { carre: 'Carré', cent: 'Cent', cinquante: 'Cinquante', tierce: 'Tierce' };
+/* La force d'une annonce : carré, puis cent, cinquante, tierce ; à hauteur égale, celle d'atout passe devant. */
+const rangAnnonce = (a, at) => (a.k === 'carre' ? 400 + 2 * O_CARRE.indexOf(a.h) : { cent: 300, cinquante: 200, tierce: 100 }[a.k] + 2 * O_SUITE.indexOf(a.h) + (a.s === at ? 1 : 0));
+function annoncesMain(main, at) {
+  const C = [];
+  for (const r of O_CARRE) if (COULEURS.every(s => main.includes(s + r))) C.push({ k: 'carre', h: r, pts: V_CARRE[r], cartes: COULEURS.map(s => s + r) });
+  for (const s of COULEURS) for (let n = 5; n >= 3; n--) for (let i = 0; i + n <= 8; i++) {
+    const cartes = []; for (let k = i; k < i + n; k++) cartes.push(s + O_SUITE[k]);
+    if (cartes.every(c => main.includes(c))) C.push({ k: n === 5 ? 'cent' : n === 4 ? 'cinquante' : 'tierce', h: O_SUITE[i + n - 1], s, pts: n === 5 ? 100 : n === 4 ? 50 : 20, cartes });
+  }
+  /* Huit cartes : deux annonces au plus. On garde ce qui rapporte le plus, sans carte comptée deux fois. */
+  let mieux = [], note = -1; const R = a => rangAnnonce(a, at);
+  const voir = L => { const n = L.reduce((t, a) => t + a.pts, 0) * 1000 + Math.max(...L.map(R)); if (n > note) { note = n; mieux = L; } };
+  C.forEach((a, i) => { voir([a]); for (let k = i + 1; k < C.length; k++) if (!C[k].cartes.some(c => a.cartes.includes(c))) voir([a, C[k]]); });
+  return mieux.slice().sort((a, b) => R(b) - R(a));
+}
+/* Qui marque ses annonces : le camp qui a la plus forte les marque toutes, l'autre aucune ; si les deux meilleures se valent, personne. */
+function annoncer(mains, at) {
+  const j = mains.map(m => annoncesMain(m, at)), haut = [-1, -1], pts = [0, 0];
+  j.forEach((L, k) => { for (const a of L) haut[equipe(k)] = Math.max(haut[equipe(k)], rangAnnonce(a, at)); });
+  const q = haut[0] < 0 && haut[1] < 0 ? -1 : haut[0] === haut[1] ? -2 : haut[0] > haut[1] ? 0 : 1;
+  if (q >= 0) j.forEach((L, k) => { if (equipe(k) === q) for (const a of L) pts[q] += a.pts; });
+  return { j, q, pts };
+}
+
+function nouvelle(o) { o = o || {}; return { v: 1, ann: !!o.ann, cible: o.cible || 1001, scores: [0, 0], litige: 0, donneur: o.donneur || 0, donnes: [], phase: 'attente' }; }
 
 /* Distribuer : 3 puis 2 cartes à chacun en commençant à droite du donneur, puis on retourne la suivante. */
 function donner(e, rng) {
@@ -54,7 +83,7 @@ function donner(e, rng) {
   let i = 0; e.mains = [[], [], [], []];
   for (const n of [3, 2]) for (const j of ordre) for (let k = 0; k < n; k++) e.mains[j].push(p[i++]);
   e.retourne = p[i++]; e.talon = p.slice(i);
-  Object.assign(e, { phase: 'encheres', tour: 1, parle: ordre[0], passes: 0, preneur: -1, atout: '', pli: [], joues: [], pts: [0, 0], nb: [0, 0], dernier: null, belote: -1, dit: 0, ch: [{}, {}, {}, {}], res: null, aQui: -1, paroles: [] });
+  Object.assign(e, { phase: 'encheres', tour: 1, parle: ordre[0], passes: 0, preneur: -1, atout: '', pli: [], joues: [], pts: [0, 0], nb: [0, 0], dernier: null, belote: -1, dit: 0, an: null, anVu: null, ch: [{}, {}, {}, {}], res: null, aQui: -1, paroles: [] });
   return e;
 }
 /* Parler : 'passe', ou une couleur. Au premier tour, seulement celle de la retourne ; au second, une autre. */
@@ -73,18 +102,22 @@ function encherir(e, a) {
   let i = 0; for (const k of [1, 2, 3, 4].map(x => (e.donneur + x) % 4)) for (let n = k === j ? 2 : 3; n > 0; n--) e.mains[k].push(e.talon[i++]);
   e.talon = []; e.phase = 'jeu'; e.aQui = suivant(e.donneur);
   e.belote = e.mains.findIndex(m => m.includes(a + 'R') && m.includes(a + 'D'));
+  if (e.ann) e.an = annoncer(e.mains, a);
   ev.push({ t: 'prise', j, atout: a, tour: e.tour });
   return ev;
 }
 /* Le compte d'une donne (règles 9 et 10). pts : points des plis, dix de der compris. Rend ce que chaque équipe marque. */
-function compter(pts, nb, preneur, belote, litige) {
+function compter(pts, nb, preneur, belote, litige, ann) {
+  ann = ann || [0, 0]; const A = ann[0] + ann[1];
   const P = equipe(preneur), D = 1 - P, capot = nb[0] === 8 ? 0 : nb[1] === 8 ? 1 : -1;
   const plis = capot < 0 ? pts.slice() : [capot === 0 ? 252 : 0, capot === 1 ? 252 : 0], bel = [0, 0]; if (belote >= 0) bel[equipe(belote)] = 20;
-  const tot = [plis[0] + bel[0], plis[1] + bel[1]], marque = [0, 0]; let issue, reste = 0;
-  if (tot[P] > tot[D]) { issue = 'fait'; marque[P] = tot[P] + litige; marque[D] = tot[D]; }
-  else if (tot[P] < tot[D]) { issue = 'chute'; marque[D] = (capot === D ? 252 : 162) + bel[D] + litige; marque[P] = bel[P]; }
+  const tot = [plis[0] + bel[0] + ann[0], plis[1] + bel[1] + ann[1]], marque = [0, 0]; let issue, reste = 0;
+  /* Capot : le camp capot ne marque que sa belote ; l'autre marque 252, ses annonces et celles des capots. */
+  if (capot >= 0) { issue = capot === P ? 'fait' : 'chute'; marque[capot] = 252 + bel[capot] + A + litige; marque[1 - capot] = bel[1 - capot]; }
+  else if (tot[P] > tot[D]) { issue = 'fait'; marque[P] = tot[P] + litige; marque[D] = tot[D]; }
+  else if (tot[P] < tot[D]) { issue = 'chute'; marque[D] = 162 + bel[D] + A + litige; marque[P] = bel[P]; }
   else { issue = 'litige'; marque[D] = tot[D]; reste = litige + tot[P]; }
-  return { issue, plis, bel, tot, marque, capot, verse: issue === 'litige' ? 0 : litige, litige: reste };
+  return { issue, plis, bel, ann, tot, marque, capot, verse: issue === 'litige' ? 0 : litige, litige: reste };
 }
 /* Jouer une carte pour le joueur dont c'est le tour. Rend ce qui vient de se passer, dans l'ordre. */
 function jouer(e, c) {
@@ -92,6 +125,11 @@ function jouer(e, c) {
   const j = e.aQui, main = e.mains[j], at = e.atout;
   if (!main.includes(c) || !jouables(main, e.pli, at).includes(c)) throw new Error('Cette carte ne peut pas être jouée.');
   const ev = [{ t: 'carte', j, c }];
+  /* Au premier pli, chacun dit son annonce en jouant sa carte ; à la première carte du deuxième pli, le meilleur camp montre les siennes. */
+  if (e.an && !e.sim) {
+    if (e.joues.length < 4 && e.an.j[j].length) ev.push({ t: 'annonce', j, noms: e.an.j[j].map(a => NOMS_ANN[a.k]) });
+    if (e.joues.length === 4 && e.an.q !== -1) { e.anVu = { q: e.an.q, pts: e.an.pts, liste: e.an.q < 0 ? [] : e.an.j.flatMap((L, k) => (equipe(k) === e.an.q ? L.map(a => Object.assign({ j: k }, a)) : [])) }; ev.push({ t: 'annonces', an: e.anVu }); }
+  }
   if (e.pli.length) {
     const dem = e.pli[0].c[0];
     if (c[0] !== dem) { e.ch[j][dem] = 1; if (c[0] !== at && (dem === at || !(e.pli.length >= 2 && maitre(e.pli, at) === e.pli.length - 2))) e.ch[j][at] = 1; }
@@ -103,7 +141,7 @@ function jouer(e, c) {
   const der = !main.length; if (der) p += 10;
   e.pts[q] += p; e.nb[q]++; e.dernier = { pli: e.pli, g }; ev.push({ t: 'pli', g, pli: e.pli, points: p }); e.pli = []; e.aQui = g;
   if (!der) return ev;
-  const r = compter(e.pts, e.nb, e.preneur, e.dit === 2 ? e.belote : -1, e.litige); e.res = r; e.phase = 'finDonne'; e.aQui = -1;
+  const r = compter(e.pts, e.nb, e.preneur, e.dit === 2 ? e.belote : -1, e.litige, e.an ? e.an.pts : null); e.res = r; e.phase = 'finDonne'; e.aQui = -1;
   if (e.sim) return ev;
   e.scores[0] += r.marque[0]; e.scores[1] += r.marque[1]; e.litige = r.litige;
   e.donnes.push({ p: e.preneur, a: at, m: r.marque, i: r.issue, c: r.capot });
@@ -220,6 +258,6 @@ function parler(e, j, rng, o) {
   return mieux.moy >= s.moy && mieux.fait >= s.fait ? mieux.a : 'passe';
 }
 
-const B = { COULEURS, RANGS, NOMS, NOMS_R, PAQUET, V_AT, V_HA, O_AT, O_HA, force, valeur, equipe, suivant, nomCarte, hasard, melanger, maitre, jouables, pourquoi, nouvelle, donner, encherir, compter, jouer, copie, simple, monde, choisir, estimer, parler, SEUIL };
+const B = { NOMS_ANN, annoncesMain, annoncer, rangAnnonce, COULEURS, RANGS, NOMS, NOMS_R, PAQUET, V_AT, V_HA, O_AT, O_HA, force, valeur, equipe, suivant, nomCarte, hasard, melanger, maitre, jouables, pourquoi, nouvelle, donner, encherir, compter, jouer, copie, simple, monde, choisir, estimer, parler, SEUIL };
 if (typeof module !== 'undefined' && module.exports) module.exports = B; else racine.Belote = B;
 })(this);
