@@ -395,3 +395,4 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .jeu[aria-pressed=true]:hover{box-shadow:var(--ombre)}
 .quij .rang.entre,#lj>.rang.entre{flex-wrap:nowrap;align-items:center;gap:8px}.quij .rang.entre h2,#lj>.rang.entre h2{min-width:0}[data-raz]{flex:none}
 .raz{border:0;background:none;padding:8px 2px;min-height:36px;font-size:13.5px;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#d9cabb}.raz:active{color:var(--bd2)}
+.idee{margin:2px 0 0;text-align:center}@media print{.idee{display:none}}
