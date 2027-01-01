@@ -328,3 +328,11 @@ body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
 .ajout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.ajout input{text-transform:uppercase;letter-spacing:.12em;font-weight:700}
 #bAmis{position:relative;flex-wrap:wrap}#bAmis small{font-weight:600;font-size:12px;color:#14794b;display:inline-flex;align-items:center;gap:5px}#bAmis small::before{content:"";width:8px;height:8px;border-radius:50%;background:#25a866}
 .pastilleN{font:700 12px/1 "Work Sans",sans-serif;font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:inline-grid;place-items:center;background:var(--bd2);color:#fff}
+/* ---------- grades et défi de la semaine ---------- */
+.grade{display:inline-block;font:700 10.5px/1 "Work Sans",sans-serif;font-style:normal;letter-spacing:.03em;padding:3px 7px;border-radius:8px;vertical-align:1px;white-space:nowrap;background:#efe6d9;color:#6b5650;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.grade.g1{background:#dff1e7;color:#14553a}.grade.g2{background:linear-gradient(#e6eefc,#cfdcf6);color:#173a7a}.grade.g3{background:linear-gradient(#fff3c4,#f0c465);color:var(--bd);box-shadow:inset 0 0 0 1px #c9962f,0 1px 0 #a8701c}
+.mongrade{font-weight:600}.mongrade .grade{font-size:12px;padding:4px 9px}.mongrade span{display:block;font-weight:400;margin-top:3px}
+.defi{display:grid;gap:5px;padding:12px 14px;border-radius:16px;background:linear-gradient(#7a0104,#5c0a07);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 #3f0604,0 8px 16px rgba(60,10,5,.25)}
+.defi span{font:700 11.5px/1 "Work Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dore)}.defi b{font:600 18px/1.2 var(--tit)}.defi small{font-size:12.5px;color:#f6dfb8}
+.barre{height:10px;border-radius:5px;background:rgba(0,0,0,.35);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);overflow:hidden}.barre u{display:block;height:100%;border-radius:5px;background:linear-gradient(#fff3c4,#f0c465);text-decoration:none;min-width:0;transition:width .4s}
+.defi.ok{background:linear-gradient(#1c7a50,#14553a);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 #0c3a27,0 8px 16px rgba(10,50,30,.25)}

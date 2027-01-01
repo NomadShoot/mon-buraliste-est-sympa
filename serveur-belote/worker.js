@@ -37,7 +37,7 @@ export class Table extends DurableObject {
       const t = this.t, e = t.e, noms = t.sieges.map(s => (s ? masque(s.nom) : '')), r = { code: t.code, oeil: t.oeil, pub: t.pub, noms, scores: e ? e.scores : [0, 0], cible: e ? e.cible : 1001 };
       r.on = !!(t.oeil && (t.pub || t.vis) && t.phase === 'jeu' && e && e.phase !== 'finPartie' && this.humainsLa()); if (fin) r.fin = true;
       /* Classement de la belote en ligne : une partie finie compte s'il y avait au moins deux vraies personnes à la table. */
-      if (fin && e && e.phase === 'finPartie' && t.sieges.filter(Boolean).length >= 2) r.joueurs = t.sieges.map((s, k) => (s ? { id: s.id, nom: s.nom, g: (k & 1) === e.gagnant } : null)).filter(Boolean);
+      if (fin && e && e.phase === 'finPartie' && t.sieges.filter(Boolean).length >= 2) r.joueurs = t.sieges.map((s, k) => (s ? { id: s.id, nom: s.nom, g: (k & 1) === e.gagnant, cap: e.donnes.some(x => x.c === (k & 1)), ec: e.scores[k & 1] - e.scores[1 - (k & 1)] } : null)).filter(Boolean);
       await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/suivi', { method: 'POST', body: JSON.stringify(r) });
     } catch (x) {}
   }
@@ -196,15 +196,31 @@ export class Table extends DurableObject {
 /* Le classement de la belote en ligne, à part de celui du bar : 1 point par partie finie, 3 de plus pour une victoire, 10 parties comptées par jour au plus.
    Un tableau par mois (heure de Paris) et un depuis le début. Le serveur ne garde pas l'identifiant de l'appareil, seulement son empreinte. */
 const POINTS = { partie: 1, victoire: 3, parJour: 10 }, LISTE = 20;
+/* Les grades suivent les points gagnés depuis le début : Apprenti, Habitué, As du tapis, Roi de la belote. */
+const GRADES = [0, 20, 60, 150], grade = p => GRADES.filter(s => p >= s).length - 1;
+/* Le défi de la semaine (du lundi au dimanche, heure de Paris) : un par semaine, à tour de rôle ; réussi, il donne 5 points, une seule fois. */
+const DEFIS = [{ k: 'g', but: 3, t: 'Gagner 3 parties à plusieurs' }, { k: 'j', but: 5, t: 'Finir 5 parties à plusieurs' }, { k: 'cap', but: 1, t: 'Réussir un capot dans une partie à plusieurs' }, { k: 'ec', but: 1, t: 'Gagner une partie avec 300 points d’avance' }], BONUS = 5;
+function semaine() {
+  const [a, m, j] = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j)), js = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - js);
+  const n = Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7); return { cle: d.getUTCFullYear() + '-S' + n, n };
+}
 const paris = o => new Intl.DateTimeFormat('fr-CA', Object.assign({ timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }, o)).format(new Date());
 async function empreinte(id) { const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('belote:' + id))); return Array.from(b.slice(0, 9), x => x.toString(16).padStart(2, '0')).join(''); }
 export class Salon extends DurableObject {
   async compter(joueurs) {
-    const mois = paris(), jour = paris({ day: '2-digit' });
+    const mois = paris(), jour = paris({ day: '2-digit' }), S = this.ctx.storage;
+    const W = semaine(), D = DEFIS[W.n % DEFIS.length], P = (await S.get('defi:' + W.cle)) || {}, bonus = {};
+    for (const j of joueurs) {
+      const h = await empreinte(j.id), x = P[h] || { n: 0, ok: false }; if (x.ok) continue;
+      x.n += D.k === 'j' ? 1 : D.k === 'g' ? (j.g ? 1 : 0) : D.k === 'cap' ? (j.cap ? 1 : 0) : j.g && j.ec >= 300 ? 1 : 0; if (x.n >= D.but) { x.ok = true; bonus[h] = true; } P[h] = x;
+    }
+    await S.put('defi:' + W.cle, P); const vieux = await S.get('defiCle'); if (vieux !== W.cle) { if (vieux) await S.delete('defi:' + vieux); await S.put('defiCle', W.cle); }
     for (const cle of ['cl:' + mois, 'cl:tout']) {
       const C = (await this.ctx.storage.get(cle)) || {};
       for (const j of joueurs) {
         const h = await empreinte(j.id), x = C[h] || { n: '', p: 0, j: 0, g: 0, d: '', q: 0 };
+        if (bonus[h]) { x.p += BONUS; if (!x.n) x.n = String(j.nom || '').slice(0, 14); C[h] = x; }
         if (x.d !== jour) { x.d = jour; x.q = 0; } if (x.q >= POINTS.parJour) continue;
         x.q++; x.n = String(j.nom || '').slice(0, 14); x.j++; x.p += POINTS.partie; if (j.g) { x.g++; x.p += POINTS.victoire; } C[h] = x;
       }
@@ -213,11 +229,13 @@ export class Salon extends DurableObject {
     }
   }
   async classement(id) {
-    const mois = paris(), h = id ? await empreinte(id) : '', r = { mois };
+    const mois = paris(), h = id ? await empreinte(id) : '', r = { mois }, Tt = (await this.ctx.storage.get('cl:tout')) || {}, gr = x => grade(Tt[x] ? Tt[x].p : 0);
+    const W = semaine(), D = DEFIS[W.n % DEFIS.length], P = ((await this.ctx.storage.get('defi:' + W.cle)) || {})[h] || { n: 0, ok: false };
+    r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { p: Tt[h] ? Tt[h].p : 0, gr: gr(h), seuils: GRADES };
     for (const [k, cle] of [['m', 'cl:' + mois], ['t', 'cl:tout']]) {
       const C = (await this.ctx.storage.get(cle)) || {}, T = Object.keys(C).sort((a, b) => C[b].p - C[a].p || C[b].g - C[a].g || C[a].j - C[b].j), i = T.indexOf(h);
-      r[k] = T.slice(0, LISTE).map((x, n) => ({ r: n + 1, n: masque(C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, moi: x === h }));
-      if (i >= LISTE) r[k].push({ r: i + 1, n: masque(C[h].n), p: C[h].p, j: C[h].j, g: C[h].g, moi: true });
+      r[k] = T.slice(0, LISTE).map((x, n) => ({ r: n + 1, n: masque(C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h }));
+      if (i >= LISTE) r[k].push({ r: i + 1, n: masque(C[h].n), p: C[h].p, j: C[h].j, g: C[h].g, gr: gr(h), moi: true });
     }
     return r;
   }
@@ -292,6 +310,8 @@ export default {
       }
       const salon = env.SALON.get(env.SALON.idFromName('salon'));
       if (req.method === 'GET' && url.pathname === '/classement') { const id = url.searchParams.get('id') || '', r = await salon.fetch('https://salon/classement?id=' + (/^[a-z0-9]{16,40}$/.test(id) ? id : '')); return json(await r.json(), r.status); }
+      /* Pour les essais en local seulement (wrangler dev --var DEV:1) : déclarer une partie finie sans la jouer. */
+      if (env.DEV && req.method === 'POST' && url.pathname === '/dev/suivi') { await salon.fetch('https://salon/suivi', { method: 'POST', body: await req.text() }); return json({ ok: true }); }
       if (req.method === 'POST' && url.pathname === '/amis') {
         if (+(req.headers.get('Content-Length') || 0) > 400) return json({ erreur: 'long' }, 413);
         const d = await req.json().catch(() => null); if (!d || typeof d !== 'object' || !/^[a-z0-9]{16,40}$/.test(d.id || '')) return json({ erreur: 'id' }, 400);
