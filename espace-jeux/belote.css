@@ -398,3 +398,4 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 .droite{position:relative}#ptsDonne{position:absolute;top:calc(100% + 5px);right:0;z-index:1;display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:10px;background:rgba(0,0,0,.3);color:#fff;font-size:12px;white-space:nowrap;pointer-events:none}
 #ptsDonne small{font-size:10.5px;font-weight:500;opacity:.8}#ptsDonne b{font:700 15px/1 "Barlow Condensed","Work Sans",sans-serif;color:var(--dore)}#ptsDonne i{font-style:normal;opacity:.7;font-size:10.5px}
 @media(min-width:900px) and (min-height:560px){#ptsDonne{position:static;order:-1;padding:8px 11px}}
+.minipli u{display:grid;justify-items:center;gap:2px;text-decoration:none}.minipli em{font:700 9.5px/1 "Work Sans",sans-serif;font-style:normal;color:#fde9ac;letter-spacing:0}

@@ -196,7 +196,9 @@ function dPli() {
   let z = $('#pli'); const e = cur(), d = e && e.phase === 'jeu' && e.dernier, mini = !GRAND.matches, on = !!(etat.regl.pli && d && !ECRAN);
   const b = $('#bDernier');
   if (b) { /* sur téléphone, le bouton du coin devient lui-même le dernier pli, en quatre étiquettes */
-    const m = on && mini, h = m ? d.pli.map(x => `<span class="${rouge(x.c[0]) ? 'r' : 'n'}${x.j === d.g ? ' g' : ''}"><b>${rang(x.c)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#k${x.c[0]}"/></svg></span>`).join('') : 'Dernier pli';
+    /* sous chaque carte, l'initiale de celui qui l'a posée (deux lettres si deux joueurs ont la même) */
+    const qui = j => (j === 0 && NOMS[0] === 'Vous' && etat.nom ? etat.nom : NOMS[j] || '').replace(/^(Le |La |Tonton )/, ''), ini = j => { const a = qui(j), un = a.slice(0, 1).toUpperCase(); return d.pli.some(x => x.j !== j && qui(x.j).slice(0, 1).toUpperCase() === un) ? un + a.slice(1, 2).toLowerCase() : un; };
+    const m = on && mini, h = m ? d.pli.map(x => `<u><span class="${rouge(x.c[0]) ? 'r' : 'n'}${x.j === d.g ? ' g' : ''}"><b>${rang(x.c)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#k${x.c[0]}"/></svg></span><em>${esc(ini(x.j))}</em></u>`).join('') : 'Dernier pli';
     b.classList.toggle('minipli', m); b.setAttribute('aria-pressed', mini ? !!etat.regl.pli && !m : on); b.setAttribute('aria-label', m ? 'Le dernier pli, pour ' + nom(d.g) + ' : le masquer' : 'Voir le dernier pli'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
   }
   if (!on || mini) { if (z) z.remove(); return; }
