@@ -74,7 +74,7 @@ export class Table extends DurableObject {
     if (t.phase === 'salon') d = t.pub ? Math.max(0, t.debut - Date.now()) : OUBLI;
     else if (!t.sieges.some(s => s && p.has(s.id))) d = OUBLI;
     else if (e.phase === 'attente' || e.phase === 'passee') d = 1800;
-    else if (e.phase === 'encheres' || e.phase === 'jeu') { const s = t.sieges[e.phase === 'encheres' ? e.parle : e.aQui]; d = !s ? 1000 + (pause || 0) : p.has(s.id) ? (t.pub ? 30000 : 90000) + (pause || 0) : 8000; if (garder && s && p.has(s.id) && t.echeance > Date.now() && t.tourDe === s.id) d = t.echeance - Date.now(); t.tourDe = s ? s.id : ''; }
+    else if (e.phase === 'encheres' || e.phase === 'jeu') { const s = t.sieges[e.phase === 'encheres' ? e.parle : e.aQui]; d = !s ? 1000 + (pause || 0) : p.has(s.id) ? (t.pub ? 30000 : 45000) + (pause || 0) : 8000; if (garder && s && p.has(s.id) && t.echeance > Date.now() && t.tourDe === s.id) d = t.echeance - Date.now(); t.tourDe = s ? s.id : ''; }
     else if (e.phase === 'finDonne') d = garder && t.echeance > Date.now() ? t.echeance - Date.now() : 25000;
     else d = OUBLI;
     t.echeance = Date.now() + d; await this.ecrire(); await this.ctx.storage.setAlarm(t.echeance);
@@ -130,6 +130,7 @@ export class Table extends DurableObject {
       let ev; try { if (m.a === 'enchere') { if (e.phase !== 'encheres' || e.parle !== v) return; ev = B.encherir(e, String(m.x)); } else { if (e.phase !== 'jeu' || e.aQui !== v) return; ev = B.jouer(e, String(m.x)); } } catch (x) { this.diffuser([]); return; }
       await this.suite(ev);
     } else if (m.a === 'suite') { if (e.phase !== 'finDonne') return; B.donner(e, rng); await this.suite([{ t: 'donne' }]); }
+    else if (m.a === 'raz') { if (t.pub || t.hote !== id) return; await this.demarrer(1001); }
     else if (m.a === 'rejouer') {
       if (e.phase !== 'finPartie') return; const S = t.serie, fini = S.fin || S.v[0] === 2 || S.v[1] === 2;
       if (m.x === 'suite' && !fini) { const belle = S.v[0] === 1 && S.v[1] === 1; if (belle) S.fin = true; await this.demarrer(belle ? 1500 : 1001, true); } else await this.demarrer(1001);
