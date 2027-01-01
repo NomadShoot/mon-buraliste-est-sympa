@@ -8,7 +8,7 @@ import B from '../espace-jeux/belote-moteur.js';
 
 const ORIGINES = ['https://monburalisteestsympa.fr', 'https://www.monburalisteestsympa.fr'];
 const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const ORDIS = ['Lucien', 'Marcel', 'Le Pélican', 'Ginette'], NB_PHRASES = 6;
+const ORDIS = ['Lucien', 'Marcel', 'Le Pélican', 'Ginette'], NB_PHRASES = 10;
 /* Demande du gérant : à plusieurs, on joue à 2 ou à 4 personnes, jamais à 3. Seul, la partie rapide démarre quand même, avec l'ordinateur. */
 const PERMIS = [2, 4];
 const MIN = 60000, ATTENTE_HASARD = 30000, OUBLI = 30 * MIN;
@@ -181,7 +181,7 @@ export class Table extends DurableObject {
       if (e.phase !== 'finPartie') return; const S = t.serie, fini = S.fin || S.v[0] === 2 || S.v[1] === 2;
       if (m.x === 'suite' && !fini) { const belle = S.v[0] === 1 && S.v[1] === 1; if (belle) S.fin = true; await this.demarrer(belle && (t.cible || 1001) === 1001 ? 1500 : t.cible || 1001, true); } else await this.demarrer(t.cible || 1001);
     } else if (m.a === 'dire') {
-      const n = m.n | 0; if (n < 0 || n >= NB_PHRASES || Date.now() - att.dit < 2500) return; att.dit = Date.now(); ws.serializeAttachment(att);
+      const n = m.n | 0; if (n < 0 || n >= NB_PHRASES || Date.now() - att.dit < 4000) return; att.dit = Date.now(); ws.serializeAttachment(att);
       for (const w of this.ctx.getWebSockets()) { const d = Math.max(0, this.siege(w.deserializeAttachment().id)); try { w.send(JSON.stringify({ t: 'dit', j: (v - d + 4) % 4, n })); } catch (x) {} }
     }
   }
