@@ -403,7 +403,7 @@ function accueil() {
     <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>${C || etat.e ? '' : `<div class="choix2"><button type="button" data-o="cibleSeul" data-x="501" aria-pressed="${base() === 501}">En 501 points</button><button type="button" data-o="cibleSeul" data-x="1001" aria-pressed="${base() === 1001}">En 1 001 points</button></div>`}
     <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
     <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie avec les robots' : 'Jouer avec les robots'}</button>
-    <button type="button" class="b or" data-o="creer">Créer une partie avec des amis</button><button type="button" class="b or" data-m="rejoindre">Rejoindre une partie</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="copains" id="bAmis">Mes amis</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
+    <button type="button" class="b or" data-o="creer">Créer une partie avec des amis</button><button type="button" class="b or" data-m="salle">Entrer dans la salle</button><button type="button" class="b or" data-m="rejoindre">Rejoindre une partie</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="copains" id="bAmis">Mon espace joueur</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
     <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et au niveau tranquille vous pouvez demander un conseil.</p>
     <button type="button" class="raz" data-m="regles">Les règles en deux minutes</button>`);
 }
@@ -492,6 +492,20 @@ const FEN = {
       <div class="choix2"><button type="button" data-o="clt" data-x="m" aria-pressed="${quoi === 'm'}">${maj(mois)}</button><button type="button" data-o="clt" data-x="t" aria-pressed="${quoi === 't'}">Depuis le début</button></div>
       ${L2.length ? `<table class="compte clt"><thead><tr><th>Joueur</th><th>Parties</th><th>Gagnées</th><th>Points</th></tr></thead><tbody>${L2.map(x => `<tr class="${x.moi ? 'moi' : ''}"><td><span class="rang">${med[x.r] || x.r}</span> ${esc(x.n)}${x.moi ? ' (vous)' : ''}${puce(x.gr)}</td><td>${x.j}</td><td>${x.g}</td><td><b>${nb(x.p)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="soft">Personne n’est encore classé' + (quoi === 'm' ? ' ce mois-ci' : '') + '. Jouez une partie à plusieurs pour ouvrir le tableau.</p>'}
       <p class="soft petit">1 point par partie finie à plusieurs, 3 de plus pour une victoire, 10 parties comptées par jour, 5 points pour le défi de la semaine. Les grades suivent les points gagnés depuis le début : Apprenti, Habitué à 20 points, As du tapis à 60, Roi de la belote à 150. Les parties contre l’ordinateur ne comptent pas. Les pseudos sont masqués. Ce classement est à part de celui des parties jouées au bar.</p>`);
+  },
+  /* La salle : quatre tables ouvertes, comme au bar. On voit les places prises, on s'assoit sans code. */
+  async salle() {
+    if (!dlg.open || !$('#salle')) ouvrir('La salle', '<p class="soft">Un instant…</p>'); let d;
+    try { const r = await fetch(HTTP + '/tables?id=' + monId()); d = await r.json(); if (!r.ok || !d.salle) throw 0; } catch (x) { ouvrir('La salle', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
+    if (!dlg.open) return;
+    const place = (x, k) => `<span class="sg p${k}${x.noms[k] ? ' pris' : ''}${x.moi === k ? ' moi' : ''}">${x.noms[k] ? esc(x.noms[k]) : x.jeu ? 'robot' : 'libre'}</span>`;
+    const carte = x => { const n = x.noms.filter(Boolean).length; return `<li><div class="tapisMini">${[2, 1, 3, 0].map(k => place(x, k)).join('')}</div>
+      <p class="petit"><b>Table ${x.n}</b><br><span class="soft">${x.jeu ? 'En cours : ' + nb(x.scores[0]) + ' à ' + nb(x.scores[1]) : n ? (n > 1 ? n + ' joueurs attendent' : '1 joueur attend') : 'Libre'}</span></p>
+      ${x.jeu ? `<button type="button" class="b" data-o="regarder" data-x="${esc(x.oeil)}">Regarder</button>` : n >= 4 ? '<button type="button" class="b" disabled>Complète</button>' : `<button type="button" class="b or" data-o="salleAsseoir" data-x="${x.n}">S’asseoir</button>`}</li>`; };
+    ouvrir('La salle', `<ul class="salle" id="salle">${d.salle.map(carte).join('')}</ul>
+      <p class="soft petit">Asseyez-vous : la partie démarre au bout d’une demi-minute, à 2 ou à 4 joueurs, et les robots prennent les places vides. Ici, on se parle avec les expressions toutes prêtes. Les pseudos sont masqués, sauf ceux de vos amis.</p>
+      <div class="pile"><button type="button" class="b" data-o="creer">Ma table, sur code, pour mes amis</button></div>`);
+    clearTimeout(FEN.salleT); FEN.salleT = setTimeout(() => { if (dlg.open && $('#salle')) FEN.salle(); }, 5000);
   },
   async tables() {
     ouvrir('Les tables', '<p class="soft">Un instant…</p>'); let d;
@@ -807,6 +821,11 @@ const GESTES = {
   asseoir(d) { const n = nomSaisi(); if (!n) { toast('Écrivez d’abord votre prénom.'); const c = $('#nom'); if (c) c.focus(); return; } envoyer({ a: 'asseoir', s: +d.s, nom: n }); if (dlg.open) dlg.close(); },
   lancer() { envoyer({ a: 'lancer' }); },
   regarder(d) { regarder(d.x); },
+  async salleAsseoir(d) {
+    if (!etat.nom) { FEN.pseudo(); return; }
+    try { const r = await fetch(HTTP + '/salle/' + (d.x | 0), { method: 'POST' }), x = await r.json(); if (x.code) { if (dlg.open) dlg.close(); rejoindre(x.code, true); return; } toast(x.erreur === 'partie' ? 'La partie vient de commencer à cette table.' : x.erreur === 'pleine' ? 'Cette table est complète.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.'); FEN.salle(); }
+    catch (x) { toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); }
+  },
   clt(d) { FEN.classement(d.x); },
   jeu(d) { envoyer({ a: 'jeu', x: d.x }); },
   jeuSeul(d) { if (etat.regl.jeu !== d.x) { const g = etat.autre || { e: null, serie: { v: [0, 0] } }; etat.autre = { e: etat.e, serie: etat.serie }; etat.e = g.e; etat.serie = g.serie; etat.regl.jeu = d.x; sauver(); } accueil(); },
@@ -847,7 +866,7 @@ async function amisAppel(op, x) {
   else if (avant && !(dlg.open && $('#amis'))) { const n = d.dem.find(a => !avant.dem.some(b => b.c === a.c)), la = d.amis.find(a => a.la && avant.amis.some(b => b.c === a.c && !b.la)); if (n) toast(n.n + ' vous demande en ami. Ouvrez « Mon espace joueur ».', 5000); else if (la) toast(la.n + ' est en ligne.', 3500); }
   amisBadge(); return d;
 }
-function amisBadge() { const b = $('#bAmis'); if (!b) return; const n = AM ? AM.amis.filter(a => a.la).length : 0, q = AM ? AM.dem.length : 0; b.innerHTML = 'Mes amis' + (q ? `<i class="pastilleN">${q}</i>` : '') + (n ? `<small>${n} en ligne</small>` : ''); }
+function amisBadge() { const b = $('#bAmis'); if (!b) return; const n = AM ? AM.amis.filter(a => a.la).length : 0, q = AM ? AM.dem.length : 0; b.innerHTML = 'Mon espace joueur' + (q ? `<i class="pastilleN">${q}</i>` : '') + (n ? `<small>${n} en ligne</small>` : ''); }
 function amisVeille() {
   clearInterval(tAmis); if (!etat.ami || ECRAN) return;
   const pas = async () => { if (document.hidden) return; await amisAppel(); if (dlg.open && $('#amis') && !($('#codeAmi') && $('#codeAmi').value && document.activeElement === $('#codeAmi'))) FEN.copains(true); };
