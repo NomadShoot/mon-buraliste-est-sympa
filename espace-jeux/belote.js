@@ -31,7 +31,7 @@ function carte(c, cl, tag) {
 function charger() {
   let d = null; try { d = JSON.parse(localStorage.getItem(CLE)); } catch (x) {}
   if (!d || typeof d !== 'object' || d.v !== 1) d = { v: 1 };
-  d.regl = Object.assign({ vite: false, fort: true, son: true, ann: false, tapis: 'vert', dos: 'rouge' }, d.regl); d.stats = Object.assign({ d: 0, pr: 0, ok: 0, capP: 0, capC: 0, bel: 0, ded: 0, vu: '' }, d.stats); d.serie = d.serie && Array.isArray(d.serie.v) ? d.serie : { v: [0, 0] }; d.bilan = Object.assign({ g: 0, p: 0 }, d.bilan); d.hist = Array.isArray(d.hist) ? d.hist.slice(0, 40) : [];
+  d.regl = Object.assign({ vite: false, fort: true, son: true, ann: false, jeu: 'belote', tapis: 'vert', dos: 'rouge' }, d.regl); d.stats = Object.assign({ d: 0, pr: 0, ok: 0, capP: 0, capC: 0, bel: 0, ded: 0, vu: '' }, d.stats); d.serie = d.serie && Array.isArray(d.serie.v) ? d.serie : { v: [0, 0] }; d.bilan = Object.assign({ g: 0, p: 0 }, d.bilan); d.hist = Array.isArray(d.hist) ? d.hist.slice(0, 40) : [];
   if (d.e && !(d.e.v === 1 && Array.isArray(d.e.scores) && typeof d.e.phase === 'string')) d.e = null;
   return d;
 }
@@ -107,7 +107,7 @@ function dScore() {
 }
 function dSieges() {
   const e = cur(), paroles = {};
-  if (e && e.phase === 'encheres') e.paroles.forEach(x => { if (x.tour === e.tour) paroles[x.j] = x.a === 'passe' ? (x.tour === 1 ? 'Passe' : 'Deux') : 'Prend'; });
+  if (e && e.phase === 'encheres') e.paroles.forEach(x => { if (x.tour === e.tour) paroles[x.j] = K(e) ? motC(x.a, true) : x.a === 'passe' ? (x.tour === 1 ? 'Passe' : 'Deux') : 'Prend'; });
   for (let j = 0; j < 4; j++) {
     const z = $('#s' + j), b = z.querySelector('.bulle'), tour = e && ((e.phase === 'encheres' && e.parle === j) || (e.phase === 'jeu' && e.aQui === j));
     z.classList.toggle('tour', !!tour); z.classList.toggle('loin', !!LOIN[j]);
@@ -119,7 +119,7 @@ function dSieges() {
     if (!b) z.insertAdjacentHTML('beforeend', '<span class="bulle" aria-live="polite"></span>');
   }
   const a = $('#atout');
-  a.innerHTML = e && e.phase === 'jeu' ? `<span class="pastille"><i>${sym(e.atout)}</i><span>Atout ${B.NOMS[e.atout]}<small>${e.preneur === 0 && NOMS[0] === 'Vous' ? 'Vous avez pris' : 'Pris par ' + nom(e.preneur)}</small></span></span>` : '';
+  a.innerHTML = e && e.phase === 'jeu' ? `<span class="pastille"><i>${sym(e.atout)}</i><span>${K(e) ? (e.ench.v === 250 ? 'Capot' : e.ench.v) + ' à ' + B.NOMS[e.atout] + (e.ench.coef > 1 ? (e.ench.coef === 4 ? ', surcontré' : ', contré') : '') : 'Atout ' + B.NOMS[e.atout]}<small>${e.preneur === 0 && NOMS[0] === 'Vous' ? (K(e) ? 'Votre contrat' : 'Vous avez pris') : (K(e) ? 'Contrat de ' : 'Pris par ') + nom(e.preneur)}</small></span></span>` : '';
   $('#bDernier').hidden = !(e && e.phase === 'jeu' && e.dernier);
 }
 /* La main, rangée : l'atout à gauche, puis les couleurs en alternant rouge et noir, de la plus forte à la plus faible. */
@@ -131,8 +131,8 @@ function trier(main, at) {
 }
 function dMain() {
   const e = cur(); if (!e || !e.mains || e.mains[0].some(c => !c)) { zMain.innerHTML = ''; return; } /* un spectateur ne reçoit aucune main */
-  const aMoi = e.phase === 'jeu' && e.aQui === 0 && !!attente, ok = aMoi ? B.jouables(e.mains[0], e.pli, e.atout) : [];
-  const at = e.phase === 'encheres' ? (e.tour === 1 ? e.retourne[0] : '') : e.atout;
+  const aMoi = e.phase === 'jeu' && e.aQui === 0 && !!attente, ok = aMoi ? B.jouables(e.mains[0], e.pli, e.atout, K(e)) : [];
+  const at = e.phase === 'encheres' ? (K(e) ? (e.ench.a || '') : e.tour === 1 ? e.retourne[0] : '') : e.atout;
   zMain.classList.toggle('choix', aMoi); zMain.style.setProperty('--nc', Math.max(2, e.mains[0].length));
   zMain.innerHTML = trier(e.mains[0], at).map((c, i) => carte(c, (aMoi ? (ok.includes(c) ? 'ok' : 'non') : '') + (neuve ? '' : ' fixe'), 'button').replace('<button', `<button style="--n:${i}${neuve ? '' : ';animation:none'}"`)).join('');
 }
@@ -140,13 +140,18 @@ function poser(j, c, anime) { if (anime) son.carte(); centre.insertAdjacentHTML(
 function dCentre() {
   const e = cur(); centre.className = 'centre'; centre.innerHTML = '';
   if (!e) return;
-  if (e.phase === 'encheres') centre.innerHTML = `<div class="retourne"><div><div class="c dosc" style="--w:var(--ct)" aria-hidden="true"></div>${carte(e.retourne, '').replace('class="c', 'style="--w:var(--ct)" class="c')}</div><p>${e.tour === 1 ? 'La retourne : ' + B.nomCarte(e.retourne).toLowerCase() : 'Deuxième tour : une autre couleur ?'}</p></div>`;
+  if (e.phase === 'encheres' && K(e)) centre.innerHTML = `<div class="retourne"><p class="contrat">${e.ench.j < 0 ? 'Les enchères : de 80 à 160, ou capot' : `<b>${motC((e.ench.v === 250 ? 'capot' : e.ench.v) + ':' + e.ench.a, true)}</b> par ${nom(e.ench.j)}${e.ench.coef > 1 ? ', <b>contré</b> par ' + nom(e.ench.par) : ''}`}</p></div>`;
+  else if (e.phase === 'encheres') centre.innerHTML = `<div class="retourne"><div><div class="c dosc" style="--w:var(--ct)" aria-hidden="true"></div>${carte(e.retourne, '').replace('class="c', 'style="--w:var(--ct)" class="c')}</div><p>${e.tour === 1 ? 'La retourne : ' + B.nomCarte(e.retourne).toLowerCase() : 'Deuxième tour : une autre couleur ?'}</p></div>`;
   else if (e.phase === 'jeu') e.pli.forEach(x => poser(x.j, x.c));
 }
 function dActions() {
   const e = cur(), z = $('#etatj'); let t = '', h = '';
   if (e && e.phase === 'encheres') {
-    if (e.parle === 0 && attente) {
+    if (e.parle === 0 && attente && K(e)) {
+      const p = B.permisC(e);
+      h = '<button class="t passe" data-e="passe">Je passe</button>' + (p.contre ? '<button class="t" data-e="contre">Je contre</button>' : '') + (p.surcontre ? '<button class="t" data-e="surcontre">Je surcontre</button>' : '') + (p.min ? '<button class="t or" data-m="contrat">Annoncer</button>' : '');
+      t = 'À vous de parler';
+    } else if (e.parle === 0 && attente) {
       const k = e.retourne[0];
       h = e.tour === 1 ? `<button class="t passe" data-e="passe">Je passe</button><button class="t or" data-e="${k}">${sym(k)}Je prends à ${B.NOMS[k]}</button>`
         : B.COULEURS.filter(x => x !== k).map(x => `<button class="t" data-e="${x}" aria-label="Prendre à ${B.NOMS[x]}">${sym(x)}${maj(B.NOMS[x])}</button>`).join('') + '<button class="t passe" data-e="passe">Je passe</button>';
@@ -172,8 +177,9 @@ async function tourner() {
       if (j === 0) a = await demander('enchere'); else { await pause(950); if (!vif()) return; a = B.parler(e, j, rng, ia()); }
       if (!vif()) return; attente = null;
       B.encherir(e, a); sauver();
-      if (j) dire(j, a === 'passe' ? (tour === 1 ? 'Je passe' : 'Deux') : tour === 1 ? 'Je prends !' : maj(B.NOMS[a]) + ' !', a === 'passe' ? 1100 : 1700);
-      if (e.phase === 'jeu') { dSieges(); dActions(); await pause(1100); if (!vif()) return; neuve = true; toutDessiner(); neuve = false; await pause(500); if (e.an) mesAnnonces(e.an.j[0]); }
+      if (K(e)) { if (j) { dire(j, motC(a), a === 'passe' ? 1100 : 1800); if (a !== 'passe') son.annonce(); } dCentre(); }
+      else if (j) dire(j, a === 'passe' ? (tour === 1 ? 'Je passe' : 'Deux') : tour === 1 ? 'Je prends !' : maj(B.NOMS[a]) + ' !', a === 'passe' ? 1100 : 1700);
+      if (e.phase === 'jeu') { dSieges(); dActions(); await pause(1100); if (!vif()) return; neuve = !K(e); toutDessiner(); neuve = false; await pause(500); if (e.an) mesAnnonces(e.an.j[0]); }
       else if (e.tour !== tour) { dSieges(); dActions(); await pause(700); if (!vif()) return; dCentre(); }
     } else if (e.phase === 'jeu') {
       const j = e.aQui; dSieges(); dMain(); dActions(); let c;
@@ -196,6 +202,9 @@ async function tourner() {
     else return;
   }
 }
+/* La coinche : ce qui se dit aux enchères. */
+const K = e => !!e && e.jeu === 'coinche';
+function motC(a, court) { if (a === 'passe') return court ? 'Passe' : 'Je passe'; if (a === 'contre') return court ? 'Contre' : 'Je contre !'; if (a === 'surcontre') return court ? 'Surcontre' : 'Je surcontre !'; const x = String(a).split(':'); return (x[0] === 'capot' || x[0] === '250' ? 'Capot' : x[0]) + ' ' + (court ? sym(x[1]) : B.NOMS[x[1]] + ' !'); }
 /* Ce qui se dit en jouant : belote, rebelote, et les annonces quand la partie en compte. */
 const H_SUITE = { 9: 'au neuf', X: 'au dix', V: 'au valet', D: 'à la dame', R: 'au roi', A: 'à l’as' }, H_CARRE = { V: 'de valets', 9: 'de neufs', A: 'd’as', X: 'de dix', R: 'de rois', D: 'de dames' };
 const nomAnnonce = a => (a.k === 'carre' ? 'carré ' + H_CARRE[a.h] : a.k + ' ' + H_SUITE[a.h] + ' de ' + B.NOMS[a.s]);
@@ -219,7 +228,7 @@ function ouvrirVoile(html) { voile.innerHTML = `<div class="fiche">${html}</div>
 function tableCompte(e) {
   const r = e.res, d = e.donnes[e.donnes.length - 1], l = (t, a, b, cl) => `<tr class="${cl || ''}"><td>${t}</td><td>${a}</td><td>${b}</td></tr>`;
   return `<table class="compte"><thead><tr><th></th><th>Nous</th><th>Eux</th></tr></thead><tbody>
-    ${l(r.capot >= 0 ? 'Capot (tous les plis)' : 'Plis et dix de der', r.plis[0], r.plis[1])}
+    ${r.contrat ? l('Plis et dix de der, arrondis', r.plis[0], r.plis[1]) + l('Contrat ' + (r.contrat === 250 ? 'capot' : r.contrat) + (r.coef === 2 ? ', contré' : r.coef === 4 ? ', surcontré' : ''), e.preneur % 2 ? '' : r.issue === 'fait' ? 'réussi' : 'chuté', e.preneur % 2 ? (r.issue === 'fait' ? 'réussi' : 'chuté') : '') : l(r.capot >= 0 ? 'Capot (tous les plis)' : 'Plis et dix de der', r.plis[0], r.plis[1])}
     ${r.bel[0] + r.bel[1] ? l('Belote et rebelote', r.bel[0] || '–', r.bel[1] || '–') : ''}
     ${r.ann && r.ann[0] + r.ann[1] ? l('Annonces', r.ann[0] || '–', r.ann[1] || '–') : ''}
     ${r.verse ? l('Litige de la donne d’avant', d.m[0] > d.m[1] ? '+' + r.verse : '–', d.m[1] > d.m[0] ? '+' + r.verse : '–') : ''}
@@ -233,7 +242,12 @@ function statDonne(e) {
 }
 const decor = () => { document.body.dataset.tapis = etat.regl.tapis; document.body.dataset.dos = etat.regl.dos; };
 function phraseDonne(e) {
-  statDonne(e); const r = e.res, nous = B.equipe(e.preneur) === 0, qui = e.preneur === 0 && !(L && !L.d.assis) ? 'Vous aviez pris' : nom(e.preneur) + ' avait pris';
+  statDonne(e); const r = e.res, nous = B.equipe(e.preneur) === 0, qui = e.preneur === 0 && !(L && !L.d.assis) ? (r.contrat ? 'Vous aviez annoncé ' : 'Vous aviez pris') : nom(e.preneur) + (r.contrat ? ' avait annoncé ' : ' avait pris');
+  if (r.contrat) {
+    const c = (r.contrat === 250 ? 'le capot' : r.contrat) + ' à ' + B.NOMS[e.atout] + (r.coef === 2 ? ', contré' : r.coef === 4 ? ', surcontré' : ''), f = r.issue === 'fait';
+    return { titre: f ? (r.capot >= 0 ? 'Capot !' : nous ? 'Contrat réussi' : 'Ils réussissent leur contrat') : nous ? 'Contrat chuté' : 'Ils chutent !', qui: qui + c + '.',
+      note: r.contrat === 250 ? `Capot demandé : ${500 * r.coef} points à l’équipe qui gagne.` : r.coef > 1 ? `Contrat ${r.coef === 2 ? 'contré' : 'surcontré'} : (160 + ${r.contrat}) × ${r.coef} pour l’équipe qui gagne.` : f ? (r.capot >= 0 ? `Capot : 250 et le contrat.` : `Les preneurs marquent leurs points et le contrat. Les points sont arrondis à la dizaine.`) : `Les preneurs ne marquent rien : la défense marque 160 et le contrat${r.bel[0] + r.bel[1] ? ', et la belote' : ''}.` };
+  }
   const titre = r.issue === 'litige' ? 'Litige' : r.issue === 'fait' ? (r.capot >= 0 ? 'Capot !' : nous ? 'Contrat réussi' : 'Ils réussissent leur contrat') : nous ? 'Nous sommes dedans' : 'Ils sont dedans !';
   const note = r.issue === 'chute' ? `Les preneurs font moins de points que la défense : la défense marque ${r.capot >= 0 ? 252 : 162}${r.ann && r.ann[0] + r.ann[1] ? ', plus toutes les annonces' : ''}.`
     : r.issue === 'litige' ? `Égalité. La défense marque ses points ; les ${r.litige} points des preneurs iront à l’équipe qui gagnera la donne suivante.` : '';
@@ -261,7 +275,8 @@ function finPartie() {
 }
 function lancer(cible, garderSerie) {
   if (!garderSerie) etat.serie = { v: [0, 0] };
-  etat.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !!etat.regl.ann }); sauver(); tourner();
+  if (etat.regl.jeu === 'coinche') cible = 2000; /* mon choix pour la coinche : en points faits + contrat, 1 001 serait atteint en quatre donnes */
+  etat.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !!etat.regl.ann, jeu: etat.regl.jeu }); sauver(); tourner();
 }
 /* ---------- l'écran du bar : belote.html#ecran sur une télé montre tout seul la table du moment ---------- */
 const ECRAN = location.hash === '#ecran'; let tEcran = 0, qr = '';
@@ -286,8 +301,10 @@ function ecranLancer() {
 }
 function accueil() {
   dScore(); dSieges(); dCentre(); dMain(); zAct.innerHTML = ''; if (ECRAN) { voile.hidden = true; ecranChercher(); return; }
-  ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>Belote</h2>
-    <p>À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.</p>
+  const C = etat.regl.jeu === 'coinche';
+  ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>${C ? 'Coinche' : 'Belote'}</h2>
+    <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>
+    <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
     <div class="pile"><button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
     <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button></div>
     <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et un conseil est toujours disponible.</p>
@@ -325,7 +342,7 @@ const FEN = {
     const e = cur(), S = serie();
     if (!e || !e.donnes.length) { ouvrir('La feuille de marque', '<p class="soft">Aucune donne n’est encore comptée.</p>'); return; }
     let a = 0, b = 0;
-    ouvrir('La feuille de marque', `<table class="compte"><thead><tr><th>Donne</th><th>Nous</th><th>Eux</th></tr></thead><tbody>${e.donnes.map((d, i) => { a += d.m[0]; b += d.m[1]; return `<tr><td>${i + 1}. ${nom(d.p)} ${sym(d.a)}${d.i === 'chute' ? ' dedans' : d.i === 'litige' ? ' litige' : d.c >= 0 ? ' capot' : ''}</td><td>${nb(a)}</td><td>${nb(b)}</td></tr>`; }).join('')}</tbody></table>
+    ouvrir('La feuille de marque', `<table class="compte"><thead><tr><th>Donne</th><th>Nous</th><th>Eux</th></tr></thead><tbody>${e.donnes.map((d, i) => { a += d.m[0]; b += d.m[1]; return `<tr><td>${i + 1}. ${nom(d.p)} ${d.v ? (d.v === 250 ? 'capot' : d.v) + ' ' : ''}${sym(d.a)}${d.k > 1 ? ' contré' : ''}${d.i === 'chute' ? (d.v ? ' chuté' : ' dedans') : d.i === 'litige' ? ' litige' : d.c >= 0 ? ' capot' : ''}</td><td>${nb(a)}</td><td>${nb(b)}</td></tr>`; }).join('')}</tbody></table>
       <p class="soft">Partie en ${nb(e.cible)} points.${e.litige ? ' ' + e.litige + ' points en litige, pour l’équipe qui gagnera la prochaine donne.' : ''}${S.v[0] + S.v[1] ? ' Parties gagnées : nous ' + S.v[0] + ', eux ' + S.v[1] + '.' : ''}</p>`);
   },
   valeurs() {
@@ -333,6 +350,12 @@ const FEN = {
     ouvrir('La valeur des cartes', `<div class="valeurs"><div><h3>À l’atout</h3>${t(B.O_AT, B.V_AT)}</div><div><h3>Aux autres couleurs</h3>${t(B.O_HA, B.V_HA)}</div></div><p class="soft">De la plus forte à la plus faible. Le dernier pli vaut 10 points de plus : 162 points en tout. Roi et dame d’atout dans la même main : belote, 20 points.</p>`);
   },
   regles() {
+    if (K(cur()) || (!cur() && etat.regl.jeu === 'coinche')) { ouvrir('Les règles de la coinche', `<p><b>Le but.</b> Comme à la belote, à 4, deux contre deux. Chacun reçoit ses 8 cartes d’un coup : il n’y a pas de carte retournée. La première équipe à 2 000 points gagne.</p>
+      <p><b>Les enchères.</b> À votre tour, vous annoncez un contrat et sa couleur d’atout, de 80 à 160 points, de 10 en 10, ou le capot (tous les plis). Il faut monter sur le contrat d’avant, ou passer. Trois « Je passe » de suite ferment les enchères. Si personne n’annonce, on redonne.</p>
+      <p><b>Contrer.</b> Si vous pensez que les adversaires ne feront pas leur contrat, vous pouvez contrer : la donne compte double. Leur équipe peut surcontrer : elle compte quatre fois.</p>
+      <p><b>Jouer.</b> Comme à la belote, avec une différence : si un adversaire a coupé et que vous ne pouvez pas monter, vous jouez la carte que vous voulez.</p>
+      <p><b>Compter.</b> Contrat réussi : les preneurs marquent leurs points et le contrat, la défense ses points, arrondis à la dizaine. La belote (20) aide à réussir. Contrat chuté : la défense marque 160 et le contrat. Contré : (160 + contrat) × 2 pour l’équipe qui gagne. Capot non demandé : 250 et le contrat ; capot demandé : 500.</p>
+      <div class="pile"><button type="button" class="b" data-m="valeurs">La valeur des cartes</button><a class="b" href="./#/regles/belote">Toutes les règles</a></div>`); return; }
     ouvrir('Les règles', `<p><b>Le but.</b> Faire plus de points que l’autre équipe en gagnant des plis. La première équipe à 1 001 points gagne la partie.</p>
       <p><b>Prendre.</b> Chacun reçoit 5 cartes et une carte est retournée. À votre tour, vous prenez cette couleur comme atout, ou vous passez. Si personne ne prend, un deuxième tour permet de choisir une autre couleur. Celui qui prend doit faire plus de points que ses adversaires, sinon il est « dedans » et ils marquent tout.</p>
       <p><b>Jouer.</b> On doit fournir la couleur demandée. Si on n’en a pas, on coupe à l’atout, sauf si son partenaire tient le pli. À l’atout, on monte quand on peut. Les cartes permises se soulèvent toutes seules.</p>
@@ -387,8 +410,9 @@ function conseil() {
     const c = B.choisir(e, 0, rng, { mondes: 60, ms: 350 }); zMain.querySelectorAll('.conseil').forEach(x => x.classList.remove('conseil'));
     const b = zMain.querySelector(`[data-c="${c}"]`); if (b) b.classList.add('conseil'); toast('Conseil : ' + B.nomCarte(c).toLowerCase());
   } else if (attente.t === 'enchere') {
-    const a = B.parler(e, 0, rng, { mondes: 60, ms: 350 });
-    toast(a === 'passe' ? 'Conseil : passez, la main est trop juste.' : 'Conseil : prenez à ' + B.NOMS[a] + '.');
+    const a = B.parler(e, 0, rng, K(e) ? { mondes: 40 } : { mondes: 60, ms: 350 });
+    if (K(e)) toast(a === 'passe' ? 'Conseil : passez.' : a === 'contre' ? 'Conseil : contrez, leur contrat paraît trop haut.' : 'Conseil : annoncez ' + motC(a).replace(' !', '') + '.');
+    else toast(a === 'passe' ? 'Conseil : passez, la main est trop juste.' : 'Conseil : prenez à ' + B.NOMS[a] + '.');
   }
 }
 
@@ -461,7 +485,8 @@ function salon() {
   $('#sBas').innerHTML = (d.pub ? '' : `<p class="soft">${n === 3 ? 'On joue à 2 ou à 4, pas à 3 : il manque un joueur.' : n < 2 ? 'On joue à 2 ou à 4. À 2, l’ordinateur prend les deux autres places.' : n === 2 ? 'À 2 : l’ordinateur prend les deux autres places.' : 'La table est complète.'}</p>`
     + (moi < 0 ? '' : voixSalon()) + (moi < 0 ? '' : d.hote ? `<button type="button" class="b ${bon ? 'or' : ''}" data-o="lancer" ${bon ? '' : 'disabled'}>Lancer la partie</button>` : '<p><b>En attente du lancement de la partie…</b></p>'))
     + (d.pub || moi < 0 || d.vis === undefined ? '' : d.hote ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!d.vis}">Oui</button></div><p class="soft petit">Avec « Oui », la table apparaît dans la liste des tables et tout le monde peut la regarder. Les spectateurs voient vos prénoms et les cartes jouées, jamais les mains.</p></div>` : d.vis ? '<p class="soft petit">Cette table est ouverte aux spectateurs.</p>' : '')
-    + (d.pub || moi < 0 || d.ann === undefined ? '' : d.hote ? `<div><h3>Annonces : tierce, cinquante, cent, carré</h3><div class="choix2"><button type="button" data-o="ann" data-x="0" aria-pressed="${!d.ann}">Sans</button><button type="button" data-o="ann" data-x="1" aria-pressed="${!!d.ann}">Avec</button></div></div>` : d.ann ? '<p class="soft petit">Partie avec annonces : tierce, cinquante, cent, carré.</p>' : '')
+    + (d.pub || moi < 0 || d.jeu === undefined ? '' : d.hote ? `<div><h3>Le jeu</h3><div class="choix2"><button type="button" data-o="jeu" data-x="belote" aria-pressed="${d.jeu !== 'coinche'}">Belote</button><button type="button" data-o="jeu" data-x="coinche" aria-pressed="${d.jeu === 'coinche'}">Coinche</button></div></div>` : d.jeu === 'coinche' ? '<p class="soft petit">On joue à la coinche.</p>' : '')
+    + (d.pub || moi < 0 || d.ann === undefined || d.jeu === 'coinche' ? '' : d.hote ? `<div><h3>Annonces : tierce, cinquante, cent, carré</h3><div class="choix2"><button type="button" data-o="ann" data-x="0" aria-pressed="${!d.ann}">Sans</button><button type="button" data-o="ann" data-x="1" aria-pressed="${!!d.ann}">Avec</button></div></div>` : d.ann ? '<p class="soft petit">Partie avec annonces : tierce, cinquante, cent, carré.</p>' : '')
     + '<button type="button" class="raz" data-o="quitter">Quitter la table</button>';
   L.fin = Date.now() + d.reste; chrono();
 }
@@ -488,9 +513,10 @@ async function traiter(l, d) {
     }
     dScore();
   } else {
-    l.pose = ''; const x = ev.find(y => y.t === 'passe' || y.t === 'prise');
-    if (x && x.j !== 0 && avant && avant.mains) { dire(x.j, x.t === 'passe' ? (x.tour === 1 ? 'Je passe' : 'Deux') : x.tour === 1 ? 'Je prends !' : maj(B.NOMS[x.atout]) + ' !', x.t === 'passe' ? 1100 : 1700); if (x.t === 'prise') { await pause(1000); if (!vif()) return; } }
-    l.e = e; if (ev.some(y => y.t === 'donne')) son.donne(); neuve = ev.some(y => y.t === 'donne' || y.t === 'prise'); toutDessiner(); neuve = false; if (ev.some(y => y.t === 'prise')) mesAnnonces(e.anMoi);
+    l.pose = ''; const x = ev.find(y => y.t === 'passe' || y.t === 'prise'), xc = K(e) && ev.find(y => y.t === 'passe' || y.t === 'enchere' || y.t === 'contre' || y.t === 'surcontre');
+    if (xc) { if (xc.j !== 0 && avant && avant.mains) { dire(xc.j, motC(xc.t === 'enchere' ? (xc.v === 250 ? 'capot' : xc.v) + ':' + xc.atout : xc.t), xc.t === 'passe' ? 1100 : 1800); if (xc.t !== 'passe') son.annonce(); } }
+    else if (x && x.j !== 0 && avant && avant.mains) { dire(x.j, x.t === 'passe' ? (x.tour === 1 ? 'Je passe' : 'Deux') : x.tour === 1 ? 'Je prends !' : maj(B.NOMS[x.atout]) + ' !', x.t === 'passe' ? 1100 : 1700); if (x.t === 'prise') { await pause(1000); if (!vif()) return; } }
+    l.e = e; if (ev.some(y => y.t === 'donne')) son.donne(); neuve = ev.some(y => y.t === 'donne' || (y.t === 'prise' && !K(e))); toutDessiner(); neuve = false; if (ev.some(y => y.t === 'prise')) mesAnnonces(e.anMoi);
   }
   armer(l);
 }
@@ -517,6 +543,15 @@ Object.assign(FEN, {
   pseudo() {
     ouvrir('Votre pseudo', `<p class="soft">Les autres joueurs le verront. Un prénom ou un surnom suffit.</p><form class="pile" id="fPseudo"><label class="champ"><span>Pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(etat.nom || '')}"></label><button class="b or">Trouver une table</button></form>`);
   },
+  contrat() {
+    const e = cur(); if (!K(e) || !attente || attente.t !== 'enchere') return; const p = B.permisC(e), V = B.CONTRATS.filter(v => p.min && v >= p.min); if (!V.length) return;
+    if (!V.includes(+CK.v)) CK.v = V[0]; if (!B.COULEURS.includes(CK.a)) CK.a = '';
+    const v = +CK.v, mot = v === 250 ? 'capot' : v;
+    ouvrir('Votre contrat', `<div><h3>Combien de points ?</h3><div class="choix2 choix5">${V.map(x => `<button type="button" data-ck="v" data-x="${x}" aria-pressed="${x === v}">${x === 250 ? 'Capot' : x}</button>`).join('')}</div></div>
+      <div><h3>À quel atout ?</h3><div class="choix2 choix4">${B.COULEURS.map(x => `<button type="button" data-ck="a" data-x="${x}" aria-pressed="${x === CK.a}" aria-label="${B.NOMS[x]}">${sym(x)}${maj(B.NOMS[x])}</button>`).join('')}</div></div>
+      <button type="button" class="b or" ${CK.a ? `data-e="${mot}:${CK.a}"` : 'disabled'}>${CK.a ? 'Annoncer ' + (v === 250 ? 'le capot' : v) + ' à ' + B.NOMS[CK.a] : 'Choisissez l’atout'}</button>
+      <p class="soft petit">${v === 250 ? 'Capot : votre équipe doit gagner les 8 plis.' : 'Votre équipe devra faire au moins ' + v + ' points, belote comprise.'}</p>`);
+  },
   dire() { ouvrir('Dire quelque chose', `<div class="choix2">${PHRASES.map((p, i) => `<button type="button" data-p="${i}">${p}</button>`).join('')}</div>`); },
   places() {
     const d = L && L.d; if (!d) return;
@@ -526,6 +561,7 @@ Object.assign(FEN, {
 });
 /* ---------- se parler de vive voix, à une table entre amis ----------
    La voix va directement d'un joueur à l'autre (WebRTC) ; le serveur de jeu ne fait que mettre en relation. Rien n'est enregistré. */
+const CK = { v: 0, a: '' };
 const MIC = m => `<svg class="mic${m ? ' muet' : ''}" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/>${m ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
 const V = { etat: 0, flux: null, pcs: {} };
 const GLACE = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }] };
@@ -582,6 +618,8 @@ const GESTES = {
   asseoir(d) { const n = nomSaisi(); if (!n) { toast('Écrivez d’abord votre prénom.'); const c = $('#nom'); if (c) c.focus(); return; } envoyer({ a: 'asseoir', s: +d.s, nom: n }); if (dlg.open) dlg.close(); },
   lancer() { envoyer({ a: 'lancer' }); },
   regarder(d) { regarder(d.x); },
+  jeu(d) { envoyer({ a: 'jeu', x: d.x }); },
+  jeuSeul(d) { if (etat.regl.jeu !== d.x) { const g = etat.autre || { e: null, serie: { v: [0, 0] } }; etat.autre = { e: etat.e, serie: etat.serie }; etat.e = g.e; etat.serie = g.serie; etat.regl.jeu = d.x; sauver(); } accueil(); },
   ann(d) { envoyer({ a: 'ann', x: d.x === '1' ? 1 : 0 }); },
   vis(d) { envoyer({ a: 'vis', x: d.x === '1' ? 1 : 0 }); if (dlg.open) { dlg.close(); toast(d.x === '1' ? 'La table est ouverte aux spectateurs.' : 'La table n’est plus dans la liste.'); } }
 };
@@ -606,7 +644,8 @@ document.addEventListener('click', ev => {
   if (d.p && L) { envoyer({ a: 'dire', n: +d.p }); dlg.close(); return; }
   if (d.r === 'tapis' || d.r === 'dos') { etat.regl[d.r] = d.x; sauver(); decor(); FEN.decor(); return; }
   if (d.r) { etat.regl[d.r] = d.x === '1'; sauver(); FEN.menu(); if (d.r === 'son') son.carte(); return; }
-  if (d.e && attente && attente.t === 'enchere') { attente.ok(d.e); return; }
+  if (d.ck) { CK[d.ck] = d.x; FEN.contrat(); return; }
+  if (d.e && attente && attente.t === 'enchere') { if (dlg.open) dlg.close(); attente.ok(d.e); return; }
   if (d.v) {
     if (d.v === 'suite' && attente && attente.t === 'suite') { voile.hidden = true; attente.ok(); }
     else if (L) { if (d.v !== 'suite') envoyer({ a: 'rejouer', x: d.v === 'neuve' ? 'neuve' : 'suite' }); }
@@ -619,7 +658,7 @@ document.addEventListener('click', ev => {
   if (d.c && t.closest('#main')) {
     const e = cur(); if (!e || e.phase !== 'jeu') return;
     if (!attente || attente.t !== 'carte') { if (e.aQui !== 0) toast('Ce n’est pas encore à vous.'); return; }
-    const r = B.pourquoi(e.mains[0], e.pli, e.atout, d.c); if (r) { toast(r); return; }
+    const r = B.pourquoi(e.mains[0], e.pli, e.atout, d.c, K(e)); if (r) { toast(r); return; }
     attente.ok(d.c);
   }
 });
