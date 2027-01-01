@@ -105,7 +105,7 @@ const manche = () => { const v = serie().v, e = cur(); return v[0] + v[1] === 0 
 function dScore() {
   const e = cur(), s = e ? e.scores : [0, 0], m = manche();
   const vu = dScore.vu || s; dScore.vu = s.slice();
-  $('#score').innerHTML = `<span>Nous</span><span>Eux</span><b class="${s[0] > vu[0] ? 'bouge' : ''}">${nb(s[0])}</b><b class="${s[1] > vu[1] ? 'bouge' : ''}">${nb(s[1])}</b><small>${m ? m + ' · ' : ''}Partie en ${nb(e ? e.cible : 1001)}</small>`;
+  $('#score').innerHTML = `<span>Nous</span><span>Eux</span><b class="${s[0] > vu[0] ? 'bouge' : ''}">${nb(s[0])}</b><b class="${s[1] > vu[1] ? 'bouge' : ''}">${nb(s[1])}</b><small>${m ? m + ' · ' : ''}Partie en ${nb(e ? e.cible : 1001)}${s[0] !== s[1] ? ' · écart ' + nb(Math.abs(s[0] - s[1])) : ''}</small>`;
 }
 function dSieges() {
   const e = cur(), paroles = {};
