@@ -91,7 +91,7 @@ function vAccueil() {
   const vifs = L.filter(x => x.e === 'En cours'), reste = L.filter(x => x.e !== 'En cours');
   vue.innerHTML = `<header class="tetiere accueil"><img src="../logo.webp" alt="" width="240" height="228"><div><h1>Espace jeux</h1><p class="sous">Choisissez un jeu, l’appli compte les points. À Monjbar, on gagne des Pélicoins.</p></div></header>
   ${vifs.length ? `<section class="pile"><h2>À reprendre</h2>${liste(vifs)}</section>` : ''}
-  <section><a class="conc grand" href="belote.html">${ico('belote')}<span><b>Jouer à la belote</b><small>Une vraie partie, contre l’ordinateur.</small></span>${trait('suite')}</a></section>
+  <section><a class="conc grand" href="belote.html">${ico('belote')}<span><b>Jouer à la belote</b><small>Contre l’ordinateur, entre amis ou au hasard.</small></span>${trait('suite')}</a></section>
   <section class="pile"><h2>On joue à quoi ?</h2><div class="jeux duo">
     ${[['petanque', 'doublette', 'Pétanque', 'Mène par mène'], ['belote', 'classique', 'Belote', 'Donne par donne'], ['belote', 'coinche', 'Coinche', 'Avec les contrats'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['tarot', '', 'Tarot', 'À 3, 4 ou 5 joueurs'], ['flechettes', '501', '501', 'Le compte à rebours'], ['flechettes', '301', '301', 'Pour débuter'], ['flechettes', 'cricket', 'Cricket', 'Du 15 au 20 et le centre']].map(([j, v, n, t]) => `<a class="jeu" style="--jeu:${J.JEUX[j].couleur}" href="#/marque/${j}${j === 'petanque' || !v ? '' : '/' + v}">${ico(j)}<b>${n}</b><span>${t}</span></a>`).join('')}
     <a class="jeu" style="--jeu:#7a0104" href="poker.html">${ico('poker')}<b>Poker</b><span>Horloge, blindes et tables</span></a></div></section>

@@ -1,0 +1,21 @@
+name = "belote-monjaux"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "TABLE"
+class_name = "Table"
+
+[[durable_objects.bindings]]
+name = "SALON"
+class_name = "Salon"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Table", "Salon"]
+
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "7302"
+simple = { limit = 20, period = 60 }
