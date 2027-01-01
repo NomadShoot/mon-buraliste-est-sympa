@@ -3,7 +3,7 @@
    Les chiffres demandent la clé du gérant ; le serveur n'en connaît que l'empreinte (secret EMPREINTE). */
 import PAGE from './page.html';
 const ORIGINES = ['https://monburalisteestsympa.fr', 'https://www.monburalisteestsympa.fr'];
-const PAGES = { '/': 'Accueil', '/boutique.html': 'Boutique', '/tirages/': 'Résultats des tirages', '/espace-jeux/': 'Espace jeux', '/espace-jeux/poker.html': 'Poker', '/confidentialite.html': 'Confidentialité', '/mentions-legales.html': 'Mentions légales' };
+const PAGES = { '/': 'Accueil', '/boutique.html': 'Boutique', '/tirages/': 'Résultats des tirages', '/espace-jeux/': 'Espace jeux', '/espace-jeux/poker.html': 'Poker', '/espace-jeux/belote.html': 'Belote contre l’ordinateur', '/confidentialite.html': 'Confidentialité', '/mentions-legales.html': 'Mentions légales' };
 const ROBOTS = /bot|crawl|spider|slurp|headless|preview|lighthouse|facebookexternalhit|python|curl/i;
 
 export const paris = t => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(t);
