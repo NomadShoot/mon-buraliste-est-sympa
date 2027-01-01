@@ -348,8 +348,12 @@ function vLibre(jeu, v) {
   const e = M.nouvelleEpreuve(jeu, v), k = 'monjaux-libre:' + jeu + v, kf = 'monjaux-fil:' + jeu + v, n = js.variantes[v].taille, s = lireK(k, {});
   let fil = lireK(kf, []); if (!Array.isArray(fil)) fil = [];
   const eq = i => Array.from({ length: n }, (_, m) => (s.eq && s.eq[i] && s.eq[i][m]) || '');
-  libre = { eq: [eq(0), eq(1)], f: s.f || [], o: { ...e.o, ...s.o }, cible: s.cible || e.p.cible, id: s.id || M.uid(), m: s.m || M.uid(), lieu: B.dernier() };
-  const bar = libre.lieu === 'bar', sauver = () => ecrire(k, libre), calc = () => M.F[M.feuilleDe(e)](libre.f, libre.o, libre.cible);
+  /* La belote hors concours (choix du patron, 1er janv. 2027) : partie en 1 001 points, sans limite de donnes ; la belle en 1 500.
+     Un téléphone qui avait gardé l'ancien réglage (12 donnes) passe au nouveau une fois, puis garde ce qu'on y règle. */
+  const B1001 = jeu === 'belote' && (v === 'classique' || v === 'annonces'), so = B1001 && !s.v2 && s.o && s.o.donnes === 12 && !s.o.objectif ? { ...s.o, donnes: 0, objectif: 1001 } : s.o;
+  libre = { eq: [eq(0), eq(1)], f: s.f || [], o: { ...e.o, ...(B1001 ? { donnes: 0, objectif: 1001 } : {}), ...so }, cible: s.cible || e.p.cible, id: s.id || M.uid(), m: s.m || M.uid(), lieu: B.dernier(), belle: s.belle ? 1 : 0, v2: 1 };
+  const oJeu = () => B1001 && libre.belle && libre.o.objectif === 1001 ? { ...libre.o, objectif: 1500 } : libre.o;
+  const bar = libre.lieu === 'bar', sauver = () => ecrire(k, libre), calc = () => M.F[M.feuilleDe(e)](libre.f, oJeu(), libre.cible);
   /* Hors de Monjbar : un nom par équipe, si on veut. Il reste sur ce téléphone, dans une clé que la sauvegarde ne lit pas. */
   const kn = 'monjaux-noms:' + jeu + n; let T = lireK(kn, []); T = [0, 1].map(i => B.propre(Array.isArray(T) ? T[i] : ''));
   /* à 2 contre 2, hors du bar : un nom par équipe, ou les quatre prénoms, au choix */
@@ -371,17 +375,17 @@ function vLibre(jeu, v) {
     if (!r.fini || deux) { B.noter(libre.id, 'bar', null); return false; }
     return B.noterPartie(libre.id, 'bar', { nom: js.nom, t: (fil.find(x => x.id === libre.id) || { t: Date.now() }).t, jeu, variante: v, a, b, r: r.s[0] > r.s[1] ? 'a' : r.s[1] > r.s[0] ? 'b' : 'n' });
   };
-  const suite = meme => { if (!meme) libre.m = M.uid(); libre.id = M.uid(); libre.f = []; sauver(); feuille(); $('#manche').scrollIntoView({ block: 'nearest' }); };
-  const apres = () => { const w = gagnees(libre.m), max = Math.max(...w); return max > 1 ? [`Rencontre gagnée 2 parties à ${Math.min(...w)}`, null] : w[0] && w[1] ? ['Une partie partout', 'La belle'] : ['', 'Revanche']; };
+  const suite = meme => { const w = gagnees(libre.m); libre.belle = meme && w[0] && w[1] ? 1 : 0; if (!meme) libre.m = M.uid(); libre.id = M.uid(); libre.f = []; sauver(); feuille(); $('#manche').scrollIntoView({ block: 'nearest' }); };
+  const apres = () => { const w = gagnees(libre.m), max = Math.max(...w); return max > 1 ? [`Rencontre gagnée 2 parties à ${Math.min(...w)}`, null] : w[0] && w[1] ? ['Une partie partout', B1001 && libre.o.objectif === 1001 ? 'La belle, en 1 500 points' : 'La belle'] : ['', 'Revanche']; };
   const dFil = () => {
     const w = gagnees(libre.m), joue = fil.some(x => x.m === libre.m && x.id !== libre.id && !x.arret), fini = calc().fini; $('#manche').innerHTML = joue && !fini ? `<p class="manche"><b>${w[0] && w[1] ? 'La belle' : 'Revanche'}</b> ${esc(dite(w))}</p>` : '';
     $('#fil').innerHTML = fil.length ? `<section class="carte pile"><div class="rang entre"><h2>Parties jouées</h2><button class="b lien" data-a="fil-vider">Effacer</button></div><ol class="fil">${fil.map((x, i) => { const N = x.n || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2']); return `<li><span>Partie ${i + 1}</span><b class="${x.g === 0 && !x.arret ? 'g' : ''}">${esc(N[0])} ${x.s[0]}</b><b class="${x.g === 1 && !x.arret ? 'g' : ''}">${esc(N[1])} ${x.s[1]}</b>${x.arret ? '<small>arrêtée</small>' : ''}</li>`; }).reverse().join('')}</ol></section>` : '';
   };
-  const feuille = () => { window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: libre.o, cible: libre.cible, noms: [nom(0), nom(1)], max: maxMene(e), couleur: couleur(e), f: libre.f, libre: true, apres, suite, change: f => { libre.f = f; sauver(); noterFil(); dFil(); if (compter()) toast('Partie ajoutée au tableau de Monjbar.'); },
+  const feuille = () => { window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: oJeu(), cible: libre.cible, noms: [nom(0), nom(1)], max: maxMene(e), couleur: couleur(e), f: libre.f, libre: true, apres, suite, change: f => { libre.f = f; sauver(); noterFil(); dFil(); if (compter()) toast('Partie ajoutée au tableau de Monjbar.'); },
     neuve: async () => { const r = calc(); if (await confirmer('Nouvelle partie ?', `Celle-ci s’arrête là. Son score, ${r.s[0]} à ${r.s[1]}, est gardé dans la liste.`, 'Oui, nouvelle partie')) { noterFil(true); suite(false); } } }); dFil(); };
   const ed = () => ({ ...e, o: libre.o, p: { ...e.p, cible: libre.cible } });
   const champN = (i, m) => `<input type="text" data-joueur maxlength="40" autocomplete="off" data-l="${i}" data-m="${m}" value="${esc(libre.eq[i][m])}" placeholder="Joueur ${(libre.eq[i].length > 1 ? m : i) + 1}" aria-label="Joueur ${m + 1}, ${i ? 'deuxième' : 'première'} équipe">`;
-  vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'], sous: F && F.some(x => x[0] === v) ? '' : esc(M.nomVariante(e)) + '. ' + esc(js.variantes[v].aide) + '.' })}
+  vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'], sous: F && F.some(x => x[0] === v) ? '' : B1001 ? (v === 'annonces' ? 'Belote à annonces. ' : '') + 'Partie en 1 001 points, la belle en 1 500.' : esc(M.nomVariante(e)) + '. ' + esc(js.variantes[v].aide) + '.' })}
   ${F ? `<nav class="formes" aria-label="Combien êtes-vous ?">${F.map(([x, t, b]) => `<a href="#/marque/${jeu}/${x}" ${x === v ? 'aria-current="true"' : ''}><b>${esc(js.variantes[x].nom)}</b><span>${t}</span><small>${b}</small></a>`).join('')}</nav>` : ''}
   ${bar ? `<section class="carte pile" id="lj"><div class="rang entre"><h2>Qui joue à Monjbar ?</h2><button class="raz" data-raz>Réinitialiser</button></div><div class="duel noms-l">${[0, 1].map(i => `<div>${n > 1 ? `<b>${i ? 'Équipe 2' : 'Équipe 1'}</b>` : ''}${libre.eq[i].map((_, m) => champN(i, m)).join('')}</div>`).join('')}</div><p class="soft petit">Avec les noms, la partie rapporte des Pélicoins. <button class="b lien" data-a="hors-bar">Jouer sans les noms</button></p></section>` : ''}
   ${bar ? '' : `<section class="carte pile quij" id="qj"><div class="rang entre"><h2>Qui joue ?</h2><button class="raz" data-raz>Réinitialiser</button></div>${jeu === 'belote' && n === 2 ? `<div class="seg" style="--n:2" role="group" aria-label="Comment écrire les noms">${['Un nom par équipe', 'Les 4 prénoms'].map((t, i) => `<button data-mo="${i}" aria-pressed="${PJ.m === i}"><span>${t}</span></button>`).join('')}</div>` : ''}<div class="noms-t" id="nt">${champsNoms()}</div><p class="soft petit">Si vous voulez. Les noms restent sur ce téléphone.</p></section>`}
@@ -434,6 +438,16 @@ function vTarot(v) {
   vLibre.vider = () => { fil = []; ecrire(kf, fil); dFil(); };
   feuille(); dFil(); etat();
 }
+
+/* Proposer une amélioration : on écrit, puis l'appli de mail s'ouvre avec le message prêt. Rien n'est envoyé ni gardé par le site. */
+const COURRIEL = 'contact@monburalisteestsympa.fr';
+function dlgIdee() {
+  dlg.innerHTML = `<form method="dialog" class="dlg"><h2>Proposer une amélioration</h2><p class="soft">Une idée, un jeu qui manque, quelque chose qui marche mal ? Écrivez-le ici.</p><label><span class="lab">Votre message</span><textarea id="idee" rows="5" maxlength="1500"></textarea></label><p class="soft petit">Votre appli de mail s’ouvre avec le message prêt pour ${COURRIEL}. Il reste à appuyer sur Envoyer.</p><div class="rang"><button class="b pri" value="oui">Préparer le mail</button><button class="b" value="">Fermer</button></div></form>`;
+  dlg.onclose = () => { if (dlg.open) return; dlg.onclose = null; const t = ($('#idee') || {}).value || ''; if (dlg.returnValue === 'oui' && t.trim()) { const l = document.createElement('a'); l.href = 'mailto:' + COURRIEL + '?subject=' + encodeURIComponent('Espace jeux : une idée') + '&body=' + encodeURIComponent(t.trim()); document.body.appendChild(l); l.click(); l.remove(); } };
+  dlg.returnValue = ''; dlg.showModal();
+}
+/* le lien discret, en bas de chaque page (sauf quand une barre d'action occupe le bas) */
+new MutationObserver(() => { if (vue.querySelector('.idee') || vue.querySelector('.pied') || !vue.children.length) return; const p = document.createElement('p'); p.className = 'idee'; p.innerHTML = '<button class="raz" data-a="idee">Proposer une amélioration</button>'; vue.appendChild(p); }).observe(vue, { childList: true });
 
 /* ---------- suivre avec un code ---------- */
 const heure = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -726,6 +740,7 @@ const A = {
   async 'j-effacer'() { const id = dlg.firstChild.dataset.id; dlg.close(); if (await confirmer('Effacer ce joueur ?', 'Son nom et ses résultats disparaissent du tableau. On ne peut pas revenir en arrière.', 'Oui, effacer', true)) B.effacer(T.lieu, id); vTableau(); return false; },
   async 'copie-lien'() { await copier(dlg.querySelector('input[readonly]').value); return false; }, async 'copie-texte'() { await copier(texte(courant())); return false; },
   cartes(x) { dlgCartes(x); return false; },
+  idee() { dlgIdee(); return false; },
   plus() { dlg.innerHTML = '<div class="dlg"><h2>Ce concours</h2><button class="b" data-a="imprimer">Imprimer cette page</button><button class="b" data-a="sauver">Télécharger une sauvegarde</button><button class="b" data-a="dupliquer">Refaire avec les mêmes inscrits</button><button class="b danger" data-a="supprimer">Supprimer le concours</button><button class="b lien" data-a="fermer">Fermer</button></div>'; dlg.showModal(); return false; },
   imprimer() { dlg.close(); setTimeout(() => print(), 100); return false; },
   sauver() { telecharger(courant()); dlg.close(); return false; },
