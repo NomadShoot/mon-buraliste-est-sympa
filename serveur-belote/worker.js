@@ -72,7 +72,7 @@ export class Table extends DurableObject {
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c }));
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
     const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
-      places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id) } : null)),
+      places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null,
       noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id) } : { nom: ORDIS[k], ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
     if (e && t.phase === 'jeu') {
@@ -97,9 +97,15 @@ export class Table extends DurableObject {
     else if (!t.sieges.some(s => s && p.has(s.id))) d = OUBLI;
     else if (e.phase === 'attente' || e.phase === 'passee') d = 1800;
     else if (e.phase === 'encheres' || e.phase === 'jeu') { const s = t.sieges[e.phase === 'encheres' ? e.parle : e.aQui]; d = !s ? 1000 + (pause || 0) : p.has(s.id) ? (s.lent ? 12000 : t.pub ? 30000 : 45000) + (pause || 0) : s.abs ? 2500 : 8000; if (garder && s && p.has(s.id) && t.echeance > Date.now() && t.tourDe === s.id) d = t.echeance - Date.now(); t.tourDe = s ? s.id : ''; }
-    else if (e.phase === 'finDonne') d = garder && t.echeance > Date.now() ? t.echeance - Date.now() : 25000;
+    else if (e.phase === 'finDonne') d = garder && t.echeance > Date.now() ? t.echeance - Date.now() : 9000;
     else d = OUBLI;
     t.echeance = Date.now() + d; await this.ecrire(); await this.ctx.storage.setAlarm(t.echeance);
+  }
+  /* 501 ou 1 001 : chaque joueur assis vote avant la première donne. Le plus de voix l'emporte ; à égalité, tirage au sort ; sans aucun vote, 1 001. */
+  voter() {
+    const t = this.t, n = [0, 0]; for (const s of t.sieges) if (s && s.vote) n[s.vote === 501 ? 0 : 1]++;
+    const sort = n[0] === n[1] && n[0] > 0, c = n[0] > n[1] ? 501 : n[1] > n[0] ? 1001 : sort && rng() < 0.5 ? 501 : 1001;
+    t.cible = c; t.tirage = { c, n, sort }; return c;
   }
   async demarrer(cible, suite) {
     const t = this.t; if (!suite) t.serie = { v: [0, 0] }; if (!t.pub && t.jeu === 'coinche') cible = 2000;
@@ -128,7 +134,7 @@ export class Table extends DurableObject {
       if (!n) { await this.ctx.storage.deleteAll(); this.t = null; return; }
       if (n === 3 && !t.rab) { t.rab = true; t.debut = Date.now() + 20000; await this.planifier(); this.diffuser([]); return; }
       if (n === 3) { const k = t.sieges.reduce((m, s, i) => (s && (m < 0 || s.le > t.sieges[m].le) ? i : m), -1), id = t.sieges[k].id; t.sieges[k] = null; for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment().id === id) { try { w.send(JSON.stringify({ t: 'ailleurs' })); w.close(1000, 'ailleurs'); } catch (x) {} } }
-      await this.demarrer(1001); return;
+      await this.demarrer(this.voter()); return;
     }
     /* Le temps est écoulé : l'ordinateur joue ce coup à la place du joueur. Absent, ses coups suivants partent vite ; présent mais trop lent, il n'a plus que 12 secondes, jusqu'à ce qu'il rejoue lui-même. */
     if (e.phase === 'encheres' || e.phase === 'jeu') { const s = t.sieges[e.phase === 'encheres' ? e.parle : e.aQui]; if (s) { if (this.presents().has(s.id)) s.lent = 1; else s.abs = 1; } }
@@ -146,6 +152,7 @@ export class Table extends DurableObject {
     /* Table entre amis : celui qui l'a créée décide si on peut la regarder depuis la liste des tables. */
     /* Table entre amis : avant de lancer, celui qui l'a créée choisit si la partie compte les annonces. */
     if (m.a === 'jeu') { if (t.pub || t.hote !== id || t.phase !== 'salon') return; t.jeu = m.x === 'coinche' ? 'coinche' : 'belote'; await this.ecrire(); this.diffuser([]); return; }
+    if (m.a === 'vote') { if (t.phase !== 'salon' || v < 0 || (m.x !== 501 && m.x !== 1001)) return; t.sieges[v].vote = m.x; await this.ecrire(); this.diffuser([]); return; }
     if (m.a === 'ann') { if (t.pub || t.hote !== id || t.phase !== 'salon') return; t.ann = !!m.x; await this.ecrire(); this.diffuser([]); return; }
     if (m.a === 'vis') { if (t.pub || t.hote !== id) return; t.vis = !!m.x; await this.ecrire(); this.diffuser([]); await this.signaler(); return; }
     /* Conversation de vive voix, entre amis seulement : le serveur dit qui a ouvert son micro et passe les messages de mise en relation ; la voix va d'un joueur à l'autre, jamais par ici. */
@@ -158,21 +165,21 @@ export class Table extends DurableObject {
     if (m.a === 'asseoir') {
       const s = m.s, nom = propre(m.nom); if (![0, 1, 2, 3].includes(s) || !nom || t.sieges[s] || t.pub || (v >= 0 && t.phase !== 'salon')) return;
       if (t.phase !== 'salon' && !PERMIS.includes(t.sieges.filter(Boolean).length + 1)) { try { ws.send(JSON.stringify({ t: 'refus', r: 'trois' })); } catch (x) {} return; }
-      if (v >= 0) t.sieges[v] = null; t.sieges[s] = { id, nom }; await this.planifier(0, true); this.diffuser([]);
+      const vote = v >= 0 ? t.sieges[v].vote || 0 : 0; if (v >= 0) t.sieges[v] = null; t.sieges[s] = { id, nom, vote }; await this.planifier(0, true); this.diffuser([]);
     } else if (m.a === 'lever') {
       if (v < 0) return; t.sieges[v] = null; if (t.hote === id) { const a = t.sieges.find(Boolean); t.hote = a ? a.id : ''; } await this.planifier(0, true); this.diffuser([]);
     } else if (m.a === 'lancer') {
-      if (t.phase !== 'salon' || t.pub || v < 0 || (t.hote !== id && this.presents().has(t.hote)) || !PERMIS.includes(t.sieges.filter(Boolean).length)) return; await this.demarrer(1001);
+      if (t.phase !== 'salon' || t.pub || v < 0 || (t.hote !== id && this.presents().has(t.hote)) || !PERMIS.includes(t.sieges.filter(Boolean).length)) return; await this.demarrer(this.voter());
     } else if (!e || t.phase !== 'jeu' || v < 0) return;
     else if (m.a === 'enchere' || m.a === 'carte') {
       t.sieges[v].lent = 0; t.sieges[v].abs = 0;
       let ev; try { if (m.a === 'enchere') { if (e.phase !== 'encheres' || e.parle !== v) return; ev = B.encherir(e, String(m.x)); } else { if (e.phase !== 'jeu' || e.aQui !== v) return; ev = B.jouer(e, String(m.x)); } } catch (x) { this.diffuser([]); return; }
       await this.suite(ev);
     } else if (m.a === 'suite') { if (e.phase !== 'finDonne') return; B.donner(e, rng); await this.suite([{ t: 'donne' }]); }
-    else if (m.a === 'raz') { if (t.pub || t.hote !== id) return; await this.demarrer(1001); }
+    else if (m.a === 'raz') { if (t.pub || t.hote !== id) return; await this.demarrer(t.cible || 1001); }
     else if (m.a === 'rejouer') {
       if (e.phase !== 'finPartie') return; const S = t.serie, fini = S.fin || S.v[0] === 2 || S.v[1] === 2;
-      if (m.x === 'suite' && !fini) { const belle = S.v[0] === 1 && S.v[1] === 1; if (belle) S.fin = true; await this.demarrer(belle ? 1500 : 1001, true); } else await this.demarrer(1001);
+      if (m.x === 'suite' && !fini) { const belle = S.v[0] === 1 && S.v[1] === 1; if (belle) S.fin = true; await this.demarrer(belle && (t.cible || 1001) === 1001 ? 1500 : t.cible || 1001, true); } else await this.demarrer(t.cible || 1001);
     } else if (m.a === 'dire') {
       const n = m.n | 0; if (n < 0 || n >= NB_PHRASES || Date.now() - att.dit < 2500) return; att.dit = Date.now(); ws.serializeAttachment(att);
       for (const w of this.ctx.getWebSockets()) { const d = Math.max(0, this.siege(w.deserializeAttachment().id)); try { w.send(JSON.stringify({ t: 'dit', j: (v - d + 4) % 4, n })); } catch (x) {} }

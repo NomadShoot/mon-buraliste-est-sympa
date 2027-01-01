@@ -99,7 +99,7 @@ document.addEventListener('pointerdown', son.reveil, { passive: true });
 
 /* ---------- dessiner la table ---------- */
 let jeton = 0, attente = null, neuve = false;
-const manche = () => { const v = serie().v, e = cur(); return v[0] + v[1] === 0 ? '' : e && e.cible === 1500 ? 'La belle' : v[0] + v[1] === 1 && !(e && e.phase === 'finPartie') ? 'Revanche' : ''; };
+const manche = () => { const v = serie().v, e = cur(); return v[0] + v[1] === 0 ? '' : e && serie().fin ? 'La belle' : v[0] + v[1] === 1 && !(e && e.phase === 'finPartie') ? 'Revanche' : ''; };
 function dScore() {
   const e = cur(), s = e ? e.scores : [0, 0], m = manche();
   const vu = dScore.vu || s; dScore.vu = s.slice();
@@ -120,7 +120,7 @@ function dSieges() {
   }
   const a = $('#atout');
   a.innerHTML = e && e.phase === 'jeu' ? `<span class="pastille"><i>${sym(e.atout)}</i><span>${K(e) ? (e.ench.v === 250 ? 'Capot' : e.ench.v) + ' à ' + B.NOMS[e.atout] + (e.ench.coef > 1 ? (e.ench.coef === 4 ? ', surcontré' : ', contré') : '') : 'Atout ' + B.NOMS[e.atout]}<small>${e.preneur === 0 && NOMS[0] === 'Vous' ? (K(e) ? 'Votre contrat' : 'Vous avez pris') : (K(e) ? 'Contrat de ' : 'Pris par ') + nom(e.preneur)}</small></span></span>` : '';
-  $('#bDernier').hidden = !(e && e.phase === 'jeu' && e.dernier); outils();
+  $('#bDernier').hidden = !(e && e.phase === 'jeu' && e.dernier); dPli(); outils();
 }
 /* La main, rangée : l'atout à gauche, puis les couleurs en alternant rouge et noir, de la plus forte à la plus faible. */
 function trier(main, at) {
@@ -161,6 +161,25 @@ function dActions() {
   zAct.innerHTML = h;
   if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span>' + (aideOk() ? ' <button type="button" class="aide" id="bAide">Un conseil ?</button>' : '') : L && t ? '<span id="chrono"></span>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide" data-m="dire">Dire…</button>' : '');
 }
+/* Le dernier pli, sur ordinateur : un petit encart dans le coin du tapis, qui reste ouvert pendant qu'on joue et suit chaque pli. */
+const GRAND = window.matchMedia('(min-width:900px) and (min-height:560px)');
+function dPli() {
+  let z = $('#pli'); const e = cur(), d = e && e.phase === 'jeu' && e.dernier, on = !!(etat.regl.pli && d && GRAND.matches && !ECRAN);
+  const b = $('#bDernier'); if (b) b.setAttribute('aria-pressed', on);
+  if (!on) { if (z) z.remove(); return; }
+  if (!z) { z = document.createElement('aside'); z.id = 'pli'; z.className = 'encart'; z.setAttribute('aria-label', 'Le dernier pli'); $('#tapis').appendChild(z); }
+  const h = `<h2>Dernier pli<button type="button" data-o="pliFermer" aria-label="Masquer le dernier pli">×</button></h2><div>${d.pli.map(x => `<span class="${x.j === d.g ? 'g' : ''}">${carte(x.c)}<small>${nom(x.j)}</small></span>`).join('')}</div>`;
+  if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
+}
+GRAND.addEventListener('change', () => dPli());
+/* La donne suivante part toute seule : le compte à rebours s'affiche sur le bouton. */
+let tSuite = 0;
+function compteSuite(reste, fin) {
+  clearInterval(tSuite); const a = attente;
+  const pas = () => { if (attente !== a || voile.hidden) { clearInterval(tSuite); return; } const s = reste(), b = voile.querySelector('[data-v="suite"]'); if (b) b.textContent = 'Donne suivante' + (s > 0 ? ' · ' + s + ' s' : ''); if (s <= 0 && fin) { clearInterval(tSuite); fin(); } };
+  pas(); tSuite = setInterval(pas, 500);
+}
+const base = () => (etat.regl.cible === 501 ? 501 : 1001);
 /* Le conseil : à plusieurs comme avant ; contre l'ordinateur, au niveau tranquille seulement, et si le joueur ne l'a pas coupé. */
 const aideOk = () => !!L || (!etat.regl.fort && etat.regl.aide !== false);
 function toutDessiner() { dScore(); dSieges(); dCentre(); dMain(); dActions(); }
@@ -187,7 +206,7 @@ function outils() {
   const mic = voixPossible() ? `<button type="button" data-o="micro" class="${V.etat === 1 ? 'on' : V.etat === 2 ? 'muet' : ''}" title="${V.etat === 1 ? 'Couper mon micro' : V.etat === 2 ? 'Rouvrir mon micro' : 'Activer mon micro pour se parler'}">${MIC(V.etat === 2)}<span>${V.etat === 1 ? 'Micro ouvert' : V.etat === 2 ? 'Micro coupé' : 'Activer le micro'}</span></button>` : '';
   const raz = L ? d.hote && !d.pub : true;
   const h = '<h2>Raccourcis</h2>'
-    + b('data-m="dernier"', 'pli', 'Dernier pli', { off: !(e.dernier && e.phase === 'jeu'), aide: 'Revoir le dernier pli' })
+    + b('data-o="pli"', 'pli', 'Dernier pli', { off: !(e.dernier && e.phase === 'jeu'), p: !!r.pli, aide: r.pli ? 'Masquer le dernier pli' : 'Afficher le dernier pli' })
     + b('data-m="feuille"', 'feuille', 'Feuille de marque')
     + b('data-m="valeurs"', 'valeurs', 'Valeur des cartes')
     + b('data-m="regles"', 'regles', 'Les règles')
@@ -299,7 +318,7 @@ function phraseDonne(e) {
 function bilan() {
   const e = cur(), p = phraseDonne(e);
   ouvrirVoile(`<h2>${p.titre}</h2><p class="soft">${p.qui}</p>${tableCompte(e)}${p.note ? `<p class="soft">${p.note}</p>` : ''}<button type="button" class="b or" data-v="suite">Donne suivante</button>`);
-  return new Promise(ok => { attente = { t: 'suite', ok }; });
+  return new Promise(ok => { attente = { t: 'suite', ok }; const fin = Date.now() + 10000; let gel = 0; compteSuite(() => { if (dlg.open) { gel += 500; } return Math.ceil((fin + gel - Date.now()) / 1000); }, () => { voile.hidden = true; ok(); }); });
 }
 /* « Mes parties » : les 40 dernières, gardées sur l'appareil seulement. */
 function noter(e, mode) { etat.hist.unshift({ t: Date.now(), m: mode, s: e.scores.slice(), c: e.cible, avec: NOMS[2], contre: NOMS[1] + ' et ' + NOMS[3] }); etat.hist = etat.hist.slice(0, 40); sauver(); }
@@ -311,7 +330,7 @@ function finPartie() {
   const fini = S.fin || S.v[0] === 2 || S.v[1] === 2, belle = !fini && S.v[0] === 1 && S.v[1] === 1, p = phraseDonne(e);
   dScore();
   ouvrirVoile(`<h2>${g === 0 ? (L ? 'Votre équipe gagne la partie !' : 'Vous gagnez la partie !') : nom(1) + ' et ' + nom(3) + ' gagnent la partie'}</h2>
-    <p><b>${nb(e.scores[0])} à ${nb(e.scores[1])}.</b> ${fini ? (S.v[0] > S.v[1] ? 'Vous gagnez ' : 'Ils gagnent ') + S.v[Math.max(S.v[0], S.v[1]) === S.v[0] ? 0 : 1] + ' partie' + (Math.max(...S.v) > 1 ? 's' : '') + ' à ' + Math.min(...S.v) + '.' : belle ? 'Une partie partout : la belle se joue en 1 500 points.' : g === 0 ? 'Ils ont droit à leur revanche.' : 'Vous avez droit à votre revanche.'}</p>
+    <p><b>${nb(e.scores[0])} à ${nb(e.scores[1])}.</b> ${fini ? (S.v[0] > S.v[1] ? 'Vous gagnez ' : 'Ils gagnent ') + S.v[Math.max(S.v[0], S.v[1]) === S.v[0] ? 0 : 1] + ' partie' + (Math.max(...S.v) > 1 ? 's' : '') + ' à ' + Math.min(...S.v) + '.' : belle ? 'Une partie partout : la belle se joue en ' + nb(e.cible === 1001 ? 1500 : e.cible) + ' points.' : g === 0 ? 'Ils ont droit à leur revanche.' : 'Vous avez droit à votre revanche.'}</p>
     <p class="soft">Dernière donne : ${p.titre.toLowerCase()}. ${p.qui}</p>${tableCompte(e)}
     <div class="pile">${fini ? '' : `<button type="button" class="b or" data-v="${belle ? 'belle' : 'revanche'}">${belle ? 'Jouer la belle' : 'Revanche'}</button>`}<button type="button" class="b ${fini ? 'or' : ''}" data-v="neuve">Nouvelle partie</button>${L ? '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<a class="b" href="./">Retour à l’Espace jeux</a>'}</div>`);
   if (L && !L.d.assis) voile.querySelectorAll('[data-v]').forEach(x => x.remove());
@@ -346,7 +365,7 @@ function accueil() {
   dScore(); dSieges(); dCentre(); dMain(); zAct.innerHTML = ''; if (ECRAN) { voile.hidden = true; ecranChercher(); return; }
   const C = etat.regl.jeu === 'coinche';
   ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>${C ? 'Coinche' : 'Belote'}</h2>
-    <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>
+    <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>${C || etat.e ? '' : `<div class="choix2"><button type="button" data-o="cibleSeul" data-x="501" aria-pressed="${base() === 501}">En 501 points</button><button type="button" data-o="cibleSeul" data-x="1001" aria-pressed="${base() === 1001}">En 1 001 points</button></div>`}
     <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
     <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
     <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
@@ -370,6 +389,7 @@ const FEN = {
       ${L && L.d && L.d.hote && !L.d.pub && L.d.vis !== undefined ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!L.d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!L.d.vis}">Oui</button></div></div>` : ''}
       <div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>
       <div><h3>Bruitages</h3><div class="choix2"><button type="button" data-r="son" data-x="1" aria-pressed="${!!r.son}">Activés</button><button type="button" data-r="son" data-x="0" aria-pressed="${!r.son}">Coupés</button></div></div>
+      ${L || r.jeu === 'coinche' ? '' : `<div><h3>Partie contre l’ordinateur</h3><div class="choix2"><button type="button" data-o="cibleSeul" data-x="501" aria-pressed="${base() === 501}">En 501 points</button><button type="button" data-o="cibleSeul" data-x="1001" aria-pressed="${base() === 1001}">En 1 001 points</button></div>${etat.e && etat.e.cible !== base() && !serie().fin ? '<p class="soft petit">Ce choix comptera à la prochaine partie.</p>' : ''}</div>`}
       ${L ? '' : `<div><h3>Annonces : tierce, cinquante, cent, carré</h3><div class="choix2"><button type="button" data-r="ann" data-x="0" aria-pressed="${!r.ann}">Sans</button><button type="button" data-r="ann" data-x="1" aria-pressed="${!!r.ann}">Avec</button></div>${!!r.ann !== !!(etat.e && etat.e.ann) ? '<p class="soft petit">Ce choix comptera à la prochaine partie.</p>' : ''}</div>`}
       ${L ? '' : `<div><h3>Niveau des joueurs ordinateur</h3><div class="choix2"><button type="button" data-r="fort" data-x="0" aria-pressed="${!r.fort}">Tranquille</button><button type="button" data-r="fort" data-x="1" aria-pressed="${!!r.fort}">Fort</button></div>${r.fort ? '<p class="soft petit">Au niveau fort, on joue sans conseil.</p>' : ''}</div>${r.fort ? '' : `<div><h3>Conseils</h3><div class="choix2"><button type="button" data-r="aide" data-x="1" aria-pressed="${r.aide !== false}">Activés</button><button type="button" data-r="aide" data-x="0" aria-pressed="${r.aide === false}">Coupés</button></div></div>`}`}
       ${!L && b.g + b.p ? `<p class="soft">Sur cet appareil : ${b.g} partie${b.g > 1 ? 's' : ''} gagnée${b.g > 1 ? 's' : ''} sur ${b.g + b.p}.</p>` : ''}
@@ -451,7 +471,7 @@ const FEN = {
   neuve() {
     ouvrir('Tout remettre à zéro ?', `<p>La partie en cours est abandonnée et les scores repartent de zéro${L ? ', pour toute la table' : ', avec le compte des parties gagnées'}. Une nouvelle partie commence.</p><div class="pile"><button type="button" class="b pri" data-m="oui-neuve">Oui, réinitialiser</button><button type="button" class="b" data-m="fermer">Non, je continue</button></div>`);
   },
-  'oui-neuve'() { dlg.close(); if (L) envoyer({ a: 'raz' }); else { etat.bilan = { g: 0, p: 0 }; etat.hist = []; etat.stats = { d: 0, pr: 0, ok: 0, capP: 0, capC: 0, bel: 0, ded: 0, vu: '' }; voile.hidden = true; lancer(1001); } }
+  'oui-neuve'() { dlg.close(); if (L) envoyer({ a: 'raz' }); else { etat.bilan = { g: 0, p: 0 }; etat.hist = []; etat.stats = { d: 0, pr: 0, ok: 0, capP: 0, capC: 0, bel: 0, ded: 0, vu: '' }; voile.hidden = true; lancer(base()); } }
 };
 
 /* ---------- le conseil ---------- */
@@ -550,6 +570,7 @@ function salon() {
     + (d.pub || moi < 0 || d.vis === undefined ? '' : d.hote ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!d.vis}">Oui</button></div><p class="soft petit">Avec « Oui », la table apparaît dans la liste des tables et tout le monde peut la regarder. Les spectateurs voient vos prénoms et les cartes jouées, jamais les mains.</p></div>` : d.vis ? '<p class="soft petit">Cette table est ouverte aux spectateurs.</p>' : '')
     + (d.pub || moi < 0 || d.jeu === undefined ? '' : d.hote ? `<div><h3>Le jeu</h3><div class="choix2"><button type="button" data-o="jeu" data-x="belote" aria-pressed="${d.jeu !== 'coinche'}">Belote</button><button type="button" data-o="jeu" data-x="coinche" aria-pressed="${d.jeu === 'coinche'}">Coinche</button></div></div>` : d.jeu === 'coinche' ? '<p class="soft petit">On joue à la coinche.</p>' : '')
     + (d.pub || moi < 0 || d.ann === undefined || d.jeu === 'coinche' ? '' : d.hote ? `<div><h3>Annonces : tierce, cinquante, cent, carré</h3><div class="choix2"><button type="button" data-o="ann" data-x="0" aria-pressed="${!d.ann}">Sans</button><button type="button" data-o="ann" data-x="1" aria-pressed="${!!d.ann}">Avec</button></div></div>` : d.ann ? '<p class="soft petit">Partie avec annonces : tierce, cinquante, cent, carré.</p>' : '')
+    + (moi < 0 || d.places[moi].vote === undefined || d.jeu === 'coinche' ? '' : (v => `<div><h3>Partie en 501 ou en 1 001 points ? Votre vote</h3><div class="choix2"><button type="button" data-o="vote" data-x="501" aria-pressed="${d.places[moi].vote === 501}">501${v[0] ? ' · ' + v[0] + ' voix' : ''}</button><button type="button" data-o="vote" data-x="1001" aria-pressed="${d.places[moi].vote === 1001}">1 001${v[1] ? ' · ' + v[1] + ' voix' : ''}</button></div><p class="soft petit">Le plus de voix l’emporte. À égalité, tirage au sort. Si personne ne vote, la partie est en 1 001.</p></div>`)([501, 1001].map(c => d.places.filter(x => x && x.vote === c).length)))
     + '<button type="button" class="raz" data-o="quitter">Quitter la table</button>';
   L.fin = Date.now() + d.reste; chrono();
 }
@@ -567,7 +588,7 @@ async function traiter(l, d) {
   const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; if (d.assis && d.phase === 'jeu' && !nouvelle && d.yeux > (l.yeux || 0)) toast(d.yeux === 1 ? 'Un spectateur regarde la partie.' : d.yeux + ' spectateurs regardent la partie.'); l.yeux = d.yeux || 0; d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
   NOMS = d.noms.map((x, j) => (j === 0 && d.assis ? 'Vous' : x.nom)); ORDI = d.noms.map(x => (x.ordi ? 1 : 0)); LOIN = d.noms.map(x => (!x.ordi && !x.la ? 1 : 0));
   if (d.phase === 'salon' || !e) { l.e = null; salon(); return; }
-  if ($('#salon')) voile.hidden = true, voile.innerHTML = '';
+  if ($('#salon')) { voile.hidden = true; voile.innerHTML = ''; const g = d.tirage; if (g && e.jeu !== 'coinche' && g.n[0] + g.n[1]) toast(g.sort ? 'Égalité, ' + g.n[0] + ' voix partout : le tirage au sort donne une partie en ' + nb(g.c) + ' points.' : 'Partie en ' + nb(g.c) + ' points : ' + Math.max(g.n[0], g.n[1]) + ' voix contre ' + Math.min(g.n[0], g.n[1]) + '.', 5000); }
   const c = ev.find(x => x.t === 'carte'), p = ev.find(x => x.t === 'pli');
   if (c && avant && avant.phase === 'jeu' && avant.mains) {
     l.e = e; if (l.pose === c.c) l.pose = ''; else poser(c.j, c.c, true);
@@ -592,7 +613,7 @@ function armer(l) {
   if (e.phase === 'finPartie') { dMain(); dActions(); finPartie(); return; }
   if (e.phase === 'finDonne') {
     if (l.bilan !== e.donnes.length || voile.hidden) { l.bilan = e.donnes.length; const p = phraseDonne(e); ouvrirVoile(`<h2>${p.titre}</h2><p class="soft">${p.qui}</p>${tableCompte(e)}${p.note ? `<p class="soft">${p.note}</p>` : ''}${d.assis ? '<button type="button" class="b or" data-v="suite">Donne suivante</button>' : ''}`); }
-    attente = { t: 'suite', ok: () => envoyer({ a: 'suite' }) }; dMain(); dActions(); return;
+    attente = { t: 'suite', ok: () => envoyer({ a: 'suite' }) }; dMain(); dActions(); if (d.assis) compteSuite(() => Math.ceil((l.fin - Date.now()) / 1000)); return;
   }
   if (!$('#prendre')) voile.hidden = true;
   if (d.assis && e.phase === 'encheres' && e.parle === 0) attente = { t: 'enchere', ok: x => { attente = null; dActions(); envoyer({ a: 'enchere', x }); } };
@@ -679,6 +700,8 @@ function voixQuitter(silence) {
 const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><button type="button" data-o="voixMuet" aria-pressed="${V.etat === 2}">${V.etat === 2 ? 'Micro coupé' : 'Couper mon micro'}</button><button type="button" data-o="voixQuitter">Quitter la conversation</button></div>` : `<button type="button" class="b" data-o="voixEntrer">${MIC()}Se parler : activer mon micro</button>`);
 
 const GESTES = {
+  pli() { if (!GRAND.matches) { FEN.dernier(); return; } etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
+  vote(d) { envoyer({ a: 'vote', x: +d.x }); }, cibleSeul(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) FEN.menu(); else accueil(); },
   bruit() { etat.regl.son = !etat.regl.son; sauver(); outils(); son.carte(); }, vitesse() { etat.regl.vite = !etat.regl.vite; sauver(); outils(); },
   micro() { if (V.etat) voixMuet(); else FEN.voix(); }, plein() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (x) {} },
   voixEntrer() { if (dlg.open) dlg.close(); voixEntrer(); }, voixMuet() { voixMuet(); if (dlg.open) FEN.menu(); }, voixQuitter() { voixQuitter(false); if (dlg.open) dlg.close(); },
@@ -711,7 +734,7 @@ document.addEventListener('click', ev => {
   if (t.id === 'bAide') { conseil(); return; }
   if (t.id === 'bMenu') { FEN.menu(); return; }
   if (t.id === 'score') { FEN.feuille(); return; }
-  if (t.id === 'bDernier') { FEN.dernier(); return; }
+  if (t.id === 'bDernier') { GESTES.pli(); return; }
   if (t.id === 'bVoix') { if (V.etat) voixMuet(); else FEN.voix(); return; }
   const d = t.dataset;
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
@@ -725,9 +748,9 @@ document.addEventListener('click', ev => {
     if (d.v === 'suite' && attente && attente.t === 'suite') { voile.hidden = true; attente.ok(); }
     else if (L) { if (d.v !== 'suite') envoyer({ a: 'rejouer', x: d.v === 'neuve' ? 'neuve' : 'suite' }); }
     else if (d.v === 'reprendre') tourner();
-    else if (d.v === 'neuve') lancer(1001);
-    else if (d.v === 'revanche') lancer(1001, true);
-    else if (d.v === 'belle') { etat.serie.fin = true; lancer(1500, true); }
+    else if (d.v === 'neuve') lancer(base());
+    else if (d.v === 'revanche') lancer(etat.e && etat.e.cible === 501 ? 501 : base(), true);
+    else if (d.v === 'belle') { etat.serie.fin = true; lancer(etat.e && etat.e.cible === 501 ? 501 : 1500, true); }
     return;
   }
   if (d.c && t.closest('#main')) {
