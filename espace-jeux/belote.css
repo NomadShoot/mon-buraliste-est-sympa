@@ -375,3 +375,5 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 .tapisMini .p2{top:7px;left:50%;translate:-50% 0}.tapisMini .p0{bottom:7px;left:50%;translate:-50% 0}.tapisMini .p1{left:7px;top:50%;translate:0 -50%;max-width:46%}.tapisMini .p3{right:7px;top:50%;translate:0 -50%;max-width:46%}
 .choix2.trois{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}.choix2.trois button{min-height:40px;padding:4px 6px;font-size:14px}
 .aide.ico{min-width:40px;min-height:36px;padding:4px 9px;display:inline-grid;place-items:center;vertical-align:middle}.aide.ico svg{width:20px;height:20px;display:block}
+/* Sur téléphone (son choix du 2 janv.) : pas de cartes de dos autour du tapis, seulement les prénoms ; le tapis est resserré pour que la main tienne en entier. */
+@media(max-width:899px){.dos{display:none}.siege{gap:3px}.centre{min-height:calc(var(--ct)*2.1)}.actions{min-height:46px}}
