@@ -82,6 +82,51 @@ test('un monde possible respecte ce qu’on sait', () => {
     m.mains.forEach((x, q) => { assert.strictEqual(x.length, e.mains[q].length); if (q !== j) x.forEach(c => assert(!e.ch[q][c[0]], 'carte d’une couleur que le joueur n’a plus')); });
   }
 });
+/* Les annonces : règlement FF Belote, chapitre VII. */
+test('annonces : tierce, cinquante, cent, carrés', () => {
+  const A = (m, at) => B.annoncesMain(m.split(' '), at || 'P').map(x => x.k + x.h + (x.s || '') + ':' + x.pts).join(' ');
+  assert.strictEqual(A('C7 C8 C9 PA KX TV TD T7'), 'tierce9C:20');
+  assert.strictEqual(A('CX CV CD CR PA KX T8 T7'), 'cinquanteRC:50');
+  assert.strictEqual(A('C9 CX CV CD CR PA T8 T7'), 'centRC:100');
+  assert.strictEqual(A('PV CV KV TV PA KX T8 T7'), 'carreV:200');
+  assert.strictEqual(A('P9 C9 K9 T9 PA KX T8 T7'), 'carre9:150');
+  assert.strictEqual(A('P7 C7 K7 T7 P8 C8 K8 T8'), '', 'les carrés de 7 et de 8 ne valent rien');
+  assert.strictEqual(A('C7 C8 C9 CX CV CD CR CA'), 'centAC:100 tierce9C:20', 'huit cartes : un cent et une tierce, aucune carte comptée deux fois');
+  assert.strictEqual(A('PV CV KV TV PD PR PA K7'), 'carreV:200 tierceAP:20');
+  assert.strictEqual(A('PV CV KV TV PX P9 PD K7'), 'carreV:200', 'le valet ne sert pas deux fois');
+  assert.strictEqual(A('C7 C8 C9 KX KV KD PA T7'), 'tierceDK:20 tierce9C:20');
+});
+test('annonces : le meilleur camp marque tout, l’égalité annule', () => {
+  const M = L => L.map(m => m.split(' '));
+  let r = B.annoncer(M(['C7 C8 C9 PA KX TV TD T7', 'KV KD KR P7 P8 TA TX T9', 'PX PV PD CA CX CV K7 K8', 'PR P9 CD CR K9 KA T8 TR']), 'P');
+  assert.strictEqual(r.q, 1); assert.deepStrictEqual(r.pts, [0, 20], 'la tierce au roi bat la tierce au neuf, et la tierce battue ne compte pas');
+  r = B.annoncer(M(['C7 C8 C9 PA KX TV TD T7', 'K7 K8 K9 P7 P8 TA TX TR', 'PX PV PR CA CX CV KV KD', 'PD P9 CD CR KR KA T8 T9']), 'T');
+  assert.strictEqual(r.q, -2); assert.deepStrictEqual(r.pts, [0, 0], 'deux tierces au neuf hors atout : égalité');
+  r = B.annoncer(M(['C7 C8 C9 PA KX TV TD T7', 'K7 K8 K9 P7 P8 TA TX TR', 'PX PV PR CA CX CV KV KD', 'PD P9 CD CR KR KA T8 T9']), 'K');
+  assert.strictEqual(r.q, 1, 'à hauteur égale, l’annonce d’atout gagne');
+  r = B.annoncer(M(['PA CA KA TA P7 P8 K7 K8', 'C9 CX CV CD CR T7 T8 T9', 'PX PV PD PR KV KD KR TV', 'P9 C7 C8 K9 KX TX TD TR']), 'P');
+  assert.strictEqual(r.q, 0, 'un carré de 100 est plus fort qu’un cent'); assert.deepStrictEqual(r.pts, [170, 0], 'le partenaire marque aussi son cinquante et sa tierce');
+});
+test('annonces : le compte', () => {
+  assert.deepStrictEqual(B.compter([70, 92], [3, 5], 0, -1, 0, [50, 0]).marque, [120, 92], 'les annonces comptent pour réussir le contrat');
+  assert.deepStrictEqual(B.compter([90, 72], [5, 3], 0, -1, 0, [0, 20]).marque, [0, 182], 'dedans : 162 et les annonces');
+  assert.deepStrictEqual(B.compter([70, 92], [3, 5], 0, 0, 0, [20, 0]).marque, [110, 92]);
+  assert.deepStrictEqual(B.compter([60, 102], [3, 5], 0, 0, 0, [20, 0]).marque, [20, 182], 'dedans : la défense prend les annonces des preneurs, pas leur belote');
+  assert.deepStrictEqual(B.compter([162, 0], [8, 0], 0, -1, 0, [0, 100]).marque, [352, 0], 'capot : 252 et les annonces des deux camps');
+});
+test('annonces : une partie entière, dites au premier pli, montrées au deuxième', () => {
+  let dites = 0, vues = 0;
+  for (let g = 1; g <= 60; g++) {
+    const e = B.nouvelle({ cible: 1e9, ann: true }); B.donner(e, B.hasard(g)); const rng = B.hasard(g);
+    while (e.phase === 'encheres') B.encherir(e, B.parler(e, e.parle, rng, { mondes: 4, ms: 1e6 })); if (e.phase === 'passee') continue;
+    const att = e.an.j.filter(L => L.length).length; let d = 0, v = 0;
+    while (e.phase === 'jeu') { const n = e.joues.length; for (const x of B.jouer(e, B.simple(e, e.aQui))) { if (x.t === 'annonce') { assert(n < 4); d++; } if (x.t === 'annonces') { assert.strictEqual(n, 4); v++; } } }
+    assert.strictEqual(d, att); assert.strictEqual(v, e.an.q === -1 ? 0 : 1); dites += d; vues += v;
+    assert.deepStrictEqual(e.res.ann, e.an.pts); const s = e.res.marque[0] + e.res.marque[1]; assert(s >= 162 || e.res.issue === 'litige');
+  }
+  assert(dites > 10 && vues > 10);
+  const e = B.nouvelle({}); B.donner(e, B.hasard(3)); while (e.phase === 'encheres') B.encherir(e, e.tour === 1 ? e.retourne[0] : 'passe'); assert.strictEqual(e.an, null, 'sans annonces par défaut');
+});
 /* Les mêmes donnes jouées deux fois, en changeant l'équipe qui joue fort : le hasard des cartes s'annule. */
 test('le jeu fort bat le jeu simple', () => {
   let a = 0, b = 0;
