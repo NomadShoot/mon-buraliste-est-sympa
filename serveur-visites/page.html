@@ -23,12 +23,16 @@ main{max-width:calc(600px + 2*var(--m));margin:0 auto;padding:14px var(--m) calc
 h2{font:600 20px/1.2 var(--tit)}.soft{color:var(--soft);font-size:13.5px}
 dl{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}dl .carte{margin:0;display:flex;flex-direction:column-reverse}
 dt{color:var(--soft);font-size:13.5px}dd{font:600 32px/1.1 var(--tit);font-variant-numeric:lining-nums}
-#jours{display:flex;height:150px;margin-top:10px;border-bottom:1px solid var(--line);touch-action:pan-y}
-#jours button{flex:1;height:100%;padding:0 1px;border:0;background:none;display:flex;align-items:flex-end;cursor:pointer}
-#jours i{display:block;width:100%;background:var(--barre);border-radius:4px 4px 0 0}#jours button[aria-pressed=false] i{opacity:.45}
+#jours,.pj{display:flex;height:150px;margin-top:10px;width:100%;border-bottom:1px solid var(--line);touch-action:pan-y}
+#jours button,.pj button{flex:1;height:100%;padding:0 1px;border:0;background:none;display:flex;align-items:flex-end;cursor:pointer}
+#jours i,.pj i{display:block;width:100%;background:var(--barre);border-radius:4px 4px 0 0}#jours button[aria-pressed=false] i,.pj button[aria-pressed=false] i{opacity:.45}
 .bouts{display:flex;justify-content:space-between;margin-top:4px}
 #pages{list-style:none;margin-top:8px}#pages li{padding:7px 0}#pages span{display:flex;justify-content:space-between;gap:12px}#pages b{font-variant-numeric:tabular-nums}
 #pages i{display:block;height:8px;margin-top:3px;min-width:2px;border-radius:0 4px 4px 0;background:var(--barre)}
+#jeux details{border-top:1px solid var(--line)}#jeux details:first-child{border:0}
+#jeux summary{list-style:none;cursor:pointer;padding:10px 0;display:grid;grid-template-columns:1fr auto 12px;gap:1px 10px;align-items:center}#jeux summary::-webkit-details-marker{display:none}
+#jeux summary b{font-variant-numeric:tabular-nums}#jeux summary small{grid-column:1/3}#jeux summary svg{width:12px;grid-column:3;grid-row:1/3;transition:transform .15s;color:var(--soft)}#jeux details[open] svg{transform:rotate(90deg)}
+#jeux .pj{height:90px;margin-top:6px}#jeux details>div{padding-bottom:12px}
 a{color:inherit;display:inline-block;padding:8px 0}
 </style>
 </head>
@@ -38,12 +42,13 @@ a{color:inherit;display:inline-block;padding:8px 0}
 <div id="tout" hidden>
   <dl id="tuiles"></dl>
   <section class="carte"><h2>Jour par jour</h2><p class="soft" id="detail" aria-live="polite"></p><div id="jours" role="group" aria-label="Visites des 30 derniers jours"></div><p class="soft bouts"><span id="bout1"></span><span>aujourd’hui</span></p></section>
+  <section class="carte"><h2>Jeu par jeu</h2><p class="soft" id="jeux-aide"></p><div id="jeux"></div></section>
   <section class="carte"><h2>Pages les plus vues</h2><p class="soft">Sur les 30 derniers jours</p><ol id="pages"></ol></section>
 </div>
 <section class="carte soft"><p>Une visite, c’est quelqu’un qui arrive sur le site. S’il revient plus tard, cela fait une autre visite. Ce n’est donc pas un nombre de personnes.</p><p><a href="https://monburalisteestsympa.fr/confidentialite.html#visites">Ne pas compter mes propres visites</a></p></section>
 </main>
 <script>
-const $ = i => document.getElementById(i), nb = n => n.toLocaleString('fr-FR'), date = (j, o) => new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o });
+const $ = i => document.getElementById(i), nb = n => n.toLocaleString('fr-FR'), date = (j, o) => new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o }).replace(/(^| )1 (?=\p{L})/u, '$11er ');
 const el = (t, x) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; return e; };
 let choisi = '';
 async function lire() {
@@ -66,7 +71,25 @@ function montrer(d) {
   const P = d.pages.length ? d.pages[0].vues : 1;
   $('pages').replaceChildren(...d.pages.map(p => { const l = el('li'), s = el('span'), i = el('i'); s.append(el('span', p.nom), el('b', nb(p.vues))); i.style.width = p.vues / P * 100 + '%'; l.append(s, i); return l; }));
   if (!d.pages.length) $('pages').append(el('li', 'Rien pour l’instant.'));
+  montrerJeux(d, J.map(x => x.jour));
   $('tout').hidden = false;
+}
+/* Un jeu : ses parties sur 30 jours ; on touche pour voir jour par jour. */
+const ouverts = new Set(), pl = (n, s) => `${nb(n)} ${s}${n > 1 ? 's' : ''}`;
+function montrerJeux(d, jours) {
+  const svg = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  $('jeux-aide').textContent = d.debutJeux ? `Parties commencées sur les 30 derniers jours. Comptées depuis le ${date(d.debutJeux, { day: 'numeric', month: 'long', year: 'numeric' })}. Touchez un jeu pour le détail.` : 'Les parties se comptent à partir de maintenant.';
+  $('jeux').replaceChildren(...d.jeux.map(g => {
+    const D = el('details'), s = el('summary'), c = el('div'), sm = el('small', [g.t[0] ? pl(g.t[0], 'ouverture') : g.nom === 'Coinche en ligne' ? 'sur la page de la belote' : '0 ouverture', ...(g.t[2] ? [nb(g.t[2]) + ' concours'] : [])].join(', ')); sm.className = 'soft';
+    s.innerHTML = svg; s.prepend(el('span', g.nom), el('b', pl(g.t[1], 'partie')), sm);
+    if (g.detail.length) { const p = el('p', g.detail.map(([t, n]) => `${nb(n)} ${t}`).join(', ')); p.className = 'soft'; c.append(p); }
+    const p7 = jours.slice(-7).reduce((a, j) => a + (g.jours[j] || [0, 0])[1], 0), q = el('p', `Sur 7 jours : ${pl(p7, 'partie')}`), dt = el('p'), z = el('div'); q.className = dt.className = 'soft'; z.className = 'pj'; z.setAttribute('role', 'group'); z.setAttribute('aria-label', g.nom + ', parties des 30 derniers jours');
+    const X = jours.map(j => ({ j, v: g.jours[j] || [0, 0, 0] })), max = Math.max(1, ...X.map(x => x.v[1])), dire = x => `${date(x.j, { weekday: 'long', day: 'numeric', month: 'long' })} : ${pl(x.v[1], 'partie')}, ${pl(x.v[0], 'ouverture')}`;
+    const choix = x => { dt.textContent = dire(x); [...z.children].forEach((b, i) => b.setAttribute('aria-pressed', X[i] === x)); };
+    z.append(...X.map(x => { const b = el('button'), i = el('i'); b.type = 'button'; b.setAttribute('aria-label', dire(x)); i.style.height = x.v[1] ? Math.max(4, x.v[1] / max * 100) + '%' : '0'; b.append(i); b.onclick = b.onpointerenter = () => choix(x); return b; })); choix(X[29]);
+    c.append(q, dt, z); D.append(s, c); D.open = ouverts.has(g.nom); D.ontoggle = () => { if (D.open) ouverts.add(g.nom); else ouverts.delete(g.nom); }; return D;
+  }));
+  if (!d.jeux.length) $('jeux').append(el('p', 'Rien pour l’instant.'));
 }
 lire(); addEventListener('hashchange', lire); document.addEventListener('visibilitychange', () => { if (!document.hidden) lire(); });
 </script>

@@ -22,5 +22,5 @@ Voir `actualites/LISEZMOI.md` pour le détail.
 Tests : `node tests/tirages.test.mjs`.
 
 ### Compteur de visites
-`visite.js`, chargé sur chaque page, envoie la page ouverte à `serveur-visites/` (Cloudflare Worker `visites-monjaux` et sa base D1), qui ne garde que des totaux par jour et par page. Toute nouvelle page : charger `visite.js` et l'ajouter à `PAGES` dans `serveur-visites/worker.js`.
+`visite.js`, chargé sur chaque page, envoie la page ouverte à `serveur-visites/` (Cloudflare Worker `visites-monjaux` et sa base D1), qui ne garde que des totaux par jour, par page et par jeu (un jeu signale `[code, 'ouvert' | 'partie' | 'concours']` dans `window.aCompter` ; les codes sont dans `JEUX` du même worker.js). Toute nouvelle page : charger `visite.js` et l'ajouter à `PAGES` dans `serveur-visites/worker.js`.
 Les chiffres se lisent sur la page du Worker avec la clé du gérant, jamais dans le dépôt ; le secret `EMPREINTE` est son SHA-256. Mise en ligne : `cd serveur-visites && npx wrangler deploy`.

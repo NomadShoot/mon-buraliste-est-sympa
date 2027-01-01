@@ -43,6 +43,8 @@ let L = null;
 const cur = () => (L ? L.e : etat.e), serie = () => (L ? { v: L.d ? L.d.serie : [0, 0], fin: !!(L.d && L.d.belleJouee) } : etat.serie);
 function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (x) {} }
 const rng = Math.random;
+/* Compteur anonyme des parties commencées, lu par visite.js */
+const compteJeu = avec => (window.aCompter = window.aCompter || []).push([(K(cur()) ? 'coinche-' : 'belote-') + avec, 'partie']);
 const ia = () => ({ fort: etat.regl.fort, mondes: etat.regl.fort ? 40 : 14, ms: etat.regl.fort ? 240 : 90, seuil: etat.regl.fort ? null : { moy: 28, fait: 0.66 } });
 
 /* ---------- petits outils d'écran ---------- */
@@ -365,7 +367,7 @@ function robots(neufs) {
 function lancer(cible, garderSerie) {
   if (!garderSerie) { etat.serie = { v: [0, 0] }; robots(true); }
   if (etat.regl.jeu === 'coinche') cible = 2000; /* mon choix pour la coinche : en points faits + contrat, 1 001 serait atteint en quatre donnes */
-  etat.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !!etat.regl.ann, jeu: etat.regl.jeu }); sauver(); tourner();
+  etat.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !!etat.regl.ann, jeu: etat.regl.jeu }); compteJeu('ordi'); sauver(); tourner();
 }
 /* ---------- l'écran du bar : belote.html#ecran sur une télé montre tout seul la table du moment ---------- */
 const ECRAN = location.hash === '#ecran'; let tEcran = 0, qr = '';
@@ -620,6 +622,8 @@ async function traiter(l, d) {
   const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; if (d.assis && d.phase === 'jeu' && !nouvelle && d.yeux > (l.yeux || 0)) toast(d.yeux === 1 ? 'Un spectateur regarde la partie.' : d.yeux + ' spectateurs regardent la partie.'); l.yeux = d.yeux || 0; d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
   NOMS = d.noms.map((x, j) => (j === 0 && d.assis ? 'Vous' : x.nom)); ORDI = d.noms.map(x => (x.ordi ? 1 : 0)); LOIN = d.noms.map(x => (!x.ordi && !x.la ? 1 : 0));
   if (d.phase === 'salon' || !e) { l.e = null; salon(); return; }
+  /* Partie neuve à plusieurs : seul le premier joueur assis la signale, pour ne la compter qu'une fois. */
+  if (d.assis && (avant ? avant.phase === 'finPartie' && e.phase !== 'finPartie' : $('#salon')) && d.places.findIndex(Boolean) === d.places.findIndex(x => x && x.moi)) { l.e = e; compteJeu(d.pub ? 'hasard' : 'amis'); }
   if ($('#salon')) { voile.hidden = true; voile.innerHTML = ''; const g = d.tirage; if (g && e.jeu !== 'coinche' && g.n[0] + g.n[1]) toast(g.sort ? 'Égalité, ' + g.n[0] + ' voix partout : le tirage au sort donne une partie en ' + nb(g.c) + ' points.' : 'Partie en ' + nb(g.c) + ' points : ' + Math.max(g.n[0], g.n[1]) + ' voix contre ' + Math.min(g.n[0], g.n[1]) + '.', 5000); }
   const c = ev.find(x => x.t === 'carte'), p = ev.find(x => x.t === 'pli');
   if (c && avant && avant.phase === 'jeu' && avant.mains) {

@@ -335,6 +335,9 @@ function vMarque(c, e, m) {
 /* Une partie sans concours. Ailleurs qu'à Monjbar, on compte et c'est tout : ni nom, ni lieu. À Monjbar, les noms font entrer la partie au tableau.
    Les parties finies s'ajoutent à une petite liste (fil), gardée sur ce téléphone. Celles d'une même rencontre portent le même numéro m : partie, revanche, belle. */
 let libre = null;
+/* Compteur anonyme : le nom du jeu, et « ouvert », « partie » (premier coup marqué) ou « concours ». Une fois par partie tant que la page reste ouverte. */
+const comptes = new Set(), compteJeu = (jeu, quoi, id) => { const k = jeu + quoi + (id || ''); if (comptes.has(k)) return; comptes.add(k); (window.aCompter = window.aCompter || []).push([jeu, quoi]); }; // lu par visite.js
+const nomCompte = (jeu, v) => (jeu === 'autre' ? { babyfootc: 'babyfoot' }[v] || v : jeu === 'belote' && (v === 'coinche' || v === 'moderne') ? 'coinche' : jeu);
 /* Une mène vaut au plus le nombre de boules d'une équipe : 3 en tête-à-tête, 6 en doublette et en triplette */
 const maxMene = e => (e.jeu === 'petanque' && e.taille === 1 ? 3 : 6);
 /* À la pétanque, on choisit en haut de la partie si on joue seul, à deux ou à trois. Le dernier choix revient la fois suivante. */
@@ -346,6 +349,7 @@ function vLibre(jeu, v) {
   if (F && !v) { let d = ''; try { d = localStorage.getItem(cleForme(jeu)); } catch (x) {} location.replace('#/marque/' + jeu + '/' + (F.some(x => x[0] === d) ? d : 'doublette')); return; }
   if (F && F.some(x => x[0] === v)) try { localStorage.setItem(cleForme(jeu), v); } catch (x) {}
   const js = Object.prototype.hasOwnProperty.call(J.JEUX, jeu) && J.JEUX[jeu]; if (!js || !Object.prototype.hasOwnProperty.call(js.variantes, v)) { location.hash = '#/'; return; }
+  compteJeu(nomCompte(jeu, v), 'ouvert');
   const e = M.nouvelleEpreuve(jeu, v), k = 'monjaux-libre:' + jeu + v, kf = 'monjaux-fil:' + jeu + v, n = js.variantes[v].taille, s = lireK(k, {});
   let fil = lireK(kf, []); if (!Array.isArray(fil)) fil = [];
   const eq = i => Array.from({ length: n }, (_, m) => (s.eq && s.eq[i] && s.eq[i][m]) || '');
@@ -382,7 +386,7 @@ function vLibre(jeu, v) {
     const w = gagnees(libre.m), joue = fil.some(x => x.m === libre.m && x.id !== libre.id && !x.arret), fini = calc().fini; $('#manche').innerHTML = joue && !fini ? `<p class="manche"><b>${w[0] && w[1] ? 'La belle' : 'Revanche'}</b> ${esc(dite(w))}</p>` : '';
     $('#fil').innerHTML = fil.length ? `<section class="carte pile"><div class="rang entre"><h2>Parties jouées</h2><button class="b lien" data-a="fil-vider">Effacer</button></div><ol class="fil">${fil.map((x, i) => { const N = x.n || (n > 1 ? ['Nous', 'Eux'] : ['Joueur 1', 'Joueur 2']); return `<li><span>Partie ${i + 1}</span><b class="${x.g === 0 && !x.arret ? 'g' : ''}">${esc(N[0])} ${x.s[0]}</b><b class="${x.g === 1 && !x.arret ? 'g' : ''}">${esc(N[1])} ${x.s[1]}</b>${x.arret ? '<small>arrêtée</small>' : ''}</li>`; }).reverse().join('')}</ol></section>` : '';
   };
-  const feuille = () => { window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: oJeu(), cible: libre.cible, noms: [nom(0), nom(1)], max: maxMene(e), couleur: couleur(e), f: libre.f, libre: true, apres, suite, change: f => { libre.f = f; sauver(); noterFil(); dFil(); if (compter()) toast('Partie ajoutée au tableau de Monjbar.'); },
+  const feuille = () => { window.Marque.ouvrir($('#mq'), { type: M.feuilleDe(e), o: oJeu(), cible: libre.cible, noms: [nom(0), nom(1)], max: maxMene(e), couleur: couleur(e), f: libre.f, libre: true, apres, suite, change: f => { if (!libre.f.length && f.length) compteJeu(nomCompte(jeu, v), 'partie', libre.id); libre.f = f; sauver(); noterFil(); dFil(); if (compter()) toast('Partie ajoutée au tableau de Monjbar.'); },
     neuve: async () => { const r = calc(); if (await confirmer('Nouvelle partie ?', `Celle-ci s’arrête là. Son score, ${r.s[0]} à ${r.s[1]}, est gardé dans la liste.`, 'Oui, nouvelle partie')) { noterFil(true); suite(false); } } }); dFil(); };
   const ed = () => ({ ...e, o: libre.o, p: { ...e.p, cible: libre.cible } });
   const champN = (i, m) => `<input type="text" data-joueur maxlength="40" autocomplete="off" data-l="${i}" data-m="${m}" value="${esc(libre.eq[i][m])}" placeholder="Joueur ${(libre.eq[i].length > 1 ? m : i) + 1}" aria-label="Joueur ${m + 1}, ${i ? 'deuxième' : 'première'} équipe">`;
@@ -412,6 +416,7 @@ function vTarot(v) {
   const kc = cleForme('tarot'), N = ['3', '4', '5'];
   if (!N.includes(v)) { let d = ''; try { d = localStorage.getItem(kc); } catch (x) {} location.replace('#/marque/tarot/' + (N.includes(d) ? d : '4')); return; }
   try { localStorage.setItem(kc, v); } catch (x) {}
+  compteJeu('tarot', 'ouvert');
   const n = +v, js = J.JEUX.tarot, k = 'monjaux-libre:tarot' + v, kf = 'monjaux-fil:tarot' + v, s = lireK(k, {});
   let fil = lireK(kf, []); if (!Array.isArray(fil)) fil = [];
   libre = { noms: Array.from({ length: n }, (_, i) => B.propre(Array.isArray(s.noms) ? s.noms[i] : '')), f: Array.isArray(s.f) ? s.f : [], id: s.id || M.uid(), t: s.t || 0, lieu: B.dernier() };
@@ -425,7 +430,7 @@ function vTarot(v) {
   const etat = () => { const p = $('#tqe'); if (!p) return; const L = libre.noms.map(B.propre), m = n - libre.f.length; p.textContent = L.some(x => !x) ? 'Avec tous les prénoms, la partie rapporte des Pélicoins.' : new Set(L.map(B.cleNom)).size < n ? 'Le même prénom est écrit deux fois : la partie ne compte pas dans le tableau.' : m > 0 ? `Encore ${m > 1 ? m + ' donnes' : 'une donne'} et la partie entre au tableau de Monjbar.` : 'La partie est au tableau de Monjbar. Celui qui est en tête la gagne.'; };
   const dFil = () => { $('#fil').innerHTML = fil.length ? `<section class="carte pile"><div class="rang entre"><h2>Parties jouées</h2><button class="b lien" data-a="fil-vider">Effacer</button></div><ol class="fil">${fil.map((x, i) => { const max = Math.max(...x.s); return `<li><span>Partie ${i + 1}</span>${x.s.map((p, j) => [p, j]).sort((a, b) => b[0] - a[0]).map(([p, j]) => `<b class="${p === max ? 'g' : ''}">${esc(x.n[j])} ${p < 0 ? '−' : ''}${Math.abs(p)}</b>`).join('')}</li>`; }).reverse().join('')}</ol></section>` : ''; };
   const feuille = () => window.Marque.tarot($('#mq'), { n, noms: libre.noms.slice(), f: libre.f, couleur: js.couleur,
-    change: f => { if (!libre.f.length && f.length) libre.t = Date.now(); libre.f = f; sauver(); const c = compter(); etat(); if (c && f.length === n) toast('Partie ajoutée au tableau de Monjbar.'); },
+    change: f => { if (!libre.f.length && f.length) { libre.t = Date.now(); compteJeu('tarot', 'partie', libre.id); } libre.f = f; sauver(); const c = compter(); etat(); if (c && f.length === n) toast('Partie ajoutée au tableau de Monjbar.'); },
     neuve: async () => { if (!await confirmer('Nouvelle partie ?', 'Celle-ci s’arrête là. Ses scores sont gardés dans la liste, et les prénoms restent.', 'Oui, nouvelle partie')) return; const sc = calc().s, mx = Math.max(...sc); if (libre.f.length && sc.filter(x => x === mx).length === 1) window.Marque.confettis(); fil.push({ t: libre.t || Date.now(), n: libre.noms.map((_, i) => nom(i)), s: sc }); fil = fil.slice(-40); ecrire(kf, fil); libre.id = M.uid(); libre.f = []; libre.t = 0; sauver(); feuille(); dFil(); etat(); window.scrollTo(0, 0); } });
   vue.innerHTML = `${entete(esc(js.nom), { retour: ['#/', 'Accueil'] })}
   <nav class="formes" aria-label="Combien êtes-vous ?">${[['3', '24 cartes chacun'], ['4', '18 cartes chacun'], ['5', 'On appelle un roi']].map(([x, t]) => `<a href="#/marque/tarot/${x}" ${x === v ? 'aria-current="true"' : ''}><b>À ${x}</b><span>${t}</span></a>`).join('')}</nav>
@@ -699,7 +704,7 @@ const A = {
   prec() { D.n--; D.err = ''; scrollTo(0, 0); },
   format(x, b) { const c = courant(), t = c || D.c, e = t.epreuves[+b.dataset.i]; const f = () => { const r = M.conseiller(t, e, M.actifs(t).length); e.p.finale = 0; if (r.format === x) Object.assign(e.p, r); e.p.format = x; }; if (c) changer(c, f); else { f(); D.touche[e.id] = 1; } },
   simul(x) { D.simul = !!x; },
-  creer(x) { const c = D.c; c.nom = c.nom.trim() || 'Concours'; try { if (x) (D.simul ? c.epreuves : c.epreuves.slice(0, 1)).forEach(e => M.lancer(c, e)); } catch (e) { D.err = e.message; return; } B.choisir(c.lieu); garder(c); D = null; epi = 0; onglet = 'matchs'; annul = []; location.hash = '#/c/' + c.id; return false; },
+  creer(x) { const c = D.c; c.nom = c.nom.trim() || 'Concours'; try { if (x) (D.simul ? c.epreuves : c.epreuves.slice(0, 1)).forEach(e => M.lancer(c, e)); } catch (e) { D.err = e.message; return; } B.choisir(c.lieu); garder(c); c.epreuves.forEach(e => compteJeu(nomCompte(e.jeu, e.variante), 'concours', c.id)); D = null; epi = 0; onglet = 'matchs'; annul = []; location.hash = '#/c/' + c.id; return false; },
   tete(x) { const c = courant(), f = L => { const p = L.find(q => q.id === x); if (p) p.tete = !p.tete; }; if (c) changer(c, () => f(c.participants)); else f(D.tirage ? D.seuls : D.c.participants); },
   retirer(x) {
     const c = courant();
