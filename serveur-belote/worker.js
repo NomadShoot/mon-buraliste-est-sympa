@@ -62,19 +62,19 @@ export class Table extends DurableObject {
   /* Ce qu'un joueur a le droit de voir, tourné pour qu'il soit toujours en bas (place 0) et son équipe en premier. */
   vue(v, ev, presents) {
     const t = this.t, e = t.e, d = v < 0 ? 0 : v, r = j => (j < 0 ? j : (j - d + 4) % 4), q = A => (d & 1 ? [A[1], A[0]] : [A[0], A[1]]), qe = x => (x < 0 ? x : x ^ (d & 1)), tour = A => [0, 1, 2, 3].map(k => A[(k + d) % 4]);
-    const res = x => x && { issue: x.issue, plis: q(x.plis), bel: q(x.bel), ann: q(x.ann || [0, 0]), tot: q(x.tot), marque: q(x.marque), capot: qe(x.capot), verse: x.verse, litige: x.litige };
+    const res = x => x && { issue: x.issue, plis: q(x.plis), bel: q(x.bel), ann: q(x.ann || [0, 0]), tot: q(x.tot), marque: q(x.marque), capot: qe(x.capot), verse: x.verse, litige: x.litige, contrat: x.contrat, coef: x.coef };
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c }));
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
-    const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, yeux: this.yeux(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
+    const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
       places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id) } : null)),
       noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id) } : { nom: ORDIS[k], ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
     if (e && t.phase === 'jeu') {
       const jeu = e.phase === 'encheres' || e.phase === 'jeu' || e.phase === 'finDonne' || e.phase === 'finPartie';
-      m.e = { v: 1, ann: !!e.ann, cible: e.cible, scores: q(e.scores), litige: e.litige, donneur: r(e.donneur), phase: e.phase, gagnant: e.gagnant === undefined ? undefined : qe(e.gagnant),
-        donnes: e.donnes.map(x => ({ p: r(x.p), a: x.a, m: q(x.m), i: x.i, c: qe(x.c) })) };
+      m.e = { v: 1, jeu: e.jeu, ann: !!e.ann, cible: e.cible, scores: q(e.scores), litige: e.litige, donneur: r(e.donneur), phase: e.phase, gagnant: e.gagnant === undefined ? undefined : qe(e.gagnant),
+        donnes: e.donnes.map(x => ({ p: r(x.p), a: x.a, m: q(x.m), i: x.i, c: qe(x.c), v: x.v, k: x.k })) };
       if (jeu && e.mains) Object.assign(m.e, { tour: e.tour, parle: r(e.parle), passes: e.passes, preneur: r(e.preneur), atout: e.atout, retourne: e.retourne, aQui: r(e.aQui), dit: e.dit, belote: e.dit ? r(e.belote) : -1,
-        pli: pli(e.pli), joues: e.joues, ch: tour(e.ch), talon: [], pts: [0, 0], nb: q(e.nb), dernier: e.dernier && { pli: pli(e.dernier.pli), g: r(e.dernier.g) }, res: res(e.res), anVu: an(e.anVu), anMoi: e.an && v >= 0 ? e.an.j[v] : [],
+        pli: pli(e.pli), joues: e.joues, ch: tour(e.ch), talon: [], pts: [0, 0], nb: q(e.nb), dernier: e.dernier && { pli: pli(e.dernier.pli), g: r(e.dernier.g) }, res: res(e.res), ench: e.ench ? Object.assign({}, e.ench, { j: r(e.ench.j), par: e.ench.par === undefined ? undefined : r(e.ench.par) }) : undefined, anVu: an(e.anVu), anMoi: e.an && v >= 0 ? e.an.j[v] : [],
         paroles: e.paroles.map(x => ({ j: r(x.j), tour: x.tour, a: x.a })), mains: tour(e.mains).map((M, k) => (k === 0 && v >= 0 ? M : M.map(() => ''))) });
     }
     m.ev = (ev || []).map(x => Object.assign({}, x, x.j === undefined ? null : { j: r(x.j) }, x.g === undefined ? null : { g: r(x.g) }, x.pli ? { pli: pli(x.pli) } : null, x.res ? { res: res(x.res) } : null, x.an ? { an: an(x.an) } : null));
@@ -96,8 +96,8 @@ export class Table extends DurableObject {
     t.echeance = Date.now() + d; await this.ecrire(); await this.ctx.storage.setAlarm(t.echeance);
   }
   async demarrer(cible, suite) {
-    const t = this.t; if (!suite) t.serie = { v: [0, 0] };
-    t.phase = 'jeu'; t.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !t.pub && !!t.ann }); B.donner(t.e, rng);
+    const t = this.t; if (!suite) t.serie = { v: [0, 0] }; if (!t.pub && t.jeu === 'coinche') cible = 2000;
+    t.phase = 'jeu'; t.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !t.pub && !!t.ann, jeu: !t.pub && t.jeu === 'coinche' ? 'coinche' : 'belote' }); B.donner(t.e, rng);
     await this.planifier(1500); this.diffuser([{ t: 'donne' }]); await this.signaler();
   }
   /* Après un coup : compter la partie gagnée, prévenir tout le monde, prévoir la suite. */
@@ -137,6 +137,7 @@ export class Table extends DurableObject {
     const att = ws.deserializeAttachment(), id = att.id, v = this.siege(id), e = t.e; if (att.spec) return; t.vu = Date.now();
     /* Table entre amis : celui qui l'a créée décide si on peut la regarder depuis la liste des tables. */
     /* Table entre amis : avant de lancer, celui qui l'a créée choisit si la partie compte les annonces. */
+    if (m.a === 'jeu') { if (t.pub || t.hote !== id || t.phase !== 'salon') return; t.jeu = m.x === 'coinche' ? 'coinche' : 'belote'; await this.ecrire(); this.diffuser([]); return; }
     if (m.a === 'ann') { if (t.pub || t.hote !== id || t.phase !== 'salon') return; t.ann = !!m.x; await this.ecrire(); this.diffuser([]); return; }
     if (m.a === 'vis') { if (t.pub || t.hote !== id) return; t.vis = !!m.x; await this.ecrire(); this.diffuser([]); await this.signaler(); return; }
     /* Conversation de vive voix, entre amis seulement : le serveur dit qui a ouvert son micro et passe les messages de mise en relation ; la voix va d'un joueur à l'autre, jamais par ici. */

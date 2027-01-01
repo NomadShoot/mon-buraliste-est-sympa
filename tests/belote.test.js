@@ -127,6 +127,50 @@ test('annonces : une partie entière, dites au premier pli, montrées au deuxiè
   assert(dites > 10 && vues > 10);
   const e = B.nouvelle({}); B.donner(e, B.hasard(3)); while (e.phase === 'encheres') B.encherir(e, e.tour === 1 ? e.retourne[0] : 'passe'); assert.strictEqual(e.an, null, 'sans annonces par défaut');
 });
+/* La coinche : règlement FF Belote de la belote contrée. */
+test('coinche : les enchères', () => {
+  const e = B.nouvelle({ jeu: 'coinche', donneur: 3 }); B.donner(e, B.hasard(5));
+  assert.deepStrictEqual(e.mains.map(m => m.length), [8, 8, 8, 8]); assert.strictEqual(e.parle, 0);
+  assert.deepStrictEqual(B.permisC(e), { min: 80, contre: false, surcontre: false });
+  assert.throws(() => B.encherir(e, '70:P')); assert.throws(() => B.encherir(e, '85:P')); assert.throws(() => B.encherir(e, 'contre'));
+  B.encherir(e, '90:C'); assert.deepStrictEqual(B.permisC(e), { min: 100, contre: true, surcontre: false });
+  assert.throws(() => B.encherir(e, '90:P'), 'il faut monter');
+  B.encherir(e, 'passe'); assert.strictEqual(B.permisC(e).contre, false, 'on ne contre pas son partenaire');
+  B.encherir(e, '120:T'); B.encherir(e, 'contre'); assert.deepStrictEqual(B.permisC(e), { min: 0, contre: false, surcontre: true });
+  assert.throws(() => B.encherir(e, '130:P'), 'après un contre, plus de contrat');
+  B.encherir(e, 'passe'); assert.strictEqual(B.permisC(e).surcontre, false); B.encherir(e, 'passe'); assert.strictEqual(e.phase, 'encheres');
+  B.encherir(e, 'surcontre'); assert.strictEqual(e.phase, 'jeu'); assert.strictEqual(e.preneur, 2); assert.strictEqual(e.atout, 'T'); assert.strictEqual(e.ench.coef, 4); assert.strictEqual(e.aQui, 0);
+  const f = B.nouvelle({ jeu: 'coinche' }); B.donner(f, B.hasard(6)); B.encherir(f, '160:P'); assert.strictEqual(B.permisC(f).min, 250); B.encherir(f, 'capot:K'); assert.strictEqual(B.permisC(f).min, 0);
+  B.encherir(f, 'passe'); B.encherir(f, 'passe'); B.encherir(f, 'passe'); assert.strictEqual(f.phase, 'jeu', 'trois passes ferment les enchères');
+  const g = B.nouvelle({ jeu: 'coinche', donneur: 1 }); B.donner(g, B.hasard(7)); for (let k = 0; k < 4; k++) B.encherir(g, 'passe'); assert.strictEqual(g.phase, 'passee'); assert.strictEqual(g.donneur, 2);
+});
+test('coinche : le compte en points faits + contrat', () => {
+  const C = (pts, nb, v, coef, bel) => B.compterC(pts, nb, { v, a: 'P', j: 0, coef: coef || 1 }, bel === undefined ? -1 : bel).marque;
+  assert.deepStrictEqual(C([110, 52], [5, 3], 80), [190, 50], 'réussi : points faits + contrat');
+  assert.deepStrictEqual(C([89, 73], [5, 3], 90), [0, 250], '89 pour 90 demandés : chuté, l’arrondi ne sauve pas');
+  assert.deepStrictEqual(C([72, 90], [4, 4], 90, 1, 0), [180, 90], 'la belote permet de réaliser le contrat');
+  assert.deepStrictEqual(C([60, 102], [3, 5], 100, 1, 0), [0, 280], 'chuté : la belote va à la défense');
+  assert.deepStrictEqual(C([120, 42], [6, 2], 100, 2), [520, 0], 'contré et réussi : (160 + 100) × 2');
+  assert.deepStrictEqual(C([70, 92], [3, 5], 100, 2), [0, 520]); assert.deepStrictEqual(C([70, 92], [3, 5], 100, 4), [0, 1040]);
+  assert.deepStrictEqual(C([162, 0], [8, 0], 100), [350, 0], 'capot non demandé : 250 + le contrat');
+  assert.deepStrictEqual(C([162, 0], [8, 0], 250), [500, 0]); assert.deepStrictEqual(C([150, 12], [7, 1], 250), [0, 500]); assert.deepStrictEqual(C([150, 12], [7, 1], 250, 2), [0, 1000]);
+  assert.deepStrictEqual(C([162, 0], [8, 0], 250, 4, 3), [2000, 20], 'l’équipe capot garde sa belote');
+});
+test('coinche : on n’est pas obligé de sous-couper un adversaire', () => {
+  const pli = [{ j: 1, c: 'KA' }, { j: 2, c: 'P9' }], main = ['P7', 'P8', 'CA', 'TX'];
+  assert.deepStrictEqual(B.jouables(main, pli, 'P').sort(), ['P7', 'P8'], 'belote : il faut mettre un atout, même plus petit');
+  assert.deepStrictEqual(B.jouables(main, pli, 'P', true).sort(), ['CA', 'P7', 'P8', 'TX'], 'contrée : on joue ce qu’on veut');
+  assert.deepStrictEqual(B.jouables(['PV', 'P8', 'CA'], pli, 'P', true), ['PV'], 'mais on monte si on peut');
+  assert.deepStrictEqual(B.jouables(main, [{ j: 1, c: 'KA' }], 'P', true).sort(), ['P7', 'P8'], 'personne n’a coupé : il faut couper');
+});
+test('coinche : des donnes entières', () => {
+  for (let g = 1; g <= 25; g++) {
+    const e = B.nouvelle({ cible: 1e9, jeu: 'coinche', donneur: g % 4 }); B.donner(e, B.hasard(g)); const rng = B.hasard(g);
+    while (e.phase === 'encheres') B.encherir(e, B.parler(e, e.parle, rng, { mondes: 4 })); if (e.phase === 'passee') continue;
+    while (e.phase === 'jeu') B.jouer(e, B.choisir(e, e.aQui, rng, { mondes: 3, ms: 1e6 }));
+    const r = e.res; assert.strictEqual(e.pts[0] + e.pts[1], 162); assert(r.marque[0] % 10 === 0 && r.marque[1] % 10 === 0); assert(r.issue === 'fait' || r.marque[B.equipe(e.preneur)] === 0);
+  }
+});
 /* Les mêmes donnes jouées deux fois, en changeant l'équipe qui joue fort : le hasard des cartes s'annule. */
 test('le jeu fort bat le jeu simple', () => {
   let a = 0, b = 0;

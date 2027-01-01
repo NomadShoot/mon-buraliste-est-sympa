@@ -248,3 +248,10 @@ body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
 .ecran .fiche{width:min(640px,100%);font-size:clamp(15px,1.5vw,20px);justify-items:center;text-align:center}.ecran .fiche .tables{width:100%;text-align:left}
 .ecran .fiche img{width:84px}.ecran .etat{display:none}
 .qr{width:min(200px,26dvh);background:#fff;padding:10px;border-radius:14px}.qr svg{display:block;width:100%;height:auto}
+
+/* la coinche : le contrat au milieu, le choix du contrat */
+.retourne p.contrat{font-size:15px;padding:8px 16px;text-align:center;border-radius:16px;max-width:min(300px,86%)}.retourne p.contrat b{color:var(--dore)}.retourne p.contrat .k{margin-left:2px}
+.dit .k{width:1.05em;height:1.05em;background:#fffdf8;border-radius:4px;padding:1.5px;margin-left:2px;vertical-align:-.2em}
+.choix5{grid-template-columns:repeat(5,minmax(0,1fr))}.choix5 button{font-variant-numeric:tabular-nums;padding:0 2px}
+.fiche .choix2{margin-top:-2px}
+.choix2 button[aria-pressed=true] .rg,.choix2 button[aria-pressed=true] .nr{color:#fff}
