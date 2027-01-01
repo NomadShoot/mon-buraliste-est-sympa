@@ -95,7 +95,7 @@ export class Table extends DurableObject {
   }
   diffuser(ev) {
     const p = this.presents();
-    for (const w of this.ctx.getWebSockets()) { try { const a = w.deserializeAttachment(), m = this.vue(this.place(a), ev, p); if (a && a.spec) m.spec = true; if (a && m.moi < 0) m.poste = this.poste(a); w.send(JSON.stringify(m)); } catch (x) {} }
+    for (const w of this.ctx.getWebSockets()) { try { const a = w.deserializeAttachment(), m = this.vue(this.place(a), ev, p); if (a && a.spec) { m.spec = true; m.code = ''; } if (a && m.moi < 0) m.poste = this.poste(a); w.send(JSON.stringify(m)); } catch (x) {} }
   }
   /* Le prochain réveil : l'ordinateur joue vite, un joueur a du temps, un absent est remplacé après quelques secondes. */
   async planifier(pause, garder) {
@@ -165,7 +165,8 @@ export class Table extends DurableObject {
     /* Conversation de vive voix, entre amis seulement : le serveur dit qui a ouvert son micro et passe les messages de mise en relation ; la voix va d'un joueur à l'autre, jamais par ici. */
     if (m.a === 'voix') {
       if (t.pub) return; const x = [0, 1, 2].includes(m.x) ? m.x : 0;
-      if (v < 0) { /* un spectateur : il lui faut une des quatre places de parole, et la partie doit être lancée */
+      if (v < 0) { /* un spectateur : il lui faut une des quatre places de parole, et la partie doit être lancée. Venu par la liste des tables, c'est un inconnu : il regarde sans parler. */
+        if (att.spec) return;
         if (x && !(att.ps >= 4)) { if (t.phase !== 'jeu') return; const pris = this.voix(), k = [4, 5, 6, 7].find(i => !pris[i]); if (!k) { try { ws.send(JSON.stringify({ t: 'voixPleine' })); } catch (y) {} return; } att.ps = k; }
         if (!x) delete att.ps;
       }
