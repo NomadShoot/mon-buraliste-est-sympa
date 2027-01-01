@@ -107,7 +107,7 @@ const manche = () => { const v = serie().v, e = cur(); return v[0] + v[1] === 0 
 function dScore() {
   const e = cur(), s = e ? e.scores : [0, 0], m = manche();
   const vu = dScore.vu || s; dScore.vu = s.slice();
-  $('#score').innerHTML = `<span>Nous</span><span>Eux</span><b class="${s[0] > vu[0] ? 'bouge' : ''}">${nb(s[0])}</b><b class="${s[1] > vu[1] ? 'bouge' : ''}">${nb(s[1])}</b><small>${m ? m + ' · ' : ''}Partie en ${nb(e ? e.cible : 1001)}${s[0] !== s[1] ? ' · écart ' + nb(Math.abs(s[0] - s[1])) : ''}</small>`;
+  $('#score').innerHTML = `<span>Nous</span><span>Eux</span><b class="${s[0] > vu[0] ? 'bouge' : ''}">${nb(s[0])}</b><b class="${s[1] > vu[1] ? 'bouge' : ''}">${nb(s[1])}</b><small>${m ? m + ' · ' : ''}Partie en ${nb(e ? e.cible : base())}${s[0] !== s[1] ? ' · écart ' + nb(Math.abs(s[0] - s[1])) : ''}</small>`;
 }
 function dSieges() {
   const e = cur(), paroles = {};
@@ -191,7 +191,7 @@ function compteSuite(reste, fin) {
   const pas = () => { if (attente !== a || voile.hidden) { clearInterval(tSuite); return; } const s = reste(), b = voile.querySelector('[data-v="suite"]'); if (b) b.textContent = 'Donne suivante' + (s > 0 ? ' · ' + s + ' s' : ''); if (s <= 0 && fin) { clearInterval(tSuite); fin(); } };
   pas(); tSuite = setInterval(pas, 500);
 }
-const base = () => (etat.regl.cible === 501 ? 501 : 1001);
+const base = () => (etat.regl.cible === 1001 ? 1001 : 501); /* d'origine, la partie est en 501 */
 /* Le conseil : à plusieurs comme avant ; contre l'ordinateur, au niveau tranquille seulement, et si le joueur ne l'a pas coupé. */
 const aideOk = () => !!L || (!etat.regl.fort && etat.regl.aide !== false);
 function toutDessiner() { dScore(); dSieges(); dCentre(); dMain(); dActions(); }
