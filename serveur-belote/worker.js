@@ -20,9 +20,12 @@ const IA = { mondes: 14 };
 const masque = n => { const a = Array.from(String(n || '')); return a.length ? a[0] + '****' + (a.length > 1 ? a[a.length - 1] : '') : '****'; };
 
 export class Table extends DurableObject {
+  /* Le battement de cœur : la page envoie « ping » toutes les dix secondes, la réponse part sans réveiller la table. */
+  constructor(ctx, env) { super(ctx, env); try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); } catch (x) {} }
   async lire() { if (this.t === undefined) this.t = (await this.ctx.storage.get('t')) || null; return this.t; }
   async ecrire() { await this.ctx.storage.put('t', this.t); }
-  presents() { const s = new Set(); for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (a && !a.spec) s.add(a.id); } return s; }
+  /* Qui est là : une page qui battait et ne bat plus depuis 35 secondes (tunnel, téléphone en veille) compte comme absente, même si sa connexion n'est pas encore fermée. */
+  presents() { const s = new Set(); for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (!a || a.spec) continue; let d = null; try { d = this.ctx.getWebSocketAutoResponseTimestamp(w); } catch (x) {} if (d && Date.now() - d.getTime() > 35000) continue; s.add(a.id); } return s; }
   place(a) { return !a || a.spec ? -1 : this.siege(a.id); }
   yeux() { let n = 0; for (const w of this.ctx.getWebSockets()) if (this.place(w.deserializeAttachment()) < 0) n++; return n; }
   /* Dire au salon où en est la table : il tient la liste des tables à regarder et celle des parties terminées. Une panne ici ne doit jamais gêner le jeu. */
@@ -54,6 +57,7 @@ export class Table extends DurableObject {
     if (spec) { this.diffuser([]); return new Response(null, { status: 101, webSocket: paire[0] }); }
     t.vu = Date.now();
     if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = t.sieges.indexOf(null); if (s >= 0) t.sieges[s] = { id, le: Date.now(), nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; }
+    { const k = this.siege(id); if (k >= 0) { t.sieges[k].abs = 0; t.sieges[k].lent = 0; } }
     if (!t.pub && (!t.hote || (t.hote !== id && !this.presents().has(t.hote) && t.phase === 'salon'))) t.hote = id;
     await this.planifier(0, true); this.diffuser([]); if (t.phase === 'jeu') await this.signaler();
     return new Response(null, { status: 101, webSocket: paire[0] });
@@ -90,7 +94,7 @@ export class Table extends DurableObject {
     if (t.phase === 'salon') d = t.pub ? Math.max(0, t.debut - Date.now()) : OUBLI;
     else if (!t.sieges.some(s => s && p.has(s.id))) d = OUBLI;
     else if (e.phase === 'attente' || e.phase === 'passee') d = 1800;
-    else if (e.phase === 'encheres' || e.phase === 'jeu') { const s = t.sieges[e.phase === 'encheres' ? e.parle : e.aQui]; d = !s ? 1000 + (pause || 0) : p.has(s.id) ? (t.pub ? 30000 : 45000) + (pause || 0) : 8000; if (garder && s && p.has(s.id) && t.echeance > Date.now() && t.tourDe === s.id) d = t.echeance - Date.now(); t.tourDe = s ? s.id : ''; }
+    else if (e.phase === 'encheres' || e.phase === 'jeu') { const s = t.sieges[e.phase === 'encheres' ? e.parle : e.aQui]; d = !s ? 1000 + (pause || 0) : p.has(s.id) ? (s.lent ? 12000 : t.pub ? 30000 : 45000) + (pause || 0) : s.abs ? 2500 : 8000; if (garder && s && p.has(s.id) && t.echeance > Date.now() && t.tourDe === s.id) d = t.echeance - Date.now(); t.tourDe = s ? s.id : ''; }
     else if (e.phase === 'finDonne') d = garder && t.echeance > Date.now() ? t.echeance - Date.now() : 25000;
     else d = OUBLI;
     t.echeance = Date.now() + d; await this.ecrire(); await this.ctx.storage.setAlarm(t.echeance);
@@ -124,6 +128,8 @@ export class Table extends DurableObject {
       if (n === 3) { const k = t.sieges.reduce((m, s, i) => (s && (m < 0 || s.le > t.sieges[m].le) ? i : m), -1), id = t.sieges[k].id; t.sieges[k] = null; for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment().id === id) { try { w.send(JSON.stringify({ t: 'ailleurs' })); w.close(1000, 'ailleurs'); } catch (x) {} } }
       await this.demarrer(1001); return;
     }
+    /* Le temps est écoulé : l'ordinateur joue ce coup à la place du joueur. Absent, ses coups suivants partent vite ; présent mais trop lent, il n'a plus que 12 secondes, jusqu'à ce qu'il rejoue lui-même. */
+    if (e.phase === 'encheres' || e.phase === 'jeu') { const s = t.sieges[e.phase === 'encheres' ? e.parle : e.aQui]; if (s) { if (this.presents().has(s.id)) s.lent = 1; else s.abs = 1; } }
     let ev = [];
     if (e.phase === 'attente' || e.phase === 'passee' || e.phase === 'finDonne') { B.donner(e, rng); ev = [{ t: 'donne' }]; }
     else if (e.phase === 'encheres') ev = B.encherir(e, B.parler(e, e.parle, rng, IA));
@@ -157,6 +163,7 @@ export class Table extends DurableObject {
       if (t.phase !== 'salon' || t.pub || v < 0 || (t.hote !== id && this.presents().has(t.hote)) || !PERMIS.includes(t.sieges.filter(Boolean).length)) return; await this.demarrer(1001);
     } else if (!e || t.phase !== 'jeu' || v < 0) return;
     else if (m.a === 'enchere' || m.a === 'carte') {
+      t.sieges[v].lent = 0; t.sieges[v].abs = 0;
       let ev; try { if (m.a === 'enchere') { if (e.phase !== 'encheres' || e.parle !== v) return; ev = B.encherir(e, String(m.x)); } else { if (e.phase !== 'jeu' || e.aQui !== v) return; ev = B.jouer(e, String(m.x)); } } catch (x) { this.diffuser([]); return; }
       await this.suite(ev);
     } else if (m.a === 'suite') { if (e.phase !== 'finDonne') return; B.donner(e, rng); await this.suite([{ t: 'donne' }]); }

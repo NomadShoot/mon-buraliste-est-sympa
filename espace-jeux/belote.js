@@ -305,7 +305,7 @@ function accueil() {
   ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>${C ? 'Coinche' : 'Belote'}</h2>
     <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>
     <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
-    <div class="pile"><button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
+    <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
     <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button></div>
     <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et un conseil est toujours disponible.</p>
     <button type="button" class="raz" data-m="regles">Les règles en deux minutes</button>`);
@@ -443,7 +443,7 @@ async function ouvrirTable(hasard) {
 }
 async function rejoindre(code, sur) {
   code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) { toast('Le code a 6 lettres ou chiffres.'); return; }
-  if (!sur) { try { const r = await fetch(HTTP + '/t/' + code); if (r.status === 404) { history.replaceState(null, '', location.pathname); toast('Cette table n’existe plus.'); if (!L) revenir(); return; } } catch (x) { toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); if (!L) revenir(); return; } }
+  if (!sur) { try { const r = await fetch(HTTP + '/t/' + code); if (r.status === 404) { history.replaceState(null, '', location.pathname); if (etat.table && etat.table.code === code) { etat.table = null; sauver(); } toast('Cette table n’existe plus.'); if (!L) revenir(); return; } } catch (x) { toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); if (!L) revenir(); return; } }
   quitter(true); jeton++; attente = null; if (dlg.open) dlg.close();
   L = { code, e: null, d: null, file: Promise.resolve(), essais: 0, ferme: false, pose: '', fin: 0 };
   history.replaceState(null, '', '#t=' + code); centre.innerHTML = ''; zMain.innerHTML = ''; zAct.innerHTML = '';
@@ -451,16 +451,27 @@ async function rejoindre(code, sur) {
 }
 function brancher() {
   const l = L, ws = new WebSocket(`${WSS}${l.oeil ? '/v/' + l.oeil : '/t/' + l.code}?id=${monId()}&nom=${encodeURIComponent(etat.nom || '')}`); l.ws = ws;
-  ws.onopen = () => { l.essais = 0; Object.keys(V.pcs).forEach(voixFermer); };
-  ws.onmessage = m => { if (L !== l) return; let d; try { d = JSON.parse(m.data); } catch (x) { return; } l.file = l.file.then(() => traiter(l, d)).catch(x => { if (LOCAL) console.error('traiter', x && x.stack); }); };
+  ws.onopen = () => { l.essais = 0; l.vie = Date.now(); Object.keys(V.pcs).forEach(voixFermer); try { ws.send('ping'); } catch (x) {} };
+  ws.onmessage = m => { if (L !== l) return; l.vie = Date.now(); if (m.data === 'pong') { l.bat = true; return; } if (l.perdu) { l.perdu = 0; reseau(''); if (l.d && l.d.assis) toast('Vous êtes de retour à la table.'); } let d; try { d = JSON.parse(m.data); } catch (x) { return; } l.file = l.file.then(() => traiter(l, d)).catch(x => { if (LOCAL) console.error('traiter', x && x.stack); }); };
   ws.onclose = () => {
-    if (L !== l || l.ferme) return; const n = ++l.essais;
-    if (n > 8 || (!l.d && n > 2)) { quitter(true); toast(l.d ? 'La connexion est perdue.' : l.oeil ? 'Cette partie est terminée.' : 'Impossible de rejoindre cette table.'); revenir(); return; }
-    if (l.d) toast('Connexion perdue, on réessaie…'); setTimeout(() => { if (L === l && !l.ferme) brancher(); }, Math.min(8000, 700 * n));
+    if (L !== l || l.ferme || l.ws !== ws) return; const n = ++l.essais; if (l.d && !l.perdu) l.perdu = Date.now();
+    /* Tunnel, ascenseur, téléphone en veille : on réessaie pendant dix minutes, la place reste gardée et l'ordinateur joue en attendant. */
+    if ((l.d && Date.now() - l.perdu > 600000) || (!l.d && n > 2)) { reseau(''); quitter(true); toast(l.d ? 'La connexion est perdue.' : l.oeil ? 'Cette partie est terminée.' : 'Impossible de rejoindre cette table.'); revenir(); return; }
+    if (l.d) reseau(l.d.assis && l.e ? 'Connexion perdue. On vous reconnecte… L’ordinateur joue pour vous en attendant, votre place est gardée.' : 'Connexion perdue. On vous reconnecte…');
+    if (l.code && n % 3 === 0) fetch(HTTP + '/t/' + l.code).then(r => { if (r.status === 404 && L === l) { quitter(true); etat.table = null; sauver(); toast('Cette table n’existe plus.'); revenir(); } }).catch(() => {});
+    clearTimeout(l.tRe); l.tRe = setTimeout(() => { if (L === l && !l.ferme) brancher(); }, Math.min(5000, 600 * n));
   };
 }
+/* Le bandeau « connexion perdue », et tout ce qui relance la connexion sans attendre : le réseau qui revient, la page qui revient devant, une connexion muette depuis 25 secondes. */
+function reseau(t) { let z = $('#reseau'); if (!t) { if (z) z.remove(); return; } if (!z) { z = document.createElement('div'); z.id = 'reseau'; z.setAttribute('role', 'status'); document.body.appendChild(z); } z.textContent = t; }
+function relancer() { const l = L; if (!l || l.ferme || !l.ws) return; if (l.ws.readyState === 1 || l.ws.readyState === 0) return; clearTimeout(l.tRe); brancher(); }
+function couper(l) { const ws = l.ws, f = ws.onclose; ws.onclose = null; try { ws.close(); } catch (x) {} if (f) f(); }
+addEventListener('online', relancer); addEventListener('pageshow', relancer);
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; const l = L; if (l && l.ws && l.ws.readyState === 1 && l.bat && Date.now() - l.vie > 15000) couper(l); else relancer(); });
+addEventListener('offline', () => { const l = L; if (l && l.d && l.ws && l.ws.readyState === 1) couper(l); });
+setInterval(() => { const l = L; if (!l || l.ferme || !l.ws || l.ws.readyState !== 1) return; if (l.bat && Date.now() - l.vie > 25000) { couper(l); return; } try { l.ws.send('ping'); } catch (x) {} }, 10000);
 function quitter(silence) {
-  if (!L) return; const l = L; voixQuitter(true); l.ferme = true; clearInterval(tChrono);
+  if (!L) return; const l = L; voixQuitter(true); l.ferme = true; clearInterval(tChrono); clearTimeout(l.tRe); reseau(''); if (!silence && etat.table) { etat.table = null; sauver(); }
   try { if (!silence) l.ws.send(JSON.stringify({ a: 'lever' })); l.ws.close(); } catch (x) {}
   L = null; attente = null; $('#bVoix').hidden = true; NOMS = SOLO.slice(); ORDI = [0, 0, 0, 0]; LOIN = [0, 0, 0, 0]; if (!ECRAN) history.replaceState(null, '', location.pathname);
 }
@@ -498,7 +509,10 @@ async function traiter(l, d) {
   if (d.t === 'refus') { toast('On joue à 2 ou à 4, pas à 3 : cette place reste à l’ordinateur pour l’instant.'); return; }
   if (d.t === 'rtc') { voixRecu(d); return; }
   if (d.t !== 'etat') return;
-  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; if (d.assis && d.yeux > (l.yeux || 0)) toast(d.yeux === 1 ? 'Un spectateur regarde la partie.' : d.yeux + ' spectateurs regardent la partie.'); l.yeux = d.yeux || 0; d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
+  let nouvelle = false; const note = (t, ms) => { nouvelle = true; toast(t, ms); };
+  if (l.d && l.d.assis && d.assis && l.d.phase === 'jeu' && d.phase === 'jeu' && l.d.moi === d.moi) for (let j = 1; j < 4; j++) { const a = l.d.noms[j], b = d.noms[j]; if (!a.ordi && b.ordi) note(a.nom + ' a quitté la table : l’ordinateur le remplace.', 4000); else if (!a.ordi && !b.ordi && a.la && !b.la) note(b.nom + ' a perdu la connexion : l’ordinateur joue pour lui en attendant.', 4000); else if (!a.ordi && !b.ordi && !a.la && b.la) note(b.nom + ' est de retour.'); else if (a.ordi && !b.ordi) note(b.nom + ' prend la place de l’ordinateur.'); }
+  if (l.code && d.assis && !(d.e && d.e.phase === 'finPartie')) { if (!etat.table || etat.table.code !== l.code || Date.now() - etat.table.t > 60000) { etat.table = { code: l.code, t: Date.now() }; sauver(); } } else if (l.code && etat.table && etat.table.code === l.code && d.e && d.e.phase === 'finPartie') { etat.table = null; sauver(); }
+  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; if (d.assis && d.phase === 'jeu' && !nouvelle && d.yeux > (l.yeux || 0)) toast(d.yeux === 1 ? 'Un spectateur regarde la partie.' : d.yeux + ' spectateurs regardent la partie.'); l.yeux = d.yeux || 0; d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
   NOMS = d.noms.map((x, j) => (j === 0 && d.assis ? 'Vous' : x.nom)); ORDI = d.noms.map(x => (x.ordi ? 1 : 0)); LOIN = d.noms.map(x => (!x.ordi && !x.la ? 1 : 0));
   if (d.phase === 'salon' || !e) { l.e = null; salon(); return; }
   if ($('#salon')) voile.hidden = true, voile.innerHTML = '';
@@ -614,7 +628,12 @@ const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><b
 const GESTES = {
   voixEntrer() { if (dlg.open) dlg.close(); voixEntrer(); }, voixMuet() { voixMuet(); if (dlg.open) FEN.menu(); }, voixQuitter() { voixQuitter(false); if (dlg.open) dlg.close(); },
   creer() { ouvrirTable(false); }, hasard() { ouvrirTable(true); }, inviter() { if (L) inviter(); },
-  quitter() { quitter(false); revenir(); },
+  quitter() {
+    if (L && L.d && L.d.assis && L.e && L.e.phase !== 'finPartie' && L.d.phase === 'jeu') { ouvrir('Quitter la partie ?', `<p>L’ordinateur prendra votre place jusqu’à la fin. ${L.d.pub ? '' : 'Vous pourrez revenir avec le lien de la table tant que la partie dure.'}</p><div class="pile"><button type="button" class="b or" data-m="fermer">Rester à la table</button><button type="button" class="b" data-o="quitterOui">Quitter la partie</button></div>`); return; }
+    quitter(false); revenir();
+  },
+  quitterOui() { quitter(false); revenir(); },
+  retable() { const c = etat.table && etat.table.code; if (c) rejoindre(c); },
   asseoir(d) { const n = nomSaisi(); if (!n) { toast('Écrivez d’abord votre prénom.'); const c = $('#nom'); if (c) c.focus(); return; } envoyer({ a: 'asseoir', s: +d.s, nom: n }); if (dlg.open) dlg.close(); },
   lancer() { envoyer({ a: 'lancer' }); },
   regarder(d) { regarder(d.x); },
