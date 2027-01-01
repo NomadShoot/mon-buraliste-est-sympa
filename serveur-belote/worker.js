@@ -40,6 +40,8 @@ export class Table extends DurableObject {
     try {
       const t = this.t, e = t.e, noms = t.sieges.map(s => (s ? masque(s.nom) : '')), r = { code: t.code, oeil: t.oeil, pub: t.pub, noms, scores: e ? e.scores : [0, 0], cible: e ? e.cible : 1001 };
       r.on = !!(t.oeil && (t.pub || t.vis) && t.phase === 'jeu' && e && e.phase !== 'finPartie' && this.humainsLa()); if (fin) r.fin = true;
+      /* Une table de la salle dit aussi qui attend assis, pour que la salle montre les places prises. */
+      if (t.salle) { r.salle = t.salle; r.att = t.phase === 'salon'; r.vrais = t.sieges.map(s => (s ? s.nom : '')); r.ids = t.sieges.map(s => (s ? s.id : '')); }
       /* Classement de la belote en ligne : une partie finie compte s'il y avait au moins deux vraies personnes à la table. */
       if (fin && e && e.phase === 'finPartie' && t.sieges.filter(Boolean).length >= 2) r.joueurs = t.sieges.map((s, k) => (s ? { id: s.id, nom: s.nom, g: (k & 1) === e.gagnant, cap: e.donnes.filter(x => x.c === (k & 1)).length, capc: e.donnes.filter(x => x.c === 1 - (k & 1)).length, bel: e.donnes.filter(x => x.b === k).length, ded: e.donnes.filter(x => x.p === k && x.i === 'chute').length, ec: e.scores[k & 1] - e.scores[1 - (k & 1)] } : null)).filter(Boolean);
       await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/suivi', { method: 'POST', body: JSON.stringify(r) });
@@ -56,7 +58,7 @@ export class Table extends DurableObject {
     if (url.pathname === '/init') {
       if (t) return new Response('pris', { status: 409 });
       const d = await req.json();
-      t = this.t = { code: d.code, ordis: tirerNoms(4), pub: !!d.pub, hote: '', sieges: [null, null, null, null], phase: 'salon', e: null, serie: { v: [0, 0] }, vu: Date.now(), oeil: nouveauCode() + nouveauCode().slice(0, 2), vis: false, debut: d.pub ? Date.now() + ATTENTE_HASARD : 0 };
+      t = this.t = { code: d.code, ordis: tirerNoms(4), pub: !!d.pub, salle: d.pub ? d.salle | 0 : 0, hote: '', sieges: [null, null, null, null], phase: 'salon', e: null, serie: { v: [0, 0] }, vu: Date.now(), oeil: nouveauCode() + nouveauCode().slice(0, 2), vis: false, debut: d.pub ? Date.now() + ATTENTE_HASARD : 0 };
       await this.ecrire(); await this.ctx.storage.setAlarm(d.pub ? t.debut : Date.now() + OUBLI);
       return new Response('ok');
     }
@@ -67,10 +69,10 @@ export class Table extends DurableObject {
     const paire = new WebSocketPair(); this.ctx.acceptWebSocket(paire[1]); const spec = url.searchParams.get('spec') === '1'; paire[1].serializeAttachment({ id, dit: 0, spec, nom: propre(url.searchParams.get('nom')) });
     if (spec) { this.diffuser([]); return new Response(null, { status: 101, webSocket: paire[0] }); }
     t.vu = Date.now();
-    if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = t.sieges.indexOf(null); if (s >= 0) t.sieges[s] = { id, le: Date.now(), nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; }
+    if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = t.sieges.indexOf(null); if (s >= 0) t.sieges[s] = { id, le: Date.now(), nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; if (t.salle && quatre(t.salle) && !t.sieges.includes(null)) t.debut = Date.now() + 5000; }
     { const k = this.siege(id); if (k >= 0) { t.sieges[k].abs = 0; t.sieges[k].lent = 0; } }
     if (!t.pub && (!t.hote || (t.hote !== id && !this.presents().has(t.hote) && t.phase === 'salon'))) t.hote = id;
-    await this.planifier(0, true); this.diffuser([]); if (t.phase === 'jeu') await this.signaler();
+    await this.planifier(0, true); this.diffuser([]); if (t.phase === 'jeu' || t.salle) await this.signaler();
     return new Response(null, { status: 101, webSocket: paire[0] });
   }
 
@@ -81,7 +83,7 @@ export class Table extends DurableObject {
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c }));
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
     const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
-      places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null,
+      places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null, salle: t.salle | 0, fixe: t.salle ? cibleSalle(t.salle) : 0, quatre: !!t.salle && quatre(t.salle),
       noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id) } : { nom: (t.ordis || ORDIS)[k], ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
     if (e && t.phase === 'jeu') {
@@ -112,7 +114,8 @@ export class Table extends DurableObject {
   }
   /* 501 ou 1 001 : chaque joueur assis vote avant la première donne. Le plus de voix l'emporte ; à égalité, tirage au sort ; sans aucun vote, 1 001. */
   voter() {
-    const t = this.t, n = [0, 0]; for (const s of t.sieges) if (s && s.vote) n[s.vote === 501 ? 0 : 1]++;
+    const t = this.t, n = [0, 0]; if (t.salle) for (const s of t.sieges) if (s) s.vote = cibleSalle(t.salle); /* à une table de la salle, le nombre de points est affiché d'avance : pas de vote */
+    for (const s of t.sieges) if (s && s.vote) n[s.vote === 501 ? 0 : 1]++;
     const sort = n[0] === n[1] && n[0] > 0, c = n[0] > n[1] ? 501 : n[1] > n[0] ? 1001 : sort && rng() < 0.5 ? 501 : 1001;
     t.cible = c; t.tirage = { c, n, sort }; return c;
   }
@@ -133,14 +136,17 @@ export class Table extends DurableObject {
   async alarm() {
     const t = await this.lire(); if (!t) return; const e = t.e, assis = t.sieges.some(Boolean);
     if (!this.humainsLa() && (t.phase !== 'salon' || !t.pub || !assis)) {
-      if (Date.now() - t.vu >= OUBLI - 5000 || (t.pub && t.phase === 'salon')) { for (const w of this.ctx.getWebSockets()) { try { w.close(1000, 'fin'); } catch (x) {} } await this.ctx.storage.deleteAll(); this.t = null; return; }
+      if (Date.now() - t.vu >= OUBLI - 5000 || (t.pub && t.phase === 'salon')) { for (const w of this.ctx.getWebSockets()) { try { w.close(1000, 'fin'); } catch (x) {} } if (t.salle) { t.sieges = [null, null, null, null]; t.phase = 'salon'; await this.signaler(); } await this.ctx.storage.deleteAll(); this.t = null; return; }
       await this.signaler(); await this.planifier(); return;
     }
     if (t.phase === 'salon') {
       if (!t.pub) { await this.planifier(); return; }
       /* partie rapide : ceux qui sont partis libèrent leur place ; à 3, on attend un quatrième, puis le dernier arrivé repart chercher une autre table */
       const p = this.presents(); t.sieges = t.sieges.map(s => (s && p.has(s.id) ? s : null)); const n = t.sieges.filter(Boolean).length;
+      if (t.salle) await this.signaler();
       if (!n) { await this.ctx.storage.deleteAll(); this.t = null; return; }
+      /* table « à quatre joueurs » de la salle : elle attend d'être complète */
+      if (t.salle && quatre(t.salle) && n < 4) { t.debut = Date.now() + ATTENTE_HASARD; await this.ecrire(); await this.planifier(); this.diffuser([]); return; }
       if (n === 3 && !t.rab) { t.rab = true; t.debut = Date.now() + 20000; await this.planifier(); this.diffuser([]); return; }
       if (n === 3) { const k = t.sieges.reduce((m, s, i) => (s && (m < 0 || s.le > t.sieges[m].le) ? i : m), -1), id = t.sieges[k].id; t.sieges[k] = null; for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment().id === id) { try { w.send(JSON.stringify({ t: 'ailleurs' })); w.close(1000, 'ailleurs'); } catch (x) {} } }
       await this.demarrer(this.voter()); return;
@@ -209,6 +215,9 @@ export class Table extends DurableObject {
 /* La partie rapide : on met ensemble ceux qui arrivent dans la même demi-minute. */
 /* Le classement de la belote en ligne, à part de celui du bar : 1 point par partie finie, 3 de plus pour une victoire, 10 parties comptées par jour au plus.
    Un tableau par mois (heure de Paris) et un depuis le début. Le serveur ne garde pas l'identifiant de l'appareil, seulement son empreinte. */
+/* La salle : une table qui attend se libère au bout d'une minute et demie sans nouvelle, une partie au bout de 40 minutes. */
+/* Seize tables, quatre de chaque sorte : 1 à 4 en 501 avec robots, 5 à 8 en 1 001 avec robots, 9 à 12 en 501 à quatre joueurs, 13 à 16 en 1 001 à quatre joueurs. */
+const TABLES_SALLE = 16, cibleSalle = n => (((n - 1) >> 2) % 2 ? 1001 : 501), quatre = n => n > 8, perime = x => Date.now() - x.t > (x.jeu ? 40 * MIN : 90000);
 const POINTS = { partie: 1, victoire: 3, parJour: 10 }, LISTE = 20;
 /* Les grades suivent les points gagnés depuis le début : Apprenti, Habitué, As du tapis, Roi de la belote. */
 const GRADES = [0, 20, 60, 150], grade = p => GRADES.filter(s => p >= s).length - 1;
@@ -306,6 +315,12 @@ export class Salon extends DurableObject {
       const d = await req.json(), T = (await this.ctx.storage.get('tables')) || {};
       if (d.on) T[d.code] = { oeil: d.oeil, pub: d.pub, noms: d.noms, scores: d.scores, cible: d.cible, t: Date.now() }; else delete T[d.code];
       await this.ctx.storage.put('tables', T);
+      if (d.salle >= 1 && d.salle <= TABLES_SALLE && Array.isArray(d.vrais) && Array.isArray(d.ids)) {
+        const S = (await this.ctx.storage.get('salle')) || {}, x = S[d.salle], att = d.att && d.vrais.some(Boolean);
+        if ((att || d.on) && (!x || x.code === d.code || perime(x))) { const hs = []; for (const i of d.ids) hs.push(i ? await this.compte(await empreinte(i)) : ''); S[d.salle] = { code: d.code, oeil: d.oeil, noms: d.vrais, hs, jeu: !d.att, scores: d.scores, cible: d.cible, t: Date.now() }; }
+        else if (x && x.code === d.code) delete S[d.salle];
+        await this.ctx.storage.put('salle', S);
+      }
       if (d.fin && Array.isArray(d.joueurs)) { try { await this.compter(d.joueurs); } catch (x) {} }
       if (d.fin) { const F = (await this.ctx.storage.get('faites')) || []; F.unshift({ t: Date.now(), pub: d.pub, noms: d.noms, scores: d.scores, cible: d.cible }); await this.ctx.storage.put('faites', F.slice(0, 50)); }
       return new Response('ok');
@@ -315,7 +330,20 @@ export class Salon extends DurableObject {
       for (const k in T) if (ici - T[k].t > 40 * MIN) { delete T[k]; change = true; }
       if (change) await this.ctx.storage.put('tables', T);
       if (url.pathname === '/oeil') { const k = Object.keys(T).find(x => T[x].oeil === url.searchParams.get('o')); return k ? Response.json({ code: k }) : Response.json({ erreur: 'introuvable' }, { status: 404 }); }
-      return Response.json({ cours: Object.values(T).sort((a, b) => b.t - a.t).slice(0, 30), faites: (await this.ctx.storage.get('faites')) || [] });
+      /* La salle : quatre tables ouvertes, où l'on s'assoit sans code. Les pseudos y sont masqués, sauf le sien et ceux de ses amis. */
+      const S = (await this.ctx.storage.get('salle')) || {}, id = url.searchParams.get('id') || '', h = id ? await this.compte(await empreinte(id)) : '', esp = h ? await this.ctx.storage.get('a:' + h) : null, clair = new Set([h].concat(esp ? esp.amis : [])), salle = [];
+      for (let n = 1; n <= TABLES_SALLE; n++) { const x = S[n] && !perime(S[n]) ? S[n] : null; salle.push(x ? { n, noms: x.noms.map((v, k) => (v ? (x.hs[k] && clair.has(x.hs[k]) ? v : masque(v)) : '')), moi: h ? x.hs.indexOf(h) : -1, jeu: x.jeu, scores: x.scores, cible: cibleSalle(n), q: quatre(n), oeil: x.jeu ? x.oeil : '' } : { n, noms: ['', '', '', ''], moi: -1, jeu: false, cible: cibleSalle(n), q: quatre(n) }); }
+      return Response.json({ salle, cours: Object.values(T).sort((a, b) => b.t - a.t).slice(0, 30), faites: (await this.ctx.storage.get('faites')) || [] });
+    }
+    if (url.pathname === '/asseoir') {
+      const n = +url.searchParams.get('n'), S = (await this.ctx.storage.get('salle')) || {}, x = S[n] && !perime(S[n]) ? S[n] : null;
+      if (!(n >= 1 && n <= TABLES_SALLE)) return Response.json({ erreur: 'introuvable' }, { status: 404 });
+      if (x) return x.jeu ? Response.json({ erreur: 'partie', oeil: x.oeil }) : x.noms.filter(Boolean).length < 4 ? Response.json({ code: x.code }) : Response.json({ erreur: 'pleine' });
+      for (let i = 0; i < 6; i++) {
+        const code = nouveauCode(), r = await this.env.TABLE.get(this.env.TABLE.idFromName(code)).fetch('https://table/init', { method: 'POST', body: JSON.stringify({ code, pub: true, salle: n }) });
+        if (r.ok) { S[n] = { code, oeil: '', noms: ['', '', '', ''], hs: ['', '', '', ''], jeu: false, t: Date.now() }; await this.ctx.storage.put('salle', S); return Response.json({ code }); }
+      }
+      return Response.json({ erreur: 'plein' }, { status: 503 });
     }
     let c = await this.ctx.storage.get('c'); const ici = Date.now();
     if (c && ici < c.jusqu && c.n < 4) { c.n++; await this.ctx.storage.put('c', c); return Response.json({ code: c.code }); }
@@ -335,8 +363,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: Object.assign({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }, h) });
     if (!permis) return json({ erreur: 'origine' }, 403);
     try {
-      if (req.method === 'POST' && (url.pathname === '/creer' || url.pathname === '/hasard')) {
+      const sa = /^\/salle\/(\d{1,2})$/.exec(url.pathname);
+      if (req.method === 'POST' && (url.pathname === '/creer' || url.pathname === '/hasard' || sa)) {
         if (env.LIMITE && !(await env.LIMITE.limit({ key: req.headers.get('CF-Connecting-IP') || '' })).success) return json({ erreur: 'trop' }, 429);
+        if (sa) { const r = await env.SALON.get(env.SALON.idFromName('salon')).fetch('https://salon/asseoir?n=' + sa[1]); return json(await r.json(), r.status); }
         if (url.pathname === '/hasard') { const r = await env.SALON.get(env.SALON.idFromName('salon')).fetch('https://salon/'); return json(await r.json(), r.status); }
         for (let i = 0; i < 6; i++) { const code = nouveauCode(), r = await env.TABLE.get(env.TABLE.idFromName(code)).fetch('https://table/init', { method: 'POST', body: JSON.stringify({ code }) }); if (r.ok) return json({ code }); }
         return json({ erreur: 'plein' }, 503);
@@ -351,7 +381,7 @@ export default {
         if ((d.op === 'demander' || d.op === 'reprendre') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
         const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), table: d.table, ok: !!d.ok }) }); return json(await r.json(), r.status);
       }
-      if (req.method === 'GET' && url.pathname === '/tables') { const r = await salon.fetch('https://salon/liste'); return json(await r.json(), r.status); }
+      if (req.method === 'GET' && url.pathname === '/tables') { const id = url.searchParams.get('id') || '', r = await salon.fetch('https://salon/liste?id=' + (/^[a-z0-9]{16,40}$/.test(id) ? id : '')); return json(await r.json(), r.status); }
       /* Regarder une table de la liste : on y entre par son « œil », jamais par son code, et sans pouvoir s'asseoir. */
       const w = /^\/v\/([A-Z2-9]{8})$/.exec(url.pathname); let code = '';
       if (w && req.method === 'GET') { const r = await salon.fetch('https://salon/oeil?o=' + w[1]); if (!r.ok) return json({ erreur: 'introuvable' }, 404); code = (await r.json()).code; url.searchParams.set('spec', '1'); }

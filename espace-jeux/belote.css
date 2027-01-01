@@ -363,3 +363,14 @@ body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
 .trophees .bof .pal i.on{background:linear-gradient(#e9edf1,#b9c2cc);color:#2e3640;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(70,85,100,.45),0 2px 4px rgba(40,50,60,.2)}
 .trophees li span{font-size:11.5px}.trophees li.ok{background:#fffaf0}.bofs{margin-top:14px}
 #pseudoAmi,#pseudoAmi::placeholder{text-transform:none;letter-spacing:0}
+
+/* La salle : quatre tables ouvertes, vues de dessus */
+.salleT{display:grid;gap:6px;font-variant-numeric:tabular-nums;margin-bottom:12px}.ligneT{display:grid;grid-template-columns:minmax(0,1fr) 92px 52px;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 12px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:inherit;font:inherit}
+.ligneT span+span{text-align:center}.ligneT b{font-weight:700}.ligneT small{display:block;font-size:12.5px;color:#6b5a4c;overflow-wrap:anywhere}.ligneT.tete{background:none;box-shadow:none;padding-block:0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#7a6a5c}
+button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{background:#fde9ac;box-shadow:inset 0 0 0 1.5px #c07017}.ligneT[aria-pressed=true] small{color:#4a0806}
+.salleV{display:grid;gap:8px;text-align:center}.salleV p{margin:0}.salleV .tapisMini{width:min(300px,100%);margin:0 auto;font-size:15px}.salleV .sg{font-size:13px;padding:3px 10px}
+.tapisMini{position:relative;aspect-ratio:1.5;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#2f8a57,#1b5e3a);box-shadow:inset 0 0 0 4px #7a4a1e,inset 0 0 0 5px rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.18);display:grid;place-items:center;color:#fde9ac;font-size:13px}
+.tapisMini b{font-weight:700;letter-spacing:.02em;opacity:.9}.tapisMini .sg{position:absolute;box-sizing:border-box;min-width:0;min-height:0;height:auto;width:auto;border:0;max-width:74%;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.28);color:rgba(255,255,255,.72);font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tapisMini .sg.pris{background:#fde9ac;color:#4a0806;font-weight:600}.tapisMini .sg.moi{box-shadow:0 0 0 2px #e0a33a}
+.tapisMini .p2{top:7px;left:50%;translate:-50% 0}.tapisMini .p0{bottom:7px;left:50%;translate:-50% 0}.tapisMini .p1{left:7px;top:50%;translate:0 -50%;max-width:46%}.tapisMini .p3{right:7px;top:50%;translate:0 -50%;max-width:46%}
+.choix2.trois{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}.choix2.trois button{min-height:40px;padding:4px 6px;font-size:14px}
