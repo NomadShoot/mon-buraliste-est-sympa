@@ -394,3 +394,7 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 .siege.n .nom,.siege.o .nom,.siege.e .nom{padding-top:12px}.siege .nom em,.siege .nom i{top:auto;bottom:-9px}
 .siege.tour .av{box-shadow:0 0 0 2.5px var(--dore),0 0 14px rgba(240,196,101,.7),0 3px 8px rgba(0,0,0,.45)}
 .siege.s .av{margin:0 -16px 0 0}.siege.s .nom{padding-left:22px}.siege.s .nom em{left:12px}
+/* Les points de la donne en cours : une petite étiquette sous « Dernier pli » sur téléphone, à sa gauche sur ordinateur. */
+.droite{position:relative}#ptsDonne{position:absolute;top:calc(100% + 5px);right:0;z-index:1;display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:10px;background:rgba(0,0,0,.3);color:#fff;font-size:12px;white-space:nowrap;pointer-events:none}
+#ptsDonne small{font-size:10.5px;font-weight:500;opacity:.8}#ptsDonne b{font:700 15px/1 "Barlow Condensed","Work Sans",sans-serif;color:var(--dore)}#ptsDonne i{font-style:normal;opacity:.7;font-size:10.5px}
+@media(min-width:900px) and (min-height:560px){#ptsDonne{position:static;order:-1;padding:8px 11px}}

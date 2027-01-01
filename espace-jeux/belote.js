@@ -136,6 +136,9 @@ function dSieges() {
   const a = $('#atout');
   a.innerHTML = e && e.phase === 'jeu' ? `<span class="pastille"><i>${sym(e.atout)}</i><span>${K(e) ? (e.ench.v === 250 ? 'Capot' : e.ench.v) + ' à ' + B.NOMS[e.atout] + (e.ench.coef > 1 ? (e.ench.coef === 4 ? ', surcontré' : ', contré') : '') : 'Atout ' + B.NOMS[e.atout]}<small>${e.preneur === 0 && NOMS[0] === 'Vous' ? (K(e) ? 'Votre contrat' : 'Vous avez pris') : (K(e) ? 'Contrat de ' : 'Pris par ') + nom(e.preneur)}</small></span></span>` : '';
   $('#bDernier').hidden = !(e && e.phase === 'jeu' && e.dernier); dPli(); outils();
+  /* Les points de la donne en cours, à chaque pli ramassé (à plusieurs : seulement si le serveur les envoie). */
+  let z = $('#ptsDonne'); const vu = e && e.phase === 'jeu' && e.pts && !ECRAN && (!L || (L.d && L.d.compte));
+  if (!vu) { if (z) z.remove(); } else { if (!z) { z = document.createElement('span'); z.id = 'ptsDonne'; z.setAttribute('aria-label', 'Points de cette donne'); $('.coins .droite').appendChild(z); } const h = `<small>Cette donne</small><b>${e.pts[0]}</b><i>à</i><b>${e.pts[1]}</b>`; if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; } }
 }
 /* La main, rangée : l'atout à gauche, puis les couleurs en alternant rouge et noir, de la plus forte à la plus faible. */
 function trier(main, at) {

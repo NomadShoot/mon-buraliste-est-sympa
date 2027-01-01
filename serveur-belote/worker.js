@@ -82,7 +82,7 @@ export class Table extends DurableObject {
     const res = x => x && { issue: x.issue, plis: q(x.plis), bel: q(x.bel), ann: q(x.ann || [0, 0]), tot: q(x.tot), marque: q(x.marque), capot: qe(x.capot), verse: x.verse, litige: x.litige, contrat: x.contrat, coef: x.coef };
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c }));
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
-    const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
+    const m = { t: 'etat', compte: 1, code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
       places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null, salle: t.salle | 0, fixe: t.salle ? cibleSalle(t.salle) : 0, quatre: !!t.salle && quatre(t.salle),
       noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id), img: s.img | 0 } : { nom: (t.ordis || ORDIS)[k], ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
@@ -91,7 +91,7 @@ export class Table extends DurableObject {
       m.e = { v: 1, jeu: e.jeu, ann: !!e.ann, cible: e.cible, scores: q(e.scores), litige: e.litige, donneur: r(e.donneur), phase: e.phase, gagnant: e.gagnant === undefined ? undefined : qe(e.gagnant),
         donnes: e.donnes.map(x => ({ p: r(x.p), a: x.a, m: q(x.m), i: x.i, c: qe(x.c), v: x.v, k: x.k })) };
       if (jeu && e.mains) Object.assign(m.e, { tour: e.tour, parle: r(e.parle), passes: e.passes, preneur: r(e.preneur), atout: e.atout, retourne: e.retourne, aQui: r(e.aQui), dit: e.dit, belote: e.dit ? r(e.belote) : -1,
-        pli: pli(e.pli), joues: e.joues, ch: tour(e.ch), talon: [], pts: [0, 0], nb: q(e.nb), dernier: e.dernier && { pli: pli(e.dernier.pli), g: r(e.dernier.g) }, res: res(e.res), ench: e.ench ? Object.assign({}, e.ench, { j: r(e.ench.j), par: e.ench.par === undefined ? undefined : r(e.ench.par) }) : undefined, anVu: an(e.anVu), anMoi: e.an && v >= 0 ? e.an.j[v] : [],
+        pli: pli(e.pli), joues: e.joues, ch: tour(e.ch), talon: [], pts: q(e.pts), nb: q(e.nb), dernier: e.dernier && { pli: pli(e.dernier.pli), g: r(e.dernier.g) }, res: res(e.res), ench: e.ench ? Object.assign({}, e.ench, { j: r(e.ench.j), par: e.ench.par === undefined ? undefined : r(e.ench.par) }) : undefined, anVu: an(e.anVu), anMoi: e.an && v >= 0 ? e.an.j[v] : [],
         paroles: e.paroles.map(x => ({ j: r(x.j), tour: x.tour, a: x.a })), mains: tour(e.mains).map((M, k) => (k === 0 && v >= 0 ? M : M.map(() => ''))) });
     }
     m.ev = (ev || []).map(x => Object.assign({}, x, x.j === undefined ? null : { j: r(x.j) }, x.g === undefined ? null : { g: r(x.g) }, x.pli ? { pli: pli(x.pli) } : null, x.res ? { res: res(x.res) } : null, x.an ? { an: an(x.an) } : null));
