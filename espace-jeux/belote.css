@@ -409,3 +409,8 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 .siege .nom i{right:-12px;bottom:-11px;width:24px;height:24px;border-radius:7px;display:grid;place-items:center}.siege .nom i .k{width:15px;height:15px}
 .aideH{position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 54px);bottom:5px;width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;color:#ffe9a6;background:linear-gradient(rgba(255,236,190,.24),rgba(255,236,190,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 0 rgba(0,0,0,.3)}
 .aideH[hidden]{display:none}.haut .aideH svg{fill:currentColor;stroke:none;width:22px;height:22px}.ecran .aideH{display:none}
+/* Proportions (sa demande) : l'ampoule a la taille et la hauteur du bouton du menu ; sur téléphone le score de la donne a la hauteur du petit dernier pli. */
+.aideH{top:calc(12px + env(safe-area-inset-top));bottom:5px;margin:auto 0}.haut .aideH svg{width:24px;height:24px}
+@media(max-width:899px){#ptsDonne{box-sizing:border-box;height:57px;padding:0 14px;gap:8px;align-items:center;border-radius:8px;border:1px solid rgba(253,233,172,.3);background:linear-gradient(#0008,#0005);box-shadow:0 2px 5px #0005}#ptsDonne b{font-size:28px}#ptsDonne i{font-size:14px}.coins{align-items:flex-start}}
+.haut .ret{grid-column:1;grid-row:1}.haut .score{grid-column:2;grid-row:1}.haut .menu{grid-column:3;grid-row:1}
+.aideH{position:static;grid-column:3;grid-row:1;justify-self:end;margin:0 54px 0 0}
