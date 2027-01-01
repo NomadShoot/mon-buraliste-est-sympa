@@ -306,7 +306,7 @@ function accueil() {
     <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>
     <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
     <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
-    <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button></div>
+    <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
     <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et un conseil est toujours disponible.</p>
     <button type="button" class="raz" data-m="regles">Les règles en deux minutes</button>`);
 }
@@ -383,6 +383,14 @@ const FEN = {
     ouvrir('Mes parties', (h.length ? `<table class="compte"><thead><tr><th>Partie</th><th>Nous</th><th>Eux</th></tr></thead><tbody>${h.map(x => `<tr><td><b>${x.s[0] > x.s[1] ? 'Gagnée' : 'Perdue'}</b> · ${M[x.m] || ''}<br><span class="soft petit">${quand(x.t)} · avec ${esc(x.avec)}</span></td><td>${nb(x.s[0])}</td><td>${nb(x.s[1])}</td></tr>`).join('')}</tbody></table>` : '<p>Aucune partie terminée pour le moment.</p>')
       + '<p class="soft petit">Cette liste reste sur votre appareil. « Réinitialiser » l’efface.</p>');
   },
+  async classement(quoi) {
+    const T = 'Le classement en ligne'; quoi = quoi === 't' ? 't' : 'm';
+    if (!FEN.clt || Date.now() - FEN.clt.t > 20000) { ouvrir(T, '<p class="soft">Un instant…</p>'); try { const r = await fetch(HTTP + '/classement?id=' + monId()), d = await r.json(); if (!r.ok || !d.m) throw 0; FEN.clt = { d, t: Date.now() }; } catch (x) { ouvrir(T, '<p>Le classement arrive bientôt : le serveur de jeu ne le donne pas encore.</p>'); return; } if (!dlg.open) return; }
+    const d = FEN.clt.d, L2 = d[quoi], mois = new Date(d.mois + '-15').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), med = ['', '🥇', '🥈', '🥉'];
+    ouvrir(T, `<div class="choix2"><button type="button" data-o="clt" data-x="m" aria-pressed="${quoi === 'm'}">${maj(mois)}</button><button type="button" data-o="clt" data-x="t" aria-pressed="${quoi === 't'}">Depuis le début</button></div>
+      ${L2.length ? `<table class="compte clt"><thead><tr><th>Joueur</th><th>Parties</th><th>Gagnées</th><th>Points</th></tr></thead><tbody>${L2.map(x => `<tr class="${x.moi ? 'moi' : ''}"><td><span class="rang">${med[x.r] || x.r}</span> ${esc(x.n)}${x.moi ? ' (vous)' : ''}</td><td>${x.j}</td><td>${x.g}</td><td><b>${nb(x.p)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="soft">Personne n’est encore classé' + (quoi === 'm' ? ' ce mois-ci' : '') + '. Jouez une partie à plusieurs pour ouvrir le tableau.</p>'}
+      <p class="soft petit">1 point par partie finie à plusieurs, 3 de plus pour une victoire, 10 parties comptées par jour. Les parties contre l’ordinateur ne comptent pas. Les pseudos sont masqués. Ce classement est à part de celui des parties jouées au bar.</p>`);
+  },
   async tables() {
     ouvrir('Les tables', '<p class="soft">Un instant…</p>'); let d;
     try { const r = await fetch(HTTP + '/tables'); d = await r.json(); if (!r.ok || !d.cours) throw 0; } catch (x) { ouvrir('Les tables', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
@@ -392,7 +400,7 @@ const FEN = {
     ouvrir('Les tables', `<h3>En ce moment</h3>${d.cours.length ? `<ul class="tables">${d.cours.map(x => ligne(x)).join('')}</ul>` : '<p class="soft">Aucune table à regarder pour le moment. Les parties rapides y sont toujours ; une table entre amis y est si celui qui l’a créée le veut bien.</p>'}
       <h3>Dernières parties jouées</h3>${d.faites.length ? `<ul class="tables">${d.faites.map(x => ligne(x, true)).join('')}</ul>` : '<p class="soft">Pas encore de partie terminée.</p>'}
       <p class="soft petit">Les pseudos sont masqués : seules la première et la dernière lettre se voient. Un spectateur voit les cartes jouées, jamais les mains.</p>
-      <div class="pile"><button type="button" class="b" data-m="tables">Actualiser</button><button type="button" class="b" data-m="mesParties">Mes parties</button><a class="b" href="belote.html#ecran" target="_blank" rel="noopener">Écran du bar : la table du moment en grand</a></div>`);
+      <div class="pile"><button type="button" class="b" data-m="tables">Actualiser</button><button type="button" class="b" data-m="classement">Le classement en ligne</button><button type="button" class="b" data-m="mesParties">Mes parties</button><a class="b" href="belote.html#ecran" target="_blank" rel="noopener">Écran du bar : la table du moment en grand</a></div>`);
   },
   voix() {
     ouvrir('Se parler pendant la partie', `<p>Activez votre micro pour parler avec les autres joueurs de la table. Vous entendrez ceux qui ont activé le leur.</p><p class="soft">La voix va directement d’un joueur à l’autre. Elle n’est ni enregistrée ni écoutée. Vous coupez votre micro quand vous voulez, avec le même bouton.</p><div class="pile"><button type="button" class="b or" data-o="voixEntrer">Activer mon micro</button><button type="button" class="b" data-m="fermer">Pas maintenant</button></div>`);
@@ -637,6 +645,7 @@ const GESTES = {
   asseoir(d) { const n = nomSaisi(); if (!n) { toast('Écrivez d’abord votre prénom.'); const c = $('#nom'); if (c) c.focus(); return; } envoyer({ a: 'asseoir', s: +d.s, nom: n }); if (dlg.open) dlg.close(); },
   lancer() { envoyer({ a: 'lancer' }); },
   regarder(d) { regarder(d.x); },
+  clt(d) { FEN.classement(d.x); },
   jeu(d) { envoyer({ a: 'jeu', x: d.x }); },
   jeuSeul(d) { if (etat.regl.jeu !== d.x) { const g = etat.autre || { e: null, serie: { v: [0, 0] } }; etat.autre = { e: etat.e, serie: etat.serie }; etat.e = g.e; etat.serie = g.serie; etat.regl.jeu = d.x; sauver(); } accueil(); },
   ann(d) { envoyer({ a: 'ann', x: d.x === '1' ? 1 : 0 }); },

@@ -260,3 +260,6 @@ body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
 #reseau{position:fixed;z-index:30;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:linear-gradient(#2a100c,#170706);color:#fff;padding:10px 16px 10px 40px;border-radius:14px;font-weight:600;font-size:13.5px;line-height:1.35;box-shadow:inset 0 0 0 1px rgba(240,196,101,.5),0 10px 26px rgba(0,0,0,.5);animation:monte .3s}
 #reseau::before{content:"";position:absolute;left:14px;top:50%;width:14px;height:14px;margin-top:-9px;border-radius:50%;border:2.5px solid rgba(240,196,101,.3);border-top-color:var(--dore);animation:tourne .9s linear infinite}
 @keyframes tourne{to{transform:rotate(360deg)}}
+
+/* le classement en ligne */
+.clt td:first-child{overflow-wrap:anywhere}.clt .rang{display:inline-block;min-width:1.7em;font-weight:700;color:var(--soft);font-variant-numeric:tabular-nums}.clt tr.moi td{background:#fff3cf;font-weight:600}.clt th:nth-child(n+2),.clt td:nth-child(n+2){width:1%;white-space:nowrap;padding-left:10px}

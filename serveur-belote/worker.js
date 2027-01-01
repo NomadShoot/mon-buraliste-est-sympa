@@ -33,6 +33,8 @@ export class Table extends DurableObject {
     try {
       const t = this.t, e = t.e, noms = t.sieges.map(s => (s ? masque(s.nom) : '')), r = { code: t.code, oeil: t.oeil, pub: t.pub, noms, scores: e ? e.scores : [0, 0], cible: e ? e.cible : 1001 };
       r.on = !!(t.oeil && (t.pub || t.vis) && t.phase === 'jeu' && e && e.phase !== 'finPartie' && this.humainsLa()); if (fin) r.fin = true;
+      /* Classement de la belote en ligne : une partie finie compte s'il y avait au moins deux vraies personnes à la table. */
+      if (fin && e && e.phase === 'finPartie' && t.sieges.filter(Boolean).length >= 2) r.joueurs = t.sieges.map((s, k) => (s ? { id: s.id, nom: s.nom, g: (k & 1) === e.gagnant } : null)).filter(Boolean);
       await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/suivi', { method: 'POST', body: JSON.stringify(r) });
     } catch (x) {}
   }
@@ -181,13 +183,42 @@ export class Table extends DurableObject {
 }
 
 /* La partie rapide : on met ensemble ceux qui arrivent dans la même demi-minute. */
+/* Le classement de la belote en ligne, à part de celui du bar : 1 point par partie finie, 3 de plus pour une victoire, 10 parties comptées par jour au plus.
+   Un tableau par mois (heure de Paris) et un depuis le début. Le serveur ne garde pas l'identifiant de l'appareil, seulement son empreinte. */
+const POINTS = { partie: 1, victoire: 3, parJour: 10 }, LISTE = 20;
+const paris = o => new Intl.DateTimeFormat('fr-CA', Object.assign({ timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }, o)).format(new Date());
+async function empreinte(id) { const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('belote:' + id))); return Array.from(b.slice(0, 9), x => x.toString(16).padStart(2, '0')).join(''); }
 export class Salon extends DurableObject {
+  async compter(joueurs) {
+    const mois = paris(), jour = paris({ day: '2-digit' });
+    for (const cle of ['cl:' + mois, 'cl:tout']) {
+      const C = (await this.ctx.storage.get(cle)) || {};
+      for (const j of joueurs) {
+        const h = await empreinte(j.id), x = C[h] || { n: '', p: 0, j: 0, g: 0, d: '', q: 0 };
+        if (x.d !== jour) { x.d = jour; x.q = 0; } if (x.q >= POINTS.parJour) continue;
+        x.q++; x.n = String(j.nom || '').slice(0, 14); x.j++; x.p += POINTS.partie; if (j.g) { x.g++; x.p += POINTS.victoire; } C[h] = x;
+      }
+      const K = Object.keys(C); if (K.length > 1200) K.sort((a, b) => C[a].p - C[b].p).slice(0, K.length - 1000).forEach(k => delete C[k]);
+      await this.ctx.storage.put(cle, C);
+    }
+  }
+  async classement(id) {
+    const mois = paris(), h = id ? await empreinte(id) : '', r = { mois };
+    for (const [k, cle] of [['m', 'cl:' + mois], ['t', 'cl:tout']]) {
+      const C = (await this.ctx.storage.get(cle)) || {}, T = Object.keys(C).sort((a, b) => C[b].p - C[a].p || C[b].g - C[a].g || C[a].j - C[b].j), i = T.indexOf(h);
+      r[k] = T.slice(0, LISTE).map((x, n) => ({ r: n + 1, n: masque(C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, moi: x === h }));
+      if (i >= LISTE) r[k].push({ r: i + 1, n: masque(C[h].n), p: C[h].p, j: C[h].j, g: C[h].g, moi: true });
+    }
+    return r;
+  }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/classement') return Response.json(await this.classement(url.searchParams.get('id') || ''));
     if (url.pathname === '/suivi') {
       const d = await req.json(), T = (await this.ctx.storage.get('tables')) || {};
       if (d.on) T[d.code] = { oeil: d.oeil, pub: d.pub, noms: d.noms, scores: d.scores, cible: d.cible, t: Date.now() }; else delete T[d.code];
       await this.ctx.storage.put('tables', T);
+      if (d.fin && Array.isArray(d.joueurs)) { try { await this.compter(d.joueurs); } catch (x) {} }
       if (d.fin) { const F = (await this.ctx.storage.get('faites')) || []; F.unshift({ t: Date.now(), pub: d.pub, noms: d.noms, scores: d.scores, cible: d.cible }); await this.ctx.storage.put('faites', F.slice(0, 50)); }
       return new Response('ok');
     }
@@ -223,6 +254,7 @@ export default {
         return json({ erreur: 'plein' }, 503);
       }
       const salon = env.SALON.get(env.SALON.idFromName('salon'));
+      if (req.method === 'GET' && url.pathname === '/classement') { const id = url.searchParams.get('id') || '', r = await salon.fetch('https://salon/classement?id=' + (/^[a-z0-9]{16,40}$/.test(id) ? id : '')); return json(await r.json(), r.status); }
       if (req.method === 'GET' && url.pathname === '/tables') { const r = await salon.fetch('https://salon/liste'); return json(await r.json(), r.status); }
       /* Regarder une table de la liste : on y entre par son « œil », jamais par son code, et sans pouvoir s'asseoir. */
       const w = /^\/v\/([A-Z2-9]{8})$/.exec(url.pathname); let code = '';
