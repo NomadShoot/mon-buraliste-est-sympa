@@ -9,6 +9,9 @@ import B from '../espace-jeux/belote-moteur.js';
 const ORIGINES = ['https://monburalisteestsympa.fr', 'https://www.monburalisteestsympa.fr'];
 const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ORDIS = ['Lucien', 'Marcel', 'Le Pélican', 'Ginette'], NB_PHRASES = 10;
+/* Les joueurs ordinateur changent de prénom d'une table à l'autre. */
+const PRENOMS = ['Marcel', 'Ginette', 'Lucien', 'Le Pélican', 'Simone', 'Raymond', 'Josiane', 'Gérard', 'Monique', 'Dédé', 'Paulette', 'Jeannot', 'Colette', 'Roger', 'Mireille', 'Fernand', 'Nicole', 'Gaston', 'Yvette', 'Bébert', 'Odette', 'Mimile', 'Huguette', 'Jojo', 'Lulu', 'Nénette', 'Riton', 'Mado', 'Tonton Pierrot', 'La Josette'];
+const tirerNoms = n => { const a = PRENOMS.slice(), r = []; while (r.length < n) r.push(a.splice(Math.floor(rng() * a.length), 1)[0]); return r; };
 /* Demande du gérant : à plusieurs, on joue à 2 ou à 4 personnes, jamais à 3. Seul, la partie rapide démarre quand même, avec l'ordinateur. */
 const PERMIS = [2, 4];
 const MIN = 60000, ATTENTE_HASARD = 30000, OUBLI = 30 * MIN;
@@ -47,7 +50,7 @@ export class Table extends DurableObject {
     if (url.pathname === '/init') {
       if (t) return new Response('pris', { status: 409 });
       const d = await req.json();
-      t = this.t = { code: d.code, pub: !!d.pub, hote: '', sieges: [null, null, null, null], phase: 'salon', e: null, serie: { v: [0, 0] }, vu: Date.now(), oeil: nouveauCode() + nouveauCode().slice(0, 2), vis: false, debut: d.pub ? Date.now() + ATTENTE_HASARD : 0 };
+      t = this.t = { code: d.code, ordis: tirerNoms(4), pub: !!d.pub, hote: '', sieges: [null, null, null, null], phase: 'salon', e: null, serie: { v: [0, 0] }, vu: Date.now(), oeil: nouveauCode() + nouveauCode().slice(0, 2), vis: false, debut: d.pub ? Date.now() + ATTENTE_HASARD : 0 };
       await this.ecrire(); await this.ctx.storage.setAlarm(d.pub ? t.debut : Date.now() + OUBLI);
       return new Response('ok');
     }
@@ -73,7 +76,7 @@ export class Table extends DurableObject {
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
     const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
       places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null,
-      noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id) } : { nom: ORDIS[k], ordi: true }))),
+      noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id) } : { nom: (t.ordis || ORDIS)[k], ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
     if (e && t.phase === 'jeu') {
       const jeu = e.phase === 'encheres' || e.phase === 'jeu' || e.phase === 'finDonne' || e.phase === 'finPartie';
