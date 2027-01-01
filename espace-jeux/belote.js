@@ -18,7 +18,7 @@ const imgDe = j => { const x = L && L.d && L.d.noms && L.d.noms[j]; return j ===
 /* À une même table, deux joueurs n'ont jamais la même image : celle d'un robot glisse vers la suivante libre. */
 const imgsTable = () => { const pris = [], R = []; for (let j = 0; j < 4; j++) { let n = imgDe(j); const x = L && L.d && L.d.noms && L.d.noms[j]; if (!(x && x.img >= 0) && j) while (pris.includes(n)) n = (n + 1) % ANIMAUX.length; pris.push(n); R.push(n); } return R; };
 const AV = (n, c) => `<span class="av${c || ''}" style="background-image:url(avatars/${n}.webp)"></span>`;
-const choixImg = () => `<div><h3>Mon image</h3><div class="choixAv">${ANIMAUX.map((a, i) => `<button type="button" data-o="monImg" data-x="${i}" aria-label="${a}" aria-pressed="${imgOk(etat.img) === i}">${AV(i)}</button>`).join('')}</div><p class="soft petit">Elle s’affiche sous votre pseudo à la table.</p></div>`;
+const choixImg = () => `<div><h3>Mon image</h3><div class="choixAv">${ANIMAUX.map((a, i) => `<button type="button" data-o="monImg" data-x="${i}" aria-label="${a}" aria-pressed="${imgOk(etat.img) === i}">${AV(i)}</button>`).join('')}</div><p class="soft petit">Elle s’affiche avec votre pseudo à la table.</p></div>`;
 const centre = $('#centre'), zMain = $('#main'), zAct = $('#actions'), voile = $('#voile'), dlg = $('#dlg');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const maj = t => t[0].toUpperCase() + t.slice(1), nb = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
@@ -58,7 +58,8 @@ const ia = () => ({ fort: etat.regl.fort, mondes: etat.regl.fort ? 40 : 14, ms: 
 
 /* ---------- petits outils d'écran ---------- */
 let tToast = 0;
-function toast(t, ms) { const z = $('#toast'); z.textContent = t; z.classList.add('on'); clearTimeout(tToast); tToast = setTimeout(() => z.classList.remove('on'), ms || 2600); }
+/* Une fenêtre ouverte (dialog) passe au-dessus de toute la page : le message doit être posé dedans, sinon il reste caché derrière elle. */
+function toast(t, ms) { const z = $('#toast'), ou = dlg.open ? dlg : document.body; if (z.parentNode !== ou) ou.appendChild(z); z.textContent = t; z.classList.add('on'); clearTimeout(tToast); tToast = setTimeout(() => z.classList.remove('on'), ms || 2600); }
 const pause = ms => new Promise(r => setTimeout(r, etat.regl.vite ? ms * 0.45 : ms));
 const tBulle = {};
 function dire(j, t, ms) { const b = $('#s' + j + ' .bulle'); if (!b) return; b.textContent = t; b.classList.add('on'); clearTimeout(tBulle[j]); tBulle[j] = setTimeout(() => b.classList.remove('on'), ms || 1500); }
@@ -436,7 +437,8 @@ function accueil() {
 }
 
 /* ---------- fenêtres ---------- */
-function ouvrir(titre, html) { dlg.innerHTML = `<div class="dlg"><button type="button" class="croix" data-m="fermer" aria-label="Fermer">✕</button><h2>${titre}</h2>${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+const toastDehors = () => { const z = $('#toast'); if (z && z.parentNode !== document.body) document.body.appendChild(z); };
+function ouvrir(titre, html) { toastDehors(); dlg.innerHTML = `<div class="dlg"><button type="button" class="croix" data-m="fermer" aria-label="Fermer">✕</button><h2>${titre}</h2>${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 const FEN = {
   fermer() { dlg.close(); },
   menu() {
@@ -883,7 +885,7 @@ const GESTES = {
 document.addEventListener('submit', ev => {
   ev.preventDefault();
   if (ev.target.id === 'fCode') rejoindre($('#code').value);
-  else if (ev.target.id === 'fAmis') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(async d => { if (!d || !AM) { if (d !== null) toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return; } amisVeille(); if (etat.amiCode) { const c = etat.amiCode; etat.amiCode = ''; sauver(); await amisAppel('demander', { code: c }); } FEN.copains(true); }); }
+  else if (ev.target.id === 'fAmis') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(async d => { if (!d || !AM) { if (!amisAppel.dit) toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.', 4500); return; } amisVeille(); if (etat.amiCode) { const c = etat.amiCode; etat.amiCode = ''; sauver(); await amisAppel('demander', { code: c }); } FEN.copains(true); }); }
   else if (ev.target.id === 'fAmi') { const c = $('#pseudoAmi').value.trim(); if (c.length < 2) { toast('Écrivez le pseudo de votre ami.'); return; } amisAppel('demander', { pseudo: c }).then(() => FEN.copains(true)); }
   else if (ev.target.id === 'fReprendre') { fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify({ id: monId(), op: 'reprendre', pseudo: $('#rPseudo').value.trim(), secret: $('#rSecret').value.toUpperCase().replace(/[^A-Z0-9]/g, '') }) }).then(x => (x.status === 429 ? { erreur: 'trop' } : x.json())).then(d => { if (!d || d.erreur || d.absent) { toast(d && d.erreur === 'trop' ? 'Trop d’essais. Réessayez dans une minute.' : d && d.erreur === 'plein' ? ERR.plein : ERR.faux, 4500); return; } AM = d; etat.ami = true; etat.nom = d.nom; sauver(); amisVeille(); amisBadge(); FEN.copains(true); toast('Bon retour, ' + d.nom + ' !'); }).catch(() => toast('Le serveur de jeu ne répond pas.')); }
   else if (ev.target.id === 'fPseudo2') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(d => { if (AM) { etat.nom = AM.nom; sauver(); } FEN.copains(true); }); }
@@ -905,8 +907,8 @@ const NOTES = { envoye: 'Demande envoyée. Il la verra en ouvrant la belote.', a
 const maTable = () => (L && L.code && L.d && L.d.assis && !L.d.pub ? L.code : '');
 async function amisAppel(op, x) {
   let d = null;
-  try { const r = await fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify(Object.assign({ id: monId(), op: op || '', nom: etat.nom || '', table: maTable() }, x)) }); if (r.status === 429) { toast('Trop de demandes d’un coup. Réessayez dans une minute.'); return null; } if (!r.ok) return null; d = await r.json(); } catch (e) { return null; }
-  if (d && ERR[d.erreur]) { toast(ERR[d.erreur], 4500); return null; }
+  try { const r = await fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify(Object.assign({ id: monId(), op: op || '', nom: etat.nom || '', table: maTable() }, x)) }); amisAppel.dit = false; if (r.status === 429) { amisAppel.dit = true; toast('Trop de demandes d’un coup. Réessayez dans une minute.'); return null; } if (!r.ok) return null; d = await r.json(); } catch (e) { amisAppel.dit = false; return null; }
+  if (d && ERR[d.erreur]) { amisAppel.dit = true; toast(d.erreur === 'pris' && op === 'entrer' && !etat.ami ? 'Ce pseudo est déjà pris. Si c’est le vôtre, touchez « J’ai déjà un espace joueur sur un autre appareil ». Sinon, choisissez-en un autre.' : ERR[d.erreur], d.erreur === 'pris' ? 9000 : 4500); return null; }
   if (!d || d.erreur) return null;
   if (d.absent) { AM = null; if (etat.ami) { etat.ami = false; sauver(); } amisBadge(); return d; }
   const avant = AM; AM = d; vuAmis = Date.now(); if (!etat.ami) { etat.ami = true; sauver(); }
@@ -955,6 +957,7 @@ document.addEventListener('click', ev => {
   }
 });
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
+dlg.addEventListener('close', toastDehors);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 decor(); if (etat.e) robots(false);
