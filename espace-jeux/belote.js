@@ -31,7 +31,7 @@ function carte(c, cl, tag) {
 function charger() {
   let d = null; try { d = JSON.parse(localStorage.getItem(CLE)); } catch (x) {}
   if (!d || typeof d !== 'object' || d.v !== 1) d = { v: 1 };
-  d.regl = Object.assign({ vite: false, fort: true, son: true }, d.regl); d.serie = d.serie && Array.isArray(d.serie.v) ? d.serie : { v: [0, 0] }; d.bilan = Object.assign({ g: 0, p: 0 }, d.bilan); d.hist = Array.isArray(d.hist) ? d.hist.slice(0, 40) : [];
+  d.regl = Object.assign({ vite: false, fort: true, son: true, tapis: 'vert', dos: 'rouge' }, d.regl); d.stats = Object.assign({ d: 0, pr: 0, ok: 0, capP: 0, capC: 0, bel: 0, ded: 0, vu: '' }, d.stats); d.serie = d.serie && Array.isArray(d.serie.v) ? d.serie : { v: [0, 0] }; d.bilan = Object.assign({ g: 0, p: 0 }, d.bilan); d.hist = Array.isArray(d.hist) ? d.hist.slice(0, 40) : [];
   if (d.e && !(d.e.v === 1 && Array.isArray(d.e.scores) && typeof d.e.phase === 'string')) d.e = null;
   return d;
 }
@@ -205,8 +205,15 @@ function tableCompte(e) {
     ${r.verse ? l('Litige de la donne d’avant', d.m[0] > d.m[1] ? '+' + r.verse : '–', d.m[1] > d.m[0] ? '+' + r.verse : '–') : ''}
     ${l('Marqué', d.m[0], d.m[1], 'tot')}${l('La partie', nb(e.scores[0]), nb(e.scores[1]), 'partie')}</tbody></table>`;
 }
+/* Statistiques du joueur, gardées sur l'appareil : chaque donne finie est comptée une seule fois. */
+function statDonne(e) {
+  const r = e.res, S = etat.stats, vu = [e.cible, e.donnes.length, e.scores.join('-'), e.atout, e.preneur].join('|'); if (!r || S.vu === vu || (L && !L.d.assis)) return;
+  S.vu = vu; S.d++; if (e.preneur === 0) { S.pr++; if (r.issue === 'fait') S.ok++; } if (r.issue === 'chute' && B.equipe(e.preneur) === 1) S.ded++;
+  if (r.capot === 0) S.capP++; if (r.capot === 1) S.capC++; if (r.bel[0]) S.bel++; sauver();
+}
+const decor = () => { document.body.dataset.tapis = etat.regl.tapis; document.body.dataset.dos = etat.regl.dos; };
 function phraseDonne(e) {
-  const r = e.res, nous = B.equipe(e.preneur) === 0, qui = e.preneur === 0 && !(L && !L.d.assis) ? 'Vous aviez pris' : nom(e.preneur) + ' avait pris';
+  statDonne(e); const r = e.res, nous = B.equipe(e.preneur) === 0, qui = e.preneur === 0 && !(L && !L.d.assis) ? 'Vous aviez pris' : nom(e.preneur) + ' avait pris';
   const titre = r.issue === 'litige' ? 'Litige' : r.issue === 'fait' ? (r.capot >= 0 ? 'Capot !' : nous ? 'Contrat réussi' : 'Ils réussissent leur contrat') : nous ? 'Nous sommes dedans' : 'Ils sont dedans !';
   const note = r.issue === 'chute' ? `Les preneurs font moins de points que la défense : la défense marque ${r.capot >= 0 ? 252 : 162}.`
     : r.issue === 'litige' ? `Égalité. La défense marque ses points ; les ${r.litige} points des preneurs iront à l’équipe qui gagnera la donne suivante.` : '';
@@ -236,8 +243,29 @@ function lancer(cible, garderSerie) {
   if (!garderSerie) etat.serie = { v: [0, 0] };
   etat.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4) }); sauver(); tourner();
 }
+/* ---------- l'écran du bar : belote.html#ecran sur une télé montre tout seul la table du moment ---------- */
+const ECRAN = location.hash === '#ecran'; let tEcran = 0, qr = '';
+async function ecranChercher() {
+  clearTimeout(tEcran); if (!ECRAN) return;
+  if (L && L.e && L.e.phase === 'finPartie') { if (!L.finVue) L.finVue = Date.now(); if (Date.now() - L.finVue > 25000) { quitter(true); revenir(); return; } }
+  if (!L) {
+    let d = null; try { const r = await fetch(HTTP + '/tables'); d = await r.json(); } catch (x) {}
+    if (d && d.cours && d.cours.length && !L) { regarder(d.cours[0].oeil); }
+    else if (!L) {
+      const eq = (n, a, b) => [n[a], n[b]].map(x => (x ? esc(x) : 'ordinateur')).join(' et ');
+      ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>Belote en ligne du bar</h2><p>Aucune partie en cours. Lancez-en une depuis votre téléphone : elle s’affichera ici.</p>${qr ? `<div class="qr">${qr}</div><p class="soft">monburalisteestsympa.fr, Espace jeux, Belote</p>` : ''}
+        ${d && d.faites && d.faites.length ? `<h3>Dernières parties</h3><ul class="tables">${d.faites.slice(0, 3).map(x => `<li><div><b>${eq(x.noms, 0, 2)}</b> ${nb(x.scores[0])}<br><b>${eq(x.noms, 1, 3)}</b> ${nb(x.scores[1])}</div></li>`).join('')}</ul>` : ''}`);
+    }
+  }
+  tEcran = setTimeout(ecranChercher, 8000);
+}
+function ecranLancer() {
+  document.body.classList.add('ecran'); const s = document.createElement('script'); s.src = 'qrcode.js';
+  s.onload = () => { try { const q = qrcode(0, 'M'); q.addData('https://monburalisteestsympa.fr/espace-jeux/belote.html'); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (x) {} ecranChercher(); };
+  s.onerror = ecranChercher; document.head.appendChild(s);
+}
 function accueil() {
-  dScore(); dSieges(); dCentre(); dMain(); zAct.innerHTML = '';
+  dScore(); dSieges(); dCentre(); dMain(); zAct.innerHTML = ''; if (ECRAN) { voile.hidden = true; ecranChercher(); return; }
   ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>Belote</h2>
     <p>À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.</p>
     <div class="pile"><button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
@@ -257,7 +285,7 @@ const FEN = {
       <button type="button" class="b" data-m="feuille">La feuille de marque</button>
       <button type="button" class="b" data-m="valeurs">La valeur des cartes</button>
       <button type="button" class="b" data-m="regles">Les règles</button>
-      <button type="button" class="b" data-m="mesParties">Mes parties</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
+      <button type="button" class="b" data-m="mesParties">Mes parties</button><button type="button" class="b" data-m="stats">Mes statistiques</button><button type="button" class="b" data-m="decor">Le tapis et les cartes</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
       ${L && L.d && L.d.yeux ? `<p class="soft">${L.d.yeux === 1 ? 'Un spectateur regarde' : L.d.yeux + ' spectateurs regardent'} cette table.</p>` : ''}
       ${L && L.d && L.d.hote && !L.d.pub && L.d.vis !== undefined ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!L.d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!L.d.vis}">Oui</button></div></div>` : ''}
       <div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>
@@ -291,6 +319,20 @@ const FEN = {
       <div class="pile"><button type="button" class="b" data-m="valeurs">La valeur des cartes</button><a class="b" href="./#/regles/belote">Toutes les règles de la belote</a></div>
       <p class="soft petit">Les figures sont celles du jeu français traditionnel, avec leurs noms : Rachel est la dame de carreau, Lancelot le valet de trèfle. Dessins de David Bellot (SVG-cards), sous licence libre LGPL.</p>`);
   },
+  stats() {
+    const S = etat.stats, h = etat.hist, g = h.filter(x => x.s[0] > x.s[1]).length, l = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+    ouvrir('Mes statistiques', `<div class="valeurs" style="grid-template-columns:1fr"><table><tbody>
+      ${l('Parties terminées', h.length)}${l('Parties gagnées', g + (h.length ? ' (' + Math.round(g * 100 / h.length) + ' %)' : ''))}
+      ${l('Donnes jouées', nb(S.d))}${l('Fois où vous avez pris', S.pr)}${l('Contrats réussis', S.ok + (S.pr ? ' (' + Math.round(S.ok * 100 / S.pr) + ' %)' : ''))}
+      ${l('Adversaires mis dedans', S.ded)}${l('Capots réussis', S.capP)}${l('Capots subis', S.capC)}${l('Belotes et rebelotes', S.bel)}</tbody></table></div>
+      <p class="soft petit">Comptées sur cet appareil, contre l’ordinateur comme à plusieurs. Les parties portent sur vos 40 dernières. « Réinitialiser » remet tout à zéro.</p>
+      <div class="pile"><button type="button" class="b" data-m="mesParties">Mes parties</button></div>`);
+  },
+  decor() {
+    const r = etat.regl, T = [['vert', 'Vert'], ['bleu', 'Bleu'], ['bordeaux', 'Bordeaux'], ['gris', 'Ardoise']], D = [['rouge', 'Rouge'], ['bleu', 'Bleu'], ['vert', 'Vert'], ['noir', 'Noir']];
+    const g = (k, A) => `<div class="choix2 choix4">${A.map(([v, t]) => `<button type="button" data-r="${k}" data-x="${v}" aria-pressed="${r[k] === v}"><i class="pastille-c ${k}-${v}"></i>${t}</button>`).join('')}</div>`;
+    ouvrir('Le tapis et les cartes', `<div><h3>Couleur du tapis</h3>${g('tapis', T)}</div><div><h3>Dos des cartes</h3>${g('dos', D)}</div><div class="apercu"><div class="c dosc" aria-hidden="true"></div>${carte('KD')}${carte('PA')}</div>`);
+  },
   mesParties() {
     const M = { seul: 'Contre l’ordinateur', amis: 'Entre amis', rapide: 'Partie rapide' }, h = etat.hist;
     ouvrir('Mes parties', (h.length ? `<table class="compte"><thead><tr><th>Partie</th><th>Nous</th><th>Eux</th></tr></thead><tbody>${h.map(x => `<tr><td><b>${x.s[0] > x.s[1] ? 'Gagnée' : 'Perdue'}</b> · ${M[x.m] || ''}<br><span class="soft petit">${quand(x.t)} · avec ${esc(x.avec)}</span></td><td>${nb(x.s[0])}</td><td>${nb(x.s[1])}</td></tr>`).join('')}</tbody></table>` : '<p>Aucune partie terminée pour le moment.</p>')
@@ -305,7 +347,7 @@ const FEN = {
     ouvrir('Les tables', `<h3>En ce moment</h3>${d.cours.length ? `<ul class="tables">${d.cours.map(x => ligne(x)).join('')}</ul>` : '<p class="soft">Aucune table à regarder pour le moment. Les parties rapides y sont toujours ; une table entre amis y est si celui qui l’a créée le veut bien.</p>'}
       <h3>Dernières parties jouées</h3>${d.faites.length ? `<ul class="tables">${d.faites.map(x => ligne(x, true)).join('')}</ul>` : '<p class="soft">Pas encore de partie terminée.</p>'}
       <p class="soft petit">Les pseudos sont masqués : seules la première et la dernière lettre se voient. Un spectateur voit les cartes jouées, jamais les mains.</p>
-      <div class="pile"><button type="button" class="b" data-m="tables">Actualiser</button><button type="button" class="b" data-m="mesParties">Mes parties</button></div>`);
+      <div class="pile"><button type="button" class="b" data-m="tables">Actualiser</button><button type="button" class="b" data-m="mesParties">Mes parties</button><a class="b" href="belote.html#ecran" target="_blank" rel="noopener">Écran du bar : la table du moment en grand</a></div>`);
   },
   voix() {
     ouvrir('Se parler pendant la partie', `<p>Activez votre micro pour parler avec les autres joueurs de la table. Vous entendrez ceux qui ont activé le leur.</p><p class="soft">La voix va directement d’un joueur à l’autre. Elle n’est ni enregistrée ni écoutée. Vous coupez votre micro quand vous voulez, avec le même bouton.</p><div class="pile"><button type="button" class="b or" data-o="voixEntrer">Activer mon micro</button><button type="button" class="b" data-m="fermer">Pas maintenant</button></div>`);
@@ -313,7 +355,7 @@ const FEN = {
   neuve() {
     ouvrir('Tout remettre à zéro ?', `<p>La partie en cours est abandonnée et les scores repartent de zéro${L ? ', pour toute la table' : ', avec le compte des parties gagnées'}. Une nouvelle partie commence.</p><div class="pile"><button type="button" class="b pri" data-m="oui-neuve">Oui, réinitialiser</button><button type="button" class="b" data-m="fermer">Non, je continue</button></div>`);
   },
-  'oui-neuve'() { dlg.close(); if (L) envoyer({ a: 'raz' }); else { etat.bilan = { g: 0, p: 0 }; etat.hist = []; voile.hidden = true; lancer(1001); } }
+  'oui-neuve'() { dlg.close(); if (L) envoyer({ a: 'raz' }); else { etat.bilan = { g: 0, p: 0 }; etat.hist = []; etat.stats = { d: 0, pr: 0, ok: 0, capP: 0, capC: 0, bel: 0, ded: 0, vu: '' }; voile.hidden = true; lancer(1001); } }
 };
 
 /* ---------- le conseil ---------- */
@@ -338,14 +380,14 @@ const nomSaisi = () => { const c = $('#nom'); if (c) { etat.nom = c.value.replac
 let tChrono = 0;
 function chrono() {
   clearInterval(tChrono);
-  const pas = () => { const z = $('#chrono') || $('#compte'), s = L ? Math.max(0, Math.ceil((L.fin - Date.now()) / 1000)) : 0; if (!L || !z) return; z.textContent = z.id === 'compte' ? s : attente || (s > 0 && s <= 20) ? ' · ' + s + ' s' : ''; z.classList.toggle('presse', z.id === 'chrono' && s <= 10); };
+  const pas = () => { const z = $('#chrono') || $('#compte'), s = L ? Math.max(0, Math.ceil((L.fin - Date.now()) / 1000)) : 0; if (!L || !z) return; z.textContent = z.id === 'compte' ? s : attente || (s > 0 && s <= 20 && !ORDI[(e => (e ? (e.phase === 'encheres' ? e.parle : e.aQui) : 0))(cur())]) ? ' · ' + s + ' s' : ''; z.classList.toggle('presse', z.id === 'chrono' && s <= 10); };
   pas(); tChrono = setInterval(pas, 500);
 }
 function regarder(oeil) {
   oeil = String(oeil).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (oeil.length !== 8) return;
   quitter(true); jeton++; attente = null; if (dlg.open) dlg.close();
   L = { code: '', oeil, e: null, d: null, file: Promise.resolve(), essais: 0, ferme: false, pose: '', fin: 0 };
-  history.replaceState(null, '', '#v=' + oeil); centre.innerHTML = ''; zMain.innerHTML = ''; zAct.innerHTML = '';
+  if (!ECRAN) history.replaceState(null, '', '#v=' + oeil); centre.innerHTML = ''; zMain.innerHTML = ''; zAct.innerHTML = '';
   ouvrirVoile('<h2>Un instant…</h2><p class="soft">On vous trouve une chaise près de la table.</p>'); brancher();
 }
 async function ouvrirTable(hasard) {
@@ -374,7 +416,7 @@ function brancher() {
 function quitter(silence) {
   if (!L) return; const l = L; voixQuitter(true); l.ferme = true; clearInterval(tChrono);
   try { if (!silence) l.ws.send(JSON.stringify({ a: 'lever' })); l.ws.close(); } catch (x) {}
-  L = null; attente = null; $('#bVoix').hidden = true; NOMS = SOLO.slice(); ORDI = [0, 0, 0, 0]; LOIN = [0, 0, 0, 0]; history.replaceState(null, '', location.pathname);
+  L = null; attente = null; $('#bVoix').hidden = true; NOMS = SOLO.slice(); ORDI = [0, 0, 0, 0]; LOIN = [0, 0, 0, 0]; if (!ECRAN) history.replaceState(null, '', location.pathname);
 }
 function revenir() { if (dlg.open) dlg.close(); voile.hidden = true; accueil(); }
 function inviter() {
@@ -538,6 +580,7 @@ document.addEventListener('click', ev => {
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
   if (d.o && GESTES[d.o]) { GESTES[d.o](d); return; }
   if (d.p && L) { envoyer({ a: 'dire', n: +d.p }); dlg.close(); return; }
+  if (d.r === 'tapis' || d.r === 'dos') { etat.regl[d.r] = d.x; sauver(); decor(); FEN.decor(); return; }
   if (d.r) { etat.regl[d.r] = d.x === '1'; sauver(); FEN.menu(); if (d.r === 'son') son.carte(); return; }
   if (d.e && attente && attente.t === 'enchere') { attente.ok(d.e); return; }
   if (d.v) {
@@ -559,6 +602,7 @@ document.addEventListener('click', ev => {
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+decor();
 const table = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash), oeil = /^#v=([A-Za-z0-9]{8})$/.exec(location.hash);
-if (table) { accueil(); rejoindre(table[1]); } else if (oeil) { accueil(); regarder(oeil[1]); } else if (etat.e) tourner(); else accueil();
+if (ECRAN) ecranLancer(); else if (table) { accueil(); rejoindre(table[1]); } else if (oeil) { accueil(); regarder(oeil[1]); } else if (etat.e) tourner(); else accueil();
 })();
