@@ -4,6 +4,8 @@
 'use strict';
 const B = window.Belote, $ = s => document.querySelector(s);
 const CLE = 'monjaux-belote', COURRIEL = 'contact@monburalisteestsympa.fr';
+/* Contre l'ordinateur, les trois autres joueurs changent de prénom à chaque nouvelle partie (pas pour une revanche). */
+const PRENOMS = ['Marcel', 'Ginette', 'Lucien', 'Le Pélican', 'Simone', 'Raymond', 'Josiane', 'Gérard', 'Monique', 'Dédé', 'Paulette', 'Jeannot', 'Colette', 'Roger', 'Mireille', 'Fernand', 'Nicole', 'Gaston', 'Yvette', 'Bébert', 'Odette', 'Mimile', 'Huguette', 'Jojo', 'Lulu', 'Nénette', 'Riton', 'Mado', 'Tonton Pierrot', 'La Josette'];
 const SOLO = ['Vous', 'Marcel', 'Le Pélican', 'Ginette'], POS = ['s', 'e', 'n', 'o'];
 /* À plusieurs, les noms viennent du serveur : ORDI marque les places de l'ordinateur, LOIN un joueur dont la connexion est coupée. */
 let NOMS = SOLO.slice(), ORDI = [0, 0, 0, 0], LOIN = [0, 0, 0, 0];
@@ -356,8 +358,12 @@ function finPartie() {
     <div class="pile">${fini ? '' : `<button type="button" class="b or" data-v="${belle ? 'belle' : 'revanche'}">${belle ? 'Jouer la belle' : 'Revanche'}</button>`}<button type="button" class="b ${fini ? 'or' : ''}" data-v="neuve">Nouvelle partie</button>${L ? '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<a class="b" href="./">Retour à l’Espace jeux</a>'}</div>`);
   if (L && !L.d.assis) voile.querySelectorAll('[data-v]').forEach(x => x.remove());
 }
+function robots(neufs) {
+  if (neufs) { const a = PRENOMS.slice(); etat.robots = [0, 1, 2].map(() => a.splice(Math.floor(Math.random() * a.length), 1)[0]); } else if (!Array.isArray(etat.robots) || etat.robots.length !== 3) etat.robots = SOLO.slice(1);
+  for (let k = 0; k < 3; k++) SOLO[k + 1] = String(etat.robots[k]).slice(0, 16); if (!L) NOMS = SOLO.slice();
+}
 function lancer(cible, garderSerie) {
-  if (!garderSerie) etat.serie = { v: [0, 0] };
+  if (!garderSerie) { etat.serie = { v: [0, 0] }; robots(true); }
   if (etat.regl.jeu === 'coinche') cible = 2000; /* mon choix pour la coinche : en points faits + contrat, 1 001 serait atteint en quatre donnes */
   etat.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !!etat.regl.ann, jeu: etat.regl.jeu }); sauver(); tourner();
 }
@@ -836,7 +842,7 @@ document.addEventListener('click', ev => {
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
-decor();
+decor(); if (etat.e) robots(false);
 const ami = /^#ami=([A-Za-z0-9]{6})$/.exec(location.hash), table = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash), oeil = /^#v=([A-Za-z0-9]{8})$/.exec(location.hash);
 if (ECRAN) ecranLancer(); else if (table) { accueil(); rejoindre(table[1]); } else if (oeil) { accueil(); regarder(oeil[1]); } else if (etat.e && !ami && location.hash !== '#amis') tourner(); else accueil();
 amisVeille();
