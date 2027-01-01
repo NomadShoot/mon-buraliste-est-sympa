@@ -6,6 +6,7 @@ Page du Bar Tabac Monjaux à Brienon-sur-Armançon (89210).
 - `actualites/maj_actus.py` : récupère les actualités de Brienon et alentours.
 - `.github/workflows/actus.yml` : relance la mise à jour toutes les 3 heures.
 - `espace-jeux/` : l'Espace jeux (parties, concours, tableaux des joueurs, poker). Serveur dans `serveur/`. Tests : `node tests/moteur.test.js`, `node tests/bar.test.js`, `node tests/sauve.test.js`.
+- `espace-jeux/belote.html` : la belote contre l'ordinateur (`belote.js` pour l'écran, `belote-moteur.js` pour les règles et les joueurs ordinateur, sans serveur). Tests : `node tests/belote.test.js`.
 - `concours/` : l'ancienne adresse. Elle mène à `espace-jeux/` et fait marcher les applis déjà installées ; ne pas la supprimer.
 - `tests/moteur.test.js` : vérifie tirages, tableaux et classements (`node tests/moteur.test.js`).
 
