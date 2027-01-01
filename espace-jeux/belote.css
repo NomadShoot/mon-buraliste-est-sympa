@@ -47,7 +47,7 @@ h1,h2,h3,p{margin:0}
 .nom em{font-style:normal;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--cr);color:var(--bd);font-size:11px;font-weight:700}
 .nom i{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#fffdf8;font-size:13px;font-style:normal}
 .dos{display:flex;justify-content:center;height:calc(var(--ct)*.5)}
-.dos u{display:block;width:calc(var(--ct)*.36);height:calc(var(--ct)*.5);border-radius:3px;margin-left:calc(var(--ct)*-.27);background-color:#7a0104;box-shadow:inset 0 0 0 1.5px #fdf3d8,0 0 0 1px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.4)}
+.dos u{display:block;width:calc(var(--ct)*.36);height:calc(var(--ct)*.5);border-radius:3px;margin-left:calc(var(--ct)*-.27);background-color:var(--dos,#7a0104);box-shadow:inset 0 0 0 1.5px #fdf3d8,0 0 0 1px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.4)}
 .dos u:first-child{margin-left:0}
 .dit{font-size:12px;font-weight:600;color:#fff6dc;min-height:17px;line-height:17px}
 .bulle{position:absolute;z-index:4;left:50%;top:100%;transform:translate(-50%,2px) scale(.6);background:#fffdf8;color:var(--ink);font-weight:700;font-size:14.5px;padding:7px 13px;border-radius:14px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .15s,transform .18s}
@@ -82,8 +82,8 @@ h1,h2,h3,p{margin:0}
 .c .p .k{position:absolute;width:calc(var(--w)*.17);height:calc(var(--w)*.17);margin:calc(var(--w)*-.085) 0 0 calc(var(--w)*-.085)}
 .c .p .k.inv{transform:rotate(180deg)}
 .c.as .p .k{width:calc(var(--w)*.5);height:calc(var(--w)*.5);margin:calc(var(--w)*-.25) 0 0 calc(var(--w)*-.25)}
-.c.dosc,.dos u{background:#7a0104 radial-gradient(circle at 50% 50%,rgba(255,236,190,.16) 0 1.2px,transparent 1.6px) 0 0/7px 7px,repeating-linear-gradient(45deg,transparent 0 4px,rgba(0,0,0,.2) 4px 5px),repeating-linear-gradient(-45deg,transparent 0 4px,rgba(0,0,0,.2) 4px 5px)}
-.c.dosc{background-color:#7a0104;box-shadow:inset 0 0 0 calc(var(--w)*.045) #fdf3d8,inset 0 0 0 calc(var(--w)*.06) #a85d0c,0 0 0 1px rgba(0,0,0,.42),0 2px 6px rgba(0,0,0,.35)}
+.c.dosc,.dos u{background:var(--dos,#7a0104) radial-gradient(circle at 50% 50%,rgba(255,236,190,.16) 0 1.2px,transparent 1.6px) 0 0/7px 7px,repeating-linear-gradient(45deg,transparent 0 4px,rgba(0,0,0,.2) 4px 5px),repeating-linear-gradient(-45deg,transparent 0 4px,rgba(0,0,0,.2) 4px 5px)}
+.c.dosc{background-color:var(--dos,#7a0104);box-shadow:inset 0 0 0 calc(var(--w)*.045) #fdf3d8,inset 0 0 0 calc(var(--w)*.06) #a85d0c,0 0 0 1px rgba(0,0,0,.42),0 2px 6px rgba(0,0,0,.35)}
 .c.dosc::after{content:"";position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:url(../pelican.webp) center/cover;box-shadow:0 0 0 calc(var(--w)*.02) #fdf3d8}
 
 /* la main du joueur */
@@ -165,3 +165,25 @@ dialog::backdrop{background:rgba(8,36,24,.7)}
 @media(max-width:480px){.ret .long{display:none}.ret .court{display:inline}}
 @media(max-height:520px){.tapis{overflow-y:auto;padding-top:4px}.coins{position:absolute;left:0;right:0;top:4px;z-index:2}.centre{min-height:calc(var(--ct)*2.5)}.dos{display:none}.haut{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:2px}.actions{min-height:44px}.t{min-height:42px;flex-direction:row;gap:6px}.retourne p{display:none}}
 @media(prefers-reduced-motion:reduce){.main .c,.centre .c,.retourne .c,.voile{animation:none!important;transition:none!important}}
+
+/* décor au choix : tapis et dos des cartes */
+body[data-dos=bleu]{--dos:#173a7a}body[data-dos=vert]{--dos:#14553a}body[data-dos=noir]{--dos:#22201f}
+body[data-tapis=bleu] .tapis{background:radial-gradient(120% 80% at 50% 40%,#2f6fa8,#1f4f80 52%,#12335a)}
+body[data-tapis=bordeaux] .tapis{background:radial-gradient(120% 80% at 50% 40%,#9a2a26,#74150f 52%,#4b0b07)}
+body[data-tapis=gris] .tapis{background:radial-gradient(120% 80% at 50% 40%,#56626b,#3b454d 52%,#262d33)}
+body[data-tapis=bleu]{background-image:linear-gradient(#0c2340,#0c2340)}body[data-tapis=bordeaux]{background-image:linear-gradient(#2e0604,#2e0604)}body[data-tapis=gris]{background-image:linear-gradient(#171b1f,#171b1f)}
+.choix4{grid-template-columns:repeat(4,minmax(0,1fr))}.choix4 button{display:grid;justify-items:center;gap:4px;padding:8px 2px;font-size:13px}
+.pastille-c{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.25)}
+.tapis-vert{background:#186444}.tapis-bleu{background:#1f4f80}.tapis-bordeaux{background:#74150f}.tapis-gris{background:#3b454d}.dos-rouge{background:#7a0104}.dos-bleu{background:#173a7a}.dos-vert{background:#14553a}.dos-noir{background:#22201f}
+.apercu{display:flex;justify-content:center;gap:10px;padding:14px;border-radius:16px;background:#186444;--cw:64px}
+body[data-tapis=bleu] .apercu{background:#1f4f80}body[data-tapis=bordeaux] .apercu{background:#74150f}body[data-tapis=gris] .apercu{background:#3b454d}
+
+/* l'écran du bar (belote.html#ecran) : tout en grand, rien à toucher */
+body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
+.ecran .tapis{max-width:none;border-radius:0;box-shadow:none;grid-template-columns:minmax(120px,1fr) minmax(0,2fr) minmax(120px,1fr)}
+.ecran .ret,.ecran .menu,.ecran .main,.ecran .actions,.ecran #bDernier,.ecran .aide{display:none}
+.ecran .haut{grid-template-columns:1fr;justify-items:center}.ecran .score{padding:8px 26px;gap:0 34px}.ecran .score span{font-size:clamp(14px,1.6vw,22px)}.ecran .score b{font-size:clamp(30px,4.4vw,64px)}.ecran .score small{font-size:clamp(13px,1.4vw,20px)}
+.ecran .nom,.ecran .siege.o .nom,.ecran .siege.e .nom{font-size:clamp(16px,2vw,30px);padding:.3em .8em}.ecran .dit,.ecran .etat,.ecran .pastille{font-size:clamp(14px,1.5vw,22px)}.ecran .pastille small{font-size:.85em}.ecran .bulle{font-size:clamp(16px,2vw,28px)}
+.ecran .fiche{width:min(640px,100%);font-size:clamp(15px,1.5vw,20px);justify-items:center;text-align:center}.ecran .fiche .tables{width:100%;text-align:left}
+.ecran .fiche img{width:84px}.ecran .etat{display:none}
+.qr{width:min(200px,26dvh);background:#fff;padding:10px;border-radius:14px}.qr svg{display:block;width:100%;height:auto}
