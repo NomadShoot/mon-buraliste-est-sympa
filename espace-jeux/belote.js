@@ -129,12 +129,21 @@ function trier(main, at) {
   while (ordre.length < K.length) { const r = K.filter(k => !ordre.includes(k)), d = ordre[ordre.length - 1]; ordre.push(r.find(k => d && rouge(k) !== rouge(d)) || r[0]); }
   return main.slice().sort((a, b) => ordre.indexOf(a[0]) - ordre.indexOf(b[0]) || B.force(b, at) - B.force(a, at));
 }
+/* Carte choisie d'avance : touchée avant son tour, elle part toute seule quand le tour arrive, si la règle la permet. */
+let pre = '', preDit = false;
+function preJouer() {
+  const a = attente, e = cur(); if (!pre || !a || a.t !== 'carte' || !e) return; const c = pre; pre = '';
+  if (!e.mains[0].includes(c)) return;
+  const r = B.pourquoi(e.mains[0], e.pli, e.atout, c, K(e)); if (r) { toast(r + ' Choisissez une autre carte.', 3500); dMain(); return; }
+  setTimeout(() => { if (attente === a && cur() === e) a.ok(c); }, 450);
+}
 function dMain() {
   const e = cur(); if (!e || !e.mains || e.mains[0].some(c => !c)) { zMain.innerHTML = ''; return; } /* un spectateur ne reçoit aucune main */
+  if (pre && (e.phase !== 'jeu' || !e.mains[0].includes(pre))) pre = '';
   const aMoi = e.phase === 'jeu' && e.aQui === 0 && !!attente, ok = aMoi ? B.jouables(e.mains[0], e.pli, e.atout, K(e)) : [];
   const at = e.phase === 'encheres' ? (K(e) ? (e.ench.a || '') : e.tour === 1 ? e.retourne[0] : '') : e.atout;
   zMain.classList.toggle('choix', aMoi); zMain.style.setProperty('--nc', Math.max(2, e.mains[0].length));
-  zMain.innerHTML = trier(e.mains[0], at).map((c, i) => carte(c, (aMoi ? (ok.includes(c) ? 'ok' : 'non') : '') + (neuve ? '' : ' fixe'), 'button').replace('<button', `<button style="--n:${i}${neuve ? '' : ';animation:none'}"`)).join('');
+  zMain.innerHTML = trier(e.mains[0], at).map((c, i) => carte(c, (aMoi ? (ok.includes(c) ? 'ok' : 'non') : '') + (c === pre ? ' pre' : '') + (neuve ? '' : ' fixe'), 'button').replace('<button', `<button style="--n:${i}${neuve ? '' : ';animation:none'}"`)).join('');
 }
 function poser(j, c, anime) { if (anime) son.carte(); centre.insertAdjacentHTML('beforeend', carte(c, 'p-' + POS[j] + (anime ? ' entre' : ''))); }
 function dCentre() {
@@ -234,7 +243,7 @@ LARGE.addEventListener('change', () => document.body.classList.remove('deroule')
 
 
 /* ---------- le déroulement ---------- */
-function demander(t) { return new Promise(ok => { attente = { t, ok }; if (t === 'carte') dMain(); dActions(); }); }
+function demander(t) { return new Promise(ok => { attente = { t, ok }; if (t === 'carte') dMain(); dActions(); if (t === 'carte') preJouer(); }); }
 async function tourner() {
   const moi = ++jeton, vif = () => moi === jeton, e = etat.e;
   attente = null; voile.hidden = true; toutDessiner();
@@ -627,6 +636,7 @@ function armer(l) {
   if (!$('#prendre')) voile.hidden = true;
   if (d.assis && e.phase === 'encheres' && e.parle === 0) attente = { t: 'enchere', ok: x => { attente = null; dActions(); envoyer({ a: 'enchere', x }); } };
   else if (d.assis && e.phase === 'jeu' && e.aQui === 0 && e.pli.length < 4) attente = { son: l.tic !== (l.tic = e.nb * 10 + e.pli.length) && son.tour(), t: 'carte', ok: c => { attente = null; l.pose = c; poser(0, c, true); const b = zMain.querySelector(`[data-c="${c}"]`); if (b) b.remove(); zMain.classList.remove('choix'); dActions(); envoyer({ a: 'carte', x: c }); } };
+  preJouer();
   if (!d.assis && !d.pub && !d.spec && !l.vuPlaces && d.noms.some(x => x.ordi)) { l.vuPlaces = true; FEN.places(); }
   dMain(); dActions(); chrono();
 }
@@ -765,7 +775,7 @@ document.addEventListener('click', ev => {
   }
   if (d.c && t.closest('#main')) {
     const e = cur(); if (!e || e.phase !== 'jeu') return;
-    if (!attente || attente.t !== 'carte') { if (e.aQui !== 0) toast('Ce n’est pas encore à vous.'); return; }
+    if (!attente || attente.t !== 'carte') { if (L && !L.d.assis) return; pre = pre === d.c ? '' : d.c; dMain(); if (pre && !preDit) { preDit = true; toast('Carte choisie d’avance : elle partira à votre tour, si la règle le permet. Touchez-la encore pour annuler.', 4500); } return; }
     const r = B.pourquoi(e.mains[0], e.pli, e.atout, d.c, K(e)); if (r) { toast(r); return; }
     attente.ok(d.c);
   }

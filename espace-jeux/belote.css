@@ -302,3 +302,4 @@ body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
 .encart small{font-size:10.5px;line-height:1.1;color:#d7eadf;max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .encart .g .c{box-shadow:0 0 0 2px var(--dore),0 3px 6px rgba(0,0,0,.35)}.encart .g small{color:var(--dore);font-weight:700}
 #bDernier[aria-pressed="true"]{background:linear-gradient(#fff3c4,#f0c465);color:var(--bd)}
+.main .c.pre{transform:translateY(-16px);box-shadow:0 0 0 3px #8fe3b7,0 0 16px rgba(143,227,183,.65),0 10px 18px rgba(0,0,0,.45)}
