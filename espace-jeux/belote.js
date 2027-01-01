@@ -400,9 +400,9 @@ function accueil() {
   dScore(); dSieges(); dCentre(); dMain(); zAct.innerHTML = ''; if (ECRAN) { voile.hidden = true; ecranChercher(); return; }
   const C = etat.regl.jeu === 'coinche';
   ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>${C ? 'Coinche' : 'Belote'}</h2>
-    <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>${C || etat.e ? '' : `<div class="choix2"><button type="button" data-o="cibleSeul" data-x="501" aria-pressed="${base() === 501}">En 501 points</button><button type="button" data-o="cibleSeul" data-x="1001" aria-pressed="${base() === 1001}">En 1 001 points</button></div>`}
-    <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
-    <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie avec les robots' : 'Jouer avec les robots'}</button>
+    <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>
+    <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 501 ou en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
+    <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" ${etat.e ? 'data-v="reprendre"' : C ? 'data-v="neuve"' : 'data-m="robots"'}>${etat.e ? 'Reprendre ma partie avec les robots' : 'Jouer avec les robots'}</button>
     <button type="button" class="b or" data-o="creer">Créer une partie avec des amis</button><button type="button" class="b or" data-m="salle">Entrer dans la salle</button><button type="button" class="b or" data-m="rejoindre">Rejoindre une partie</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="copains" id="bAmis">Mon espace joueur</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
     <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et au niveau tranquille vous pouvez demander un conseil.</p>
     <button type="button" class="raz" data-m="regles">Les règles en deux minutes</button>`);
@@ -494,21 +494,29 @@ const FEN = {
       <p class="soft petit">1 point par partie finie à plusieurs, 3 de plus pour une victoire, 10 parties comptées par jour, 5 points pour le défi de la semaine. Les grades suivent les points gagnés depuis le début : Apprenti, Habitué à 20 points, As du tapis à 60, Roi de la belote à 150. Les parties contre l’ordinateur ne comptent pas. Les pseudos sont masqués. Ce classement est à part de celui des parties jouées au bar.</p>`);
   },
   /* La salle : quatre tables ouvertes, comme au bar. On voit les places prises, on s'assoit sans code. */
-  async salle() {
-    if (!dlg.open || !$('#salle')) ouvrir('La salle', '<p class="soft">Un instant…</p>'); let d;
-    try { const r = await fetch(HTTP + '/tables?id=' + monId()); d = await r.json(); if (!r.ok || !d.salle) throw 0; } catch (x) { ouvrir('La salle', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
-    if (!dlg.open) return;
+  robots() { ouvrir('Jouer avec les robots', '<p>Une partie courte ou une partie longue ?</p><div class="pile"><button type="button" class="b or" data-o="robotsEn" data-x="501">Table en 501 points</button><button type="button" class="b or" data-o="robotsEn" data-x="1001">Table en 1 001 points</button></div>'); },
+  async salle(vite) {
+    if (!dlg.open || !$('#salle')) ouvrir('La salle', '<p class="soft">Un instant…</p>'); let d = vite === true ? FEN.salleD : null;
+    if (!d) try { const r = await fetch(HTTP + '/tables?id=' + monId()); d = await r.json(); if (!r.ok || !d.salle) throw 0; } catch (x) { ouvrir('La salle', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
+    if (!dlg.open) return; FEN.salleD = d;
     const place = (x, k) => `<span class="sg p${k}${x.noms[k] ? ' pris' : ''}${x.moi === k ? ' moi' : ''}">${x.noms[k] ? esc(x.noms[k]) : x.jeu ? 'robot' : 'libre'}</span>`;
     /* Un tableau comme dans une salle de jeu en ligne : une ligne par table ; on en choisit une, et sa table s'affiche dessous avec ceux qui y sont assis. */
-    const nbj = x => x.noms.filter(Boolean).length, sel = d.salle.find(x => x.n === FEN.salleN) || d.salle.find(x => !x.jeu && nbj(x) > 0 && nbj(x) < 4) || d.salle.find(x => !x.jeu && !nbj(x)) || d.salle[0]; FEN.salleN = sel.n;
-    const ligne = x => `<tr data-o="salleChoisir" data-x="${x.n}" tabindex="0" role="button" aria-pressed="${x.n === sel.n}"><th scope="row">Table ${x.n}<small>${nbj(x) ? x.noms.filter(Boolean).map(esc).join(', ') : 'personne'}</small></th><td>${nbj(x)} / 4</td><td>${x.jeu ? nb(x.scores[0]) + ' à ' + nb(x.scores[1]) : nbj(x) ? 'Attend' : 'Libre'}</td></tr>`;
-    const n = nbj(sel);
-    ouvrir('La salle', `<table class="salleT" id="salle"><thead><tr><th scope="col">Table</th><th scope="col">Joueurs</th><th scope="col">Partie</th></tr></thead><tbody>${d.salle.map(ligne).join('')}</tbody></table>
-      <div class="salleV"><div class="tapisMini">${[2, 1, 3, 0].map(k => place(sel, k)).join('')}<b>Table ${sel.n}</b></div>
-      <p class="petit soft">${sel.jeu ? 'Partie en cours, en ' + nb(sel.cible) + ' points.' : n ? (n > 1 ? n + ' joueurs attendent.' : '1 joueur attend.') : 'Personne pour l’instant : asseyez-vous le premier.'}</p>
-      ${sel.jeu ? `<button type="button" class="b" data-o="regarder" data-x="${esc(sel.oeil)}">Regarder la table ${sel.n}</button>` : n >= 4 ? '<button type="button" class="b" disabled>Table complète</button>' : `<button type="button" class="b or" data-o="salleAsseoir" data-x="${sel.n}">S’asseoir à la table ${sel.n}</button>`}</div>
-      <p class="soft petit">La partie démarre une demi-minute après le premier assis, à 2 ou à 4 joueurs ; les robots prennent les places vides. Ici, on se parle avec les expressions toutes prêtes. Les pseudos sont masqués, sauf ceux de vos amis.</p>
-      <div class="pile"><button type="button" class="b" data-o="creer">Ma table, sur code, pour mes amis</button></div>`);
+    const F = FEN.salleF || (FEN.salleF = { p: 0, q: -1 }), nbj = x => x.noms.filter(Boolean).length, rang = x => (x.jeu ? 1 : nbj(x) ? 0 : 2);
+    const vus = d.salle.filter(x => (!F.p || x.cible === F.p) && (F.q < 0 || +x.q === F.q)).sort((a, b) => rang(a) - rang(b) || a.n - b.n);
+    const sel = vus.find(x => x.n === FEN.salleN) || vus[0]; FEN.salleN = sel.n;
+    const sorte = x => (x.q ? 'à 4 joueurs' : 'avec robots');
+    const ligne = x => `<button type="button" class="ligneT" data-o="salleChoisir" data-x="${x.n}" aria-pressed="${x.n === sel.n}"><span><b>Table ${x.n}</b><small>${nbj(x) ? x.noms.filter(Boolean).map(esc).join(', ') : 'personne'}${x.jeu ? ' · en cours, ' + nb(x.scores[0]) + ' à ' + nb(x.scores[1]) : ''}</small></span><span>${nb(x.cible)}<small>${sorte(x)}</small></span><span>${nbj(x)} / 4</span></button>`;
+    const f = (k, v, t) => `<button type="button" data-o="salleFiltre" data-k="${k}" data-x="${v}" aria-pressed="${F[k] === v}">${t}</button>`;
+    const n = nbj(sel), haut = $('#salle') ? dlg.scrollTop : 0;
+    const detail = `<div class="salleV" id="salleV"><div class="tapisMini">${[2, 1, 3, 0].map(k => place(sel, k)).join('')}<b>Table ${sel.n}<br>en ${nb(sel.cible)}<br>${sorte(sel)}</b></div>
+      <p class="petit soft">${sel.jeu ? 'Partie en cours, en ' + nb(sel.cible) + ' points.' : n ? (n > 1 ? n + ' joueurs attendent.' : '1 joueur attend.') : 'Personne pour l’instant : asseyez-vous le premier.'} ${sel.jeu ? '' : sel.q ? 'La partie démarre quand les 4 places sont prises.' : 'La partie démarre une demi-minute après le premier assis, à 2 ou à 4 ; les robots prennent les places vides.'}</p>
+      ${sel.jeu ? `<button type="button" class="b" data-o="regarder" data-x="${esc(sel.oeil)}">Regarder la table ${sel.n}</button>` : n >= 4 ? '<button type="button" class="b" disabled>Table complète</button>' : `<button type="button" class="b or" data-o="salleAsseoir" data-x="${sel.n}">S’asseoir à la table ${sel.n}</button>`}</div>`;
+    ouvrir('La salle', `<div class="choix2 trois">${f('p', 0, 'Toutes')}${f('p', 501, '501')}${f('p', 1001, '1 001')}</div><div class="choix2 trois">${f('q', -1, 'Toutes')}${f('q', 0, 'Avec robots')}${f('q', 1, 'À 4 joueurs')}</div>
+      <div class="salleT" id="salle"><div class="ligneT tete" aria-hidden="true"><span>Table</span><span>Points</span><span>Joueurs</span></div>${vus.map(x => ligne(x) + (x.n === sel.n ? detail : '')).join('')}</div>
+      <p class="soft petit">Ici, on se parle avec les expressions toutes prêtes. Les pseudos sont masqués, sauf ceux de vos amis.</p>
+      <div class="pile"><button type="button" class="b" data-o="creer">Créer ma table privée, sur invitation</button></div>`);
+    dlg.scrollTop = haut;
+    if (FEN.salleVa) { FEN.salleVa = false; const v = $('#salleV'); if (v) v.scrollIntoView({ block: 'nearest' }); }
     clearTimeout(FEN.salleT); FEN.salleT = setTimeout(() => { if (dlg.open && $('#salle')) FEN.salle(); }, 5000);
   },
   async tables() {
@@ -620,7 +628,7 @@ function salon() {
     ${d.pub ? '' : `<button type="button" class="b or" data-o="inviter">Inviter des amis</button><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" autocapitalize="words" value="${esc(etat.nom || '')}"></label>`}
     <div id="sPlaces"></div><div id="sBas" class="pile"></div></div>`);
   const place = k => { const x = d.places[k]; return d.pub ? `<span class="pl${x ? (x.moi ? ' moi' : '') : ' vide'}">${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') : 'On cherche…'}</span>` : `<button type="button" class="pl" data-o="asseoir" data-s="${k}" aria-pressed="${!!(x && x.moi)}" ${x && !x.moi ? 'disabled' : ''}>${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') + (d.voix[k] ? MIC(d.voix[k] === 2) : '') : 'S’asseoir ici'}</button>`; };
-  $('#sExp').innerHTML = d.pub ? 'La partie commence dans <b id="compte"></b> secondes, avec les joueurs arrivés. L’ordinateur prend les places vides.' : 'Envoyez le lien à vos amis, puis choisissez chacun une place. Les partenaires sont dans la même équipe, face à face.';
+  $('#sExp').innerHTML = d.quatre ? 'On attend que les 4 places soient prises : la partie démarre aussitôt.<b id="compte" hidden></b>' : d.pub ? 'La partie commence dans <b id="compte"></b> secondes, avec les joueurs arrivés. L’ordinateur prend les places vides.' : 'Envoyez le lien à vos amis, puis choisissez chacun une place. Les partenaires sont dans la même équipe, face à face.';
   $('#sPlaces').innerHTML = `<div class="equipe"><h3>Équipe 1</h3><div class="choix2">${place(0)}${place(2)}</div></div><div class="equipe"><h3>Équipe 2</h3><div class="choix2">${place(1)}${place(3)}</div></div>`;
   const bon = n === 2 || n === 4;
   $('#sBas').innerHTML = (d.pub ? '' : `<p class="soft">${n === 3 ? 'On joue à 2 ou à 4, pas à 3 : il manque un joueur.' : n < 2 ? 'On joue à 2 ou à 4. À 2, deux robots prennent les autres places.' : n === 2 ? 'Vous êtes 2 : jouez tout de suite avec deux robots, ou attendez vos amis pour jouer à 4.' : 'La table est complète.'}</p>`
@@ -628,7 +636,7 @@ function salon() {
     + (d.pub || moi < 0 || d.vis === undefined ? '' : d.hote ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!d.vis}">Oui</button></div><p class="soft petit">Avec « Oui », la table apparaît dans la liste des tables et tout le monde peut la regarder. Les spectateurs voient vos prénoms et les cartes jouées, jamais les mains.</p></div>` : d.vis ? '<p class="soft petit">Cette table est ouverte aux spectateurs.</p>' : '')
     + (d.pub || moi < 0 || d.jeu === undefined ? '' : d.hote ? `<div><h3>Le jeu</h3><div class="choix2"><button type="button" data-o="jeu" data-x="belote" aria-pressed="${d.jeu !== 'coinche'}">Belote</button><button type="button" data-o="jeu" data-x="coinche" aria-pressed="${d.jeu === 'coinche'}">Coinche</button></div></div>` : d.jeu === 'coinche' ? '<p class="soft petit">On joue à la coinche.</p>' : '')
     + (d.pub || moi < 0 || d.ann === undefined || d.jeu === 'coinche' ? '' : d.hote ? `<div><h3>Annonces : tierce, cinquante, cent, carré</h3><div class="choix2"><button type="button" data-o="ann" data-x="0" aria-pressed="${!d.ann}">Sans</button><button type="button" data-o="ann" data-x="1" aria-pressed="${!!d.ann}">Avec</button></div></div>` : d.ann ? '<p class="soft petit">Partie avec annonces : tierce, cinquante, cent, carré.</p>' : '')
-    + (moi < 0 || d.places[moi].vote === undefined || d.jeu === 'coinche' ? '' : (v => `<div><h3>Partie en 501 ou en 1 001 points ? Votre vote</h3><div class="choix2"><button type="button" data-o="vote" data-x="501" aria-pressed="${d.places[moi].vote === 501}">501${v[0] ? ' · ' + v[0] + ' voix' : ''}</button><button type="button" data-o="vote" data-x="1001" aria-pressed="${d.places[moi].vote === 1001}">1 001${v[1] ? ' · ' + v[1] + ' voix' : ''}</button></div><p class="soft petit">Le plus de voix l’emporte. À égalité, tirage au sort. Si personne ne vote, la partie est en 1 001.</p></div>`)([501, 1001].map(c => d.places.filter(x => x && x.vote === c).length)))
+    + (d.fixe ? `<p><b>Table en ${nb(d.fixe)} points${d.quatre ? ', à 4 joueurs : la partie démarre quand les 4 places sont prises' : ''}.</b></p>` : moi < 0 || d.places[moi].vote === undefined || d.jeu === 'coinche' ? '' : (v => `<div><h3>Partie en 501 ou en 1 001 points ? Votre vote</h3><div class="choix2"><button type="button" data-o="vote" data-x="501" aria-pressed="${d.places[moi].vote === 501}">501${v[0] ? ' · ' + v[0] + ' voix' : ''}</button><button type="button" data-o="vote" data-x="1001" aria-pressed="${d.places[moi].vote === 1001}">1 001${v[1] ? ' · ' + v[1] + ' voix' : ''}</button></div><p class="soft petit">Le plus de voix l’emporte. À égalité, tirage au sort. Si personne ne vote, la partie est en 1 001.</p></div>`)([501, 1001].map(c => d.places.filter(x => x && x.vote === c).length)))
     + '<button type="button" class="raz" data-o="quitter">Quitter la table</button>';
   L.fin = Date.now() + d.reste; chrono();
 }
@@ -825,7 +833,9 @@ const GESTES = {
   asseoir(d) { const n = nomSaisi(); if (!n) { toast('Écrivez d’abord votre prénom.'); const c = $('#nom'); if (c) c.focus(); return; } envoyer({ a: 'asseoir', s: +d.s, nom: n }); if (dlg.open) dlg.close(); },
   lancer() { envoyer({ a: 'lancer' }); },
   regarder(d) { regarder(d.x); },
-  salleChoisir(d) { FEN.salleN = d.x | 0; FEN.salle(); },
+  robotsEn(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) dlg.close(); lancer(base()); },
+  salleChoisir(d) { FEN.salleN = d.x | 0; FEN.salleVa = true; FEN.salle(true); },
+  salleFiltre(d) { FEN.salleF[d.k === 'p' ? 'p' : 'q'] = +d.x; FEN.salleN = 0; FEN.salle(true); },
   async salleAsseoir(d) {
     if (!etat.nom) { FEN.pseudo(); return; }
     try { const r = await fetch(HTTP + '/salle/' + (d.x | 0), { method: 'POST' }), x = await r.json(); if (x.code) { if (dlg.open) dlg.close(); rejoindre(x.code, true); return; } toast(x.erreur === 'partie' ? 'La partie vient de commencer à cette table.' : x.erreur === 'pleine' ? 'Cette table est complète.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.'); FEN.salle(); }
