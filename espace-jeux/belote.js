@@ -10,6 +10,15 @@ const SOLO = ['Vous', 'Marcel', 'Le Pélican', 'Ginette'], POS = ['s', 'e', 'n',
 /* À plusieurs, les noms viennent du serveur : ORDI marque les places de l'ordinateur, LOIN un joueur dont la connexion est coupée. */
 let NOMS = SOLO.slice(), ORDI = [0, 0, 0, 0], LOIN = [0, 0, 0, 0];
 const nom = j => esc(NOMS[j]);
+/* Images des joueurs : dix animaux dessinés pour le jeu (dossier avatars). Chacun choisit la sienne dans son espace joueur ; les robots en reçoivent une d'après leur prénom. */
+const ANIMAUX = ['Le pélican', 'Le renard', 'Le coq', 'Le sanglier', 'Le hibou', 'La grenouille', 'Le blaireau', 'Le lapin', 'Le chat', 'Le canard'];
+const imgOk = n => (n >= 0 && n < ANIMAUX.length ? n | 0 : 0);
+const imgNom = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % ANIMAUX.length; };
+const imgDe = j => { const x = L && L.d && L.d.noms && L.d.noms[j]; return j === 0 && !(L && L.d && !L.d.assis) ? imgOk(etat.img) : x && x.img >= 0 ? imgOk(x.img) : imgNom(NOMS[j]); };
+/* À une même table, deux joueurs n'ont jamais la même image : celle d'un robot glisse vers la suivante libre. */
+const imgsTable = () => { const pris = [], R = []; for (let j = 0; j < 4; j++) { let n = imgDe(j); const x = L && L.d && L.d.noms && L.d.noms[j]; if (!(x && x.img >= 0) && j) while (pris.includes(n)) n = (n + 1) % ANIMAUX.length; pris.push(n); R.push(n); } return R; };
+const AV = (n, c) => `<span class="av${c || ''}" style="background-image:url(avatars/${n}.webp)"></span>`;
+const choixImg = () => `<div><h3>Mon image</h3><div class="choixAv">${ANIMAUX.map((a, i) => `<button type="button" data-o="monImg" data-x="${i}" aria-label="${a}" aria-pressed="${imgOk(etat.img) === i}">${AV(i)}</button>`).join('')}</div><p class="soft petit">Elle s’affiche sous votre pseudo à la table.</p></div>`;
 const centre = $('#centre'), zMain = $('#main'), zAct = $('#actions'), voile = $('#voile'), dlg = $('#dlg');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const maj = t => t[0].toUpperCase() + t.slice(1), nb = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
@@ -112,12 +121,13 @@ function dScore() {
 function dSieges() {
   const e = cur(), paroles = {};
   if (e && e.phase === 'encheres') e.paroles.forEach(x => { if (x.tour === e.tour) paroles[x.j] = K(e) ? motC(x.a, true) : x.a === 'passe' ? (x.tour === 1 ? 'Passe' : 'Deux') : 'Prend'; });
+  const IM = imgsTable();
   for (let j = 0; j < 4; j++) {
     const z = $('#s' + j), b = z.querySelector('.bulle'), tour = e && ((e.phase === 'encheres' && e.parle === j) || (e.phase === 'jeu' && e.aQui === j));
     z.classList.toggle('tour', !!tour); z.classList.toggle('loin', !!LOIN[j]);
     const n = e && e.mains ? e.mains[j].length : 0, jeu = e && (e.phase === 'encheres' || e.phase === 'jeu');
     const html = `<span class="nom">${jeu && e.donneur === j ? '<em title="Donneur" aria-label="Donneur">D</em>' : ''}<b>${nom(j)}</b>${L && L.d && L.d.voix && L.d.moi >= 0 && j && L.d.voix[(j + L.d.moi) % 4] ? MIC(L.d.voix[(j + L.d.moi) % 4] === 2) : ''}${jeu && e.preneur === j ? `<i title="A pris">${sym(e.atout)}</i>` : ''}</span>`
-      + (j ? `<span class="dos" aria-label="${n} cartes">${'<u></u>'.repeat(n)}</span><span class="dit">${paroles[j] || (ORDI[j] ? 'ordinateur' : LOIN[j] ? 'absent' : '')}</span>` : `<span class="etat" id="etatj"></span>`);
+      + (j ? `${AV(IM[j])}<span class="dos" aria-label="${n} cartes">${'<u></u>'.repeat(n)}</span><span class="dit">${paroles[j] || (ORDI[j] ? 'ordinateur' : LOIN[j] ? 'absent' : '')}</span>` : `<span class="etat" id="etatj"></span>`);
     [...z.children].forEach(x => { if (x !== b) x.remove(); });
     z.insertAdjacentHTML('afterbegin', html);
     if (!b) z.insertAdjacentHTML('beforeend', '<span class="bulle" aria-live="polite"></span>');
@@ -595,7 +605,7 @@ async function rejoindre(code, sur) {
   ouvrirVoile('<h2>Un instant…</h2><p class="soft">On vous installe à la table.</p>'); brancher();
 }
 function brancher() {
-  const l = L, ws = new WebSocket(`${WSS}${l.oeil ? '/v/' + l.oeil : '/t/' + l.code}?id=${monId()}&nom=${encodeURIComponent(etat.nom || '')}`); l.ws = ws;
+  const l = L, ws = new WebSocket(`${WSS}${l.oeil ? '/v/' + l.oeil : '/t/' + l.code}?id=${monId()}&nom=${encodeURIComponent(etat.nom || '')}&img=${imgOk(etat.img)}`); l.ws = ws;
   ws.onopen = () => { l.essais = 0; l.vie = Date.now(); Object.keys(V.pcs).forEach(voixFermer); try { ws.send('ping'); } catch (x) {} };
   ws.onmessage = m => { if (L !== l) return; l.vie = Date.now(); if (m.data === 'pong') { l.bat = true; return; } if (l.perdu) { l.perdu = 0; reseau(''); if (l.d && l.d.assis) toast('Vous êtes de retour à la table.'); } let d; try { d = JSON.parse(m.data); } catch (x) { return; } l.file = l.file.then(() => traiter(l, d)).catch(x => { if (LOCAL) console.error('traiter', x && x.stack); }); };
   ws.onclose = () => {
@@ -705,6 +715,7 @@ Object.assign(FEN, {
       ouvrir(T, `<p>Choisissez votre pseudo : il est à vous seul. Vos amis vous ajoutent en le tapant, vous voient en ligne et vous rejoignent d’un toucher.</p>
         <form class="pile" id="fAmis"><label class="champ"><span>Mon pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(etat.nom || '')}"></label><button class="b or">Créer mon espace joueur</button></form>
         <button type="button" class="raz" data-m="reprendre">J’ai déjà un espace joueur sur un autre appareil</button>
+        ${choixImg()}
         <p class="soft petit">Pas de mot de passe, pas d’adresse e-mail. Le site garde votre pseudo, votre liste d’amis et l’heure de votre dernier passage. Un bouton efface tout, quand vous voulez.</p>`); return;
     }
     /* La liste affichée peut dater : on la relit en l'ouvrant. */
@@ -719,6 +730,7 @@ Object.assign(FEN, {
       <button type="button" class="b" data-o="amiLien">Envoyer une invitation par message</button>
       ${a.env ? `<p class="soft petit">${a.env > 1 ? a.env + ' invitations envoyées attendent' : 'Une invitation envoyée attend'} une réponse.</p>` : ''}
       <p class="soft petit">Quand vous êtes à une table entre amis, vos amis peuvent vous y rejoindre.</p>
+      ${choixImg()}
       <div id="trophees"></div>
       <div class="rang3"><button type="button" class="raz" data-m="pseudo2">Changer de pseudo</button><button type="button" class="raz" data-o="amiSecret">Relier un appareil</button><button type="button" class="raz" data-m="amiEffacer">Tout effacer</button></div></div>`);
     fetch(HTTP + '/classement?id=' + monId()).then(x => x.json()).then(c => { const z = $('#monGrade'), t = $('#trophees'), m = c && c.moi; if (!m) return; if (z) z.innerHTML = `<span class="grade g${m.gr}">${GR[m.gr]}</span> ${nb(m.p)} point${m.p > 1 ? 's' : ''}`;
@@ -817,6 +829,7 @@ const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><b
 
 const GESTES = {
   async amiSecret() { const d = await amisAppel('secret'); if (!d || !d.secret) { toast('Le serveur de jeu ne répond pas.'); return; } ouvrir('Relier un appareil', `<p>Un autre téléphone, un ordinateur, ou le même téléphone ouvert depuis Snapchat ou Safari : chacun est relié une seule fois. Sur l’autre appareil, ouvrez la belote, « Mon espace joueur », puis « J’ai déjà un espace joueur ». Tapez votre pseudo et ce code secret :</p><div class="moncode"><span>Code secret<b>${esc(d.secret)}</b></span></div><p class="soft petit">Gardez-le pour vous et notez-le : il donne accès à votre espace. Les parties à plusieurs, les points, le grade, les trophées et les amis sont alors les mêmes partout. ${AM && AM.app > 1 ? AM.app + ' appareils sont reliés.' : ''}</p><button type="button" class="b" data-m="copains">Retour</button>`); },
+  monImg(d) { etat.img = imgOk(+d.x); sauver(); document.querySelectorAll('.choixAv button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.x === etat.img))); },
   amiAjouter(d) { if (!etat.ami) { toast('Créez d’abord votre espace joueur, puis invitez-le par son pseudo.', 4500); FEN.copains(); return; } amisAppel('demander', { pseudo: d.x }); const b = document.querySelector(`[data-o=amiAjouter][data-x="${CSS.escape(d.x)}"]`); if (b) b.remove(); },
   amiLien() { if (!AM) return; const u = location.origin + location.pathname + '#ami=' + AM.code, t = 'Rejoins-moi à la belote du bar ! Mon pseudo : ' + AM.nom; if (navigator.share) navigator.share({ title: 'Belote', text: t, url: u }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(t + ' ' + u).then(() => toast('Invitation copiée : collez-la dans un message.'), () => toast(u, 6000)); else toast(u, 6000); },
   async amiOui(d) { await amisAppel('repondre', { code: d.x, ok: true }); FEN.copains(true); }, async amiNon(d) { await amisAppel('repondre', { code: d.x, ok: false }); FEN.copains(true); },
