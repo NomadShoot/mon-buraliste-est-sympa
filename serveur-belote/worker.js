@@ -116,7 +116,7 @@ export class Table extends DurableObject {
   voter() {
     const t = this.t, n = [0, 0]; if (t.salle) for (const s of t.sieges) if (s) s.vote = cibleSalle(t.salle); /* à une table de la salle, le nombre de points est affiché d'avance : pas de vote */
     for (const s of t.sieges) if (s && s.vote) n[s.vote === 501 ? 0 : 1]++;
-    const sort = n[0] === n[1] && n[0] > 0, c = n[0] > n[1] ? 501 : n[1] > n[0] ? 1001 : sort && rng() < 0.5 ? 501 : 1001;
+    const sort = n[0] === n[1] && n[0] > 0, c = n[0] > n[1] ? 501 : n[1] > n[0] ? 1001 : sort && rng() < 0.5 ? 1001 : 501; /* sans vote, la partie est en 501 (sa demande du 1er janv.) */
     t.cible = c; t.tirage = { c, n, sort }; return c;
   }
   async demarrer(cible, suite) {
