@@ -320,3 +320,11 @@ body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
 .dos u:nth-last-child(2){--j:2}.dos u:nth-last-child(3){--j:3}.dos u:nth-last-child(4){--j:4}.dos u:nth-last-child(5){--j:5}.dos u:nth-last-child(6){--j:6}.dos u:nth-last-child(7){--j:7}.dos u:nth-last-child(8){--j:8}
 .dos u:last-child::after{content:"";position:absolute;left:50%;top:50%;width:66%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:url(../pelican.webp) center/cover;box-shadow:0 0 0 1px #fdf3d8}
 .ecran .dos u{rotate:calc((var(--i) - var(--j))*2.4deg)}
+/* ---------- mes amis ---------- */
+.moncode{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:linear-gradient(#fff8e2,#fbe9b5);box-shadow:inset 0 0 0 1.5px #e3c77c,0 2px 0 #e3c77c}
+.moncode span{font-size:12.5px;font-weight:600;color:var(--soft);display:grid;gap:2px}.moncode b{font:700 28px/1 "Barlow Condensed","Work Sans",sans-serif;letter-spacing:.14em;color:var(--bd2);-webkit-user-select:text;user-select:text}
+.deux{display:flex;gap:6px;align-items:center}.deux .b{min-height:40px;padding:6px 12px;font-size:13.5px}.b.mince{padding:6px 0;width:40px;font-size:20px;font-weight:500;color:var(--soft)}
+.pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#c9beb2;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)}.pt.la{background:#25a866;box-shadow:0 0 0 3px rgba(37,168,102,.22)}
+.ajout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.ajout input{text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+#bAmis{position:relative;flex-wrap:wrap}#bAmis small{font-weight:600;font-size:12px;color:#14794b;display:inline-flex;align-items:center;gap:5px}#bAmis small::before{content:"";width:8px;height:8px;border-radius:50%;background:#25a866}
+.pastilleN{font:700 12px/1 "Work Sans",sans-serif;font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:inline-grid;place-items:center;background:var(--bd2);color:#fff}
