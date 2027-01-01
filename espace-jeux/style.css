@@ -65,7 +65,7 @@ main{max-width:1120px;margin:0 auto;padding:18px max(4vw,16px) 90px;display:grid
 .jeu svg,.conc>svg:first-child{width:48px;height:48px;padding:9px;border-radius:16px;background:color-mix(in srgb,var(--jeu) 11%,#fff);grid-row:span 2}
 .jeu b{font-weight:700;font-size:16.5px;line-height:1.2;align-self:end}
 .jeu span{font-size:13.5px;color:var(--soft);align-self:start;line-height:1.3}
-.jeu[aria-pressed=true]{background:var(--jeu);color:#fff}
+.jeu[aria-pressed=true]{background:var(--bd2);color:#fff}
 .jeu[aria-pressed=true] span{color:#fff}.jeu[aria-pressed=true] svg{background:#fff}
 .jeu[aria-pressed=true]::after,.ch::after{content:"";position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:50%;background:#fff var(--coche) center/16px no-repeat}
 .jeu,.ch{--coche:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2327100c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 13 4.500 4.500L19 7'/%3E%3C/svg%3E")}
@@ -78,7 +78,7 @@ main{max-width:1120px;margin:0 auto;padding:18px max(4vw,16px) 90px;display:grid
 .rang.entre{justify-content:space-between}
 .conc.grand{padding:14px;align-self:stretch}.conc .tr{color:var(--or)}
 .puce{display:inline-flex;align-items:center;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700;background:#f7e7bd;color:#5a3307;white-space:nowrap}
-.puce.vert{background:#d8eee0;color:#124a30}.puce.jeu-c{background:var(--jeu);color:#fff}
+.puce.vert{background:#d8eee0;color:#124a30}.puce.jeu-c{background:var(--bd2);color:#fff}
 /* création */
 .etapes{display:flex;gap:8px;list-style:none;padding:0;margin:0}
 .etapes li{flex:1;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;color:#e8c3a6;line-height:1.2}
@@ -90,8 +90,8 @@ main{max-width:1120px;margin:0 auto;padding:18px max(4vw,16px) 90px;display:grid
 label.ch{padding-right:13px}label.ch::after{display:none}
 .ch b{font-size:15px;line-height:1.3}.ch span{font-size:13.5px;color:var(--soft);line-height:1.4}
 .ch:hover{box-shadow:inset 0 0 0 1.5px var(--jeu)}
-.ch[aria-pressed=true]{background:color-mix(in srgb,var(--jeu) 7%,var(--card));box-shadow:inset 0 0 0 2.5px var(--jeu)}
-.ch[aria-pressed=true]::after{--coche:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 13 4.500 4.500L19 7'/%3E%3C/svg%3E");background:var(--jeu) var(--coche) center/16px no-repeat;box-shadow:none}
+.ch[aria-pressed=true]{background:color-mix(in srgb,var(--bd2) 6%,var(--card));box-shadow:inset 0 0 0 2.5px var(--bd2)}
+.ch[aria-pressed=true]::after{--coche:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 13 4.500 4.500L19 7'/%3E%3C/svg%3E");background:var(--bd2) var(--coche) center/16px no-repeat;box-shadow:none}
 .ch .puce{justify-self:start;margin-top:6px;font-size:12px;color:#5a3307}
 .ch input[type=radio]{width:22px;height:22px;accent-color:var(--bd2)}
 .seg{display:inline-flex;flex-wrap:wrap;gap:6px}
@@ -138,7 +138,7 @@ details.carte{padding-block:8px}
 .ongl button{flex:none;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:none;font-weight:700;font-size:14.5px;color:var(--soft)}
 .ongl button[aria-selected=true]{background:#fff;color:var(--bd2);box-shadow:0 1px 4px rgba(70,20,10,.16)}
 .ongl.ep{background:none;padding:0;gap:8px}.ongl.ep button{border-radius:99px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
-.ongl.ep button[aria-selected=true]{background:var(--jeu);color:#fff;box-shadow:none}
+.ongl.ep button[aria-selected=true]{background:var(--bd2);color:#fff;box-shadow:none}
 .matchs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
 .m{border:0;background:var(--card);border-radius:var(--r);box-shadow:var(--ombre);padding:11px 13px;text-align:left;display:grid;width:100%;align-content:start}
 button.m:hover{box-shadow:var(--ombre),0 0 0 2px var(--dore)}
@@ -302,9 +302,9 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
  .duo .jeu:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:56px minmax(0,1fr);column-gap:11px}.duo .jeu:last-child:nth-child(odd) svg{grid-row:span 2;margin:0}.duo .jeu:last-child:nth-child(odd) b{align-self:end}
  .codes{grid-template-columns:minmax(0,1fr)}.codes .qr{max-width:190px}
  .ongl:not(.ep){width:100%}.ongl:not(.ep) button{flex:1 1 auto;padding:0 4px;font-size:13.5px}
- .ongl.ep{margin-inline:-13px;padding-inline:13px;max-width:none}
+ .ongl.ep{margin-inline:calc(-1*max(4vw,16px));padding-inline:max(4vw,16px);max-width:none}
  .etapes li{font-size:13px;gap:6px}
- .pied{position:sticky;bottom:0;z-index:4;margin:0 -13px calc(-110px - env(safe-area-inset-bottom));padding:10px 13px calc(10px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -6px 24px rgba(40,5,0,.12);gap:8px}.pied .b.pri{flex:1}.pied .b.lien{width:100%;min-height:40px;padding:4px}
+ .pied{position:sticky;bottom:0;z-index:4;margin:0 calc(-1*max(4vw,16px)) calc(-110px - env(safe-area-inset-bottom));padding:10px max(4vw,16px) max(8px,calc(env(safe-area-inset-bottom) - 12px));background:var(--card);box-shadow:0 -6px 24px rgba(40,5,0,.12);gap:8px}.pied .b.pri{flex:1}.pied .b.lien{width:100%;min-height:40px;padding:4px}
  .dlg .rang>.b:not(.lien){flex:1 1 auto}
  th,td{padding:11px 6px}th.opt,td.opt{display:none}th:nth-child(2),td:nth-child(2){min-width:5em}td:last-child,th:last-child{padding-right:11px}
  .marches .rond{width:44px;height:44px}
@@ -390,3 +390,6 @@ html.en-tv,html.en-tv body{background:#3d0506}html.en-tv body{overflow:hidden}ht
 @media(max-width:360px){.formes b{font-size:13px}}
 .marque span{font-size:15.5px}@media(max-width:360px){.marque span{font-size:13.5px}.marque img{display:none}}
 .quij .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}.quij .seg button{min-width:0;min-height:42px;padding:3px 4px;font-weight:600;font-size:14.5px;line-height:1.15;background:#f3ebe1;box-shadow:none}.quij .seg button[aria-pressed=true]{background:var(--bd2);color:#fff}.quij .noms-t>div{display:grid;gap:7px;align-content:start;min-width:0}.quij .noms-t>div .lab{font-size:13.5px;font-weight:600;margin-bottom:-4px}
+/* le champ date de l'iPhone : dans sa carte, et écrit à gauche comme les autres */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;line-height:1.3}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em}.champs>label{min-width:0}
+.jeu[aria-pressed=true]:hover{box-shadow:var(--ombre)}
