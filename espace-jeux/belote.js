@@ -166,7 +166,7 @@ function dActions() {
     } else t = e.parle === 0 ? '' : NOMS[e.parle] + (ORDI[e.parle] || !L ? ' réfléchit…' : ' parle…');
   } else if (e && e.phase === 'jeu') t = e.aQui === 0 ? (!attente ? '' : e.pli.length ? 'À vous de jouer' : 'À vous d’entamer') : e.aQui > 0 && e.pli.length < 4 ? 'Au tour de ' + NOMS[e.aQui] : '';
   zAct.innerHTML = h;
-  if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span>' + (aideOk() ? ' <button type="button" class="aide" id="bAide">Un conseil ?</button>' : '') : L && t ? '<span id="chrono"></span>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide" data-m="dire">Dire…</button>' : '');
+  if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span>' + (aideOk() ? ' <button type="button" class="aide" id="bAide">Un conseil ?</button>' : '') : L && t ? '<span id="chrono"></span>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide bulle" data-m="dire" aria-label="Envoyer une expression ou une émoticône"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.400 6L4.500 21l4.300-2.100c1 .300 2.100.400 3.200.400 5.500 0 10-3.600 10-8.300S17.500 3 12 3zm-4 9.300a1.300 1.300 0 1 1 0-2.600 1.300 1.300 0 0 1 0 2.600zm4 0a1.300 1.300 0 1 1 0-2.600 1.300 1.300 0 0 1 0 2.600zm4 0a1.300 1.300 0 1 1 0-2.600 1.300 1.300 0 0 1 0 2.600z"/></svg></button>' : '');
 }
 /* Le dernier pli, sur ordinateur : un petit encart dans le coin du tapis, qui reste ouvert pendant qu'on joue et suit chaque pli. */
 const regarde = () => !!(L && (L.oeil || (L.d && L.d.phase === 'jeu' && !L.d.assis)));
@@ -176,7 +176,7 @@ function dPli() {
   const b = $('#bDernier');
   if (b) { /* sur téléphone, le bouton du coin devient lui-même le dernier pli, en quatre étiquettes */
     const m = on && mini, h = m ? d.pli.map(x => `<span class="${rouge(x.c[0]) ? 'r' : 'n'}${x.j === d.g ? ' g' : ''}"><b>${rang(x.c)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#k${x.c[0]}"/></svg></span>`).join('') : 'Dernier pli';
-    b.classList.toggle('minipli', m); b.setAttribute('aria-pressed', on && !mini); b.setAttribute('aria-label', m ? 'Le dernier pli, pour ' + nom(d.g) + ' : le voir en grand' : 'Voir le dernier pli'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+    b.classList.toggle('minipli', m); b.setAttribute('aria-pressed', mini ? !!etat.regl.pli && !m : on); b.setAttribute('aria-label', m ? 'Le dernier pli, pour ' + nom(d.g) + ' : le masquer' : 'Voir le dernier pli'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
   }
   if (!on || mini) { if (z) z.remove(); return; }
   if (!z) { z = document.createElement('aside'); z.id = 'pli'; z.className = 'encart'; z.setAttribute('aria-label', 'Le dernier pli'); $('#tapis').appendChild(z); }
@@ -817,7 +817,7 @@ const GESTES = {
   async amiRetirer(d) { await amisAppel('retirer', { code: d.x }); FEN.copains(true); toast('Retiré de vos amis.'); },
   amiTable(d) { dlg.close(); rejoindre(d.x); },
   async amiEffacerOui() { await amisAppel('effacer'); clearInterval(tAmis); etat.ami = false; etat.amiCode = ''; AM = null; sauver(); dlg.close(); amisBadge(); toast('C’est effacé.'); },
-  pli() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); document.body.classList.remove('deroule'); if (!GRAND.matches) { if (etat.regl.pli) toast(cur() && cur().dernier ? 'Le dernier pli reste affiché en petit, en haut à droite. Touchez-le pour le voir en grand.' : 'Le dernier pli s’affichera en petit, en haut à droite.'); else toast('Dernier pli masqué.'); } }, pliPetit() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); if (dlg.open) dlg.close(); toast(etat.regl.pli ? 'Le dernier pli reste affiché en petit, en haut à droite.' : 'Dernier pli masqué.'); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
+  pli() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); document.body.classList.remove('deroule'); if (!GRAND.matches) { if (etat.regl.pli) toast(cur() && cur().dernier ? 'Le dernier pli reste affiché en petit, en haut à droite. Touchez-le pour le masquer.' : 'Le dernier pli s’affichera en petit, en haut à droite.'); else toast('Dernier pli masqué.'); } }, pliPetit() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); if (dlg.open) dlg.close(); toast(etat.regl.pli ? 'Le dernier pli reste affiché en petit, en haut à droite.' : 'Dernier pli masqué.'); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
   vote(d) { envoyer({ a: 'vote', x: +d.x }); }, cibleSeul(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) FEN.menu(); else accueil(); },
   bruit() { etat.regl.son = !etat.regl.son; sauver(); outils(); son.carte(); }, vitesse() { etat.regl.vite = !etat.regl.vite; sauver(); outils(); },
   specSon() { etat.regl.sansSpec = !etat.regl.sansSpec; sauver(); Object.keys(V.pcs).forEach(k => { if (+k >= 4) V.pcs[k].audio.muted = !!etat.regl.sansSpec; }); dYeux(); FEN.yeux(); toast(etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs.' : 'Vous entendez de nouveau les spectateurs.'); },
@@ -895,7 +895,7 @@ document.addEventListener('click', ev => {
   if (t.id === 'bMenu') { const z = $('#outils'); if (LARGE.matches || !z || z.hidden) { FEN.menu(); return; } z.style.top = Math.round($('.haut').getBoundingClientRect().bottom + 6) + 'px'; t.setAttribute('aria-expanded', document.body.classList.toggle('deroule')); return; }
   if (document.body.classList.contains('deroule')) { document.body.classList.remove('deroule'); $('#bMenu').setAttribute('aria-expanded', 'false'); }
   if (t.id === 'score') { FEN.feuille(); return; }
-  if (t.id === 'bDernier') { if (GRAND.matches) GESTES.pli(); else FEN.dernier(); return; }
+  if (t.id === 'bDernier') { GESTES.pli(); return; } /* un appui l'affiche en petit, il reste là jusqu'à l'appui suivant */
   if (t.id === 'bVoix') { if (V.etat) voixMuet(); else FEN.voix(); return; }
   const d = t.dataset;
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
