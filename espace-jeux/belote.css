@@ -380,3 +380,12 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 /* Images des joueurs : un petit rond sous le prénom, et le choix dans l'espace joueur. */
 .av{width:40px;height:40px;border-radius:50%;display:block;background:#7a0104 center/cover;box-shadow:0 3px 8px rgba(0,0,0,.45)}.siege.loin .av{opacity:.55}.ecran .av{width:clamp(48px,5vw,84px);height:clamp(48px,5vw,84px)}
 .choixAv{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;justify-items:center;margin:8px 0 4px}.choixAv button{padding:3px;border:0;border-radius:50%;background:none;cursor:pointer}.choixAv .av{width:50px;height:50px}.choixAv button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bd2,#7a0104)}
+/* L'arrivée : l'espace du joueur en haut (image, pseudo, grade, raccourcis), puis trois façons de jouer. */
+.carteJ{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(#fff8e2,#fbe9b5);box-shadow:inset 0 0 0 1.5px #e3c77c,0 2px 0 #e3c77c}
+.avB{position:relative;padding:0;border:0;background:none;border-radius:50%;cursor:pointer}.avB .av{width:68px;height:68px;box-shadow:0 0 0 3px #fff,0 4px 10px rgba(60,20,10,.35)}
+.avB i{position:absolute;right:-4px;bottom:-2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--bd2);color:#fff;font:400 13px/1 sans-serif;font-style:normal;box-shadow:0 0 0 2px #fff}
+.carteJ .qui{display:grid;gap:4px;min-width:0}.carteJ .qui b{font:700 26px/1 "Barlow Condensed","Work Sans",sans-serif;color:var(--bd2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.carteJ .lien{justify-self:start;padding:0;border:0;background:none;font:700 19px/1.1 var(--tit);color:var(--bd2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.racc{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.racc button{position:relative;min-height:42px;border:0;border-radius:12px;background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb;font-weight:600;font-size:14.5px;color:var(--ink);cursor:pointer}
+.racc button small{display:block;font-size:11px;font-weight:500;color:#14553a}.racc .pastilleN{position:absolute;top:-6px;right:-4px}
+.liens{display:flex;justify-content:center;gap:22px;flex-wrap:wrap}
