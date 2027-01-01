@@ -499,11 +499,15 @@ const FEN = {
     try { const r = await fetch(HTTP + '/tables?id=' + monId()); d = await r.json(); if (!r.ok || !d.salle) throw 0; } catch (x) { ouvrir('La salle', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
     if (!dlg.open) return;
     const place = (x, k) => `<span class="sg p${k}${x.noms[k] ? ' pris' : ''}${x.moi === k ? ' moi' : ''}">${x.noms[k] ? esc(x.noms[k]) : x.jeu ? 'robot' : 'libre'}</span>`;
-    const carte = x => { const n = x.noms.filter(Boolean).length; return `<li><div class="tapisMini">${[2, 1, 3, 0].map(k => place(x, k)).join('')}</div>
-      <p class="petit"><b>Table ${x.n}</b><br><span class="soft">${x.jeu ? 'En cours : ' + nb(x.scores[0]) + ' à ' + nb(x.scores[1]) : n ? (n > 1 ? n + ' joueurs attendent' : '1 joueur attend') : 'Libre'}</span></p>
-      ${x.jeu ? `<button type="button" class="b" data-o="regarder" data-x="${esc(x.oeil)}">Regarder</button>` : n >= 4 ? '<button type="button" class="b" disabled>Complète</button>' : `<button type="button" class="b or" data-o="salleAsseoir" data-x="${x.n}">S’asseoir</button>`}</li>`; };
-    ouvrir('La salle', `<ul class="salle" id="salle">${d.salle.map(carte).join('')}</ul>
-      <p class="soft petit">Asseyez-vous : la partie démarre au bout d’une demi-minute, à 2 ou à 4 joueurs, et les robots prennent les places vides. Ici, on se parle avec les expressions toutes prêtes. Les pseudos sont masqués, sauf ceux de vos amis.</p>
+    /* Un tableau comme dans une salle de jeu en ligne : une ligne par table ; on en choisit une, et sa table s'affiche dessous avec ceux qui y sont assis. */
+    const nbj = x => x.noms.filter(Boolean).length, sel = d.salle.find(x => x.n === FEN.salleN) || d.salle.find(x => !x.jeu && nbj(x) > 0 && nbj(x) < 4) || d.salle.find(x => !x.jeu && !nbj(x)) || d.salle[0]; FEN.salleN = sel.n;
+    const ligne = x => `<tr data-o="salleChoisir" data-x="${x.n}" tabindex="0" role="button" aria-pressed="${x.n === sel.n}"><th scope="row">Table ${x.n}<small>${nbj(x) ? x.noms.filter(Boolean).map(esc).join(', ') : 'personne'}</small></th><td>${nbj(x)} / 4</td><td>${x.jeu ? nb(x.scores[0]) + ' à ' + nb(x.scores[1]) : nbj(x) ? 'Attend' : 'Libre'}</td></tr>`;
+    const n = nbj(sel);
+    ouvrir('La salle', `<table class="salleT" id="salle"><thead><tr><th scope="col">Table</th><th scope="col">Joueurs</th><th scope="col">Partie</th></tr></thead><tbody>${d.salle.map(ligne).join('')}</tbody></table>
+      <div class="salleV"><div class="tapisMini">${[2, 1, 3, 0].map(k => place(sel, k)).join('')}<b>Table ${sel.n}</b></div>
+      <p class="petit soft">${sel.jeu ? 'Partie en cours, en ' + nb(sel.cible) + ' points.' : n ? (n > 1 ? n + ' joueurs attendent.' : '1 joueur attend.') : 'Personne pour l’instant : asseyez-vous le premier.'}</p>
+      ${sel.jeu ? `<button type="button" class="b" data-o="regarder" data-x="${esc(sel.oeil)}">Regarder la table ${sel.n}</button>` : n >= 4 ? '<button type="button" class="b" disabled>Table complète</button>' : `<button type="button" class="b or" data-o="salleAsseoir" data-x="${sel.n}">S’asseoir à la table ${sel.n}</button>`}</div>
+      <p class="soft petit">La partie démarre une demi-minute après le premier assis, à 2 ou à 4 joueurs ; les robots prennent les places vides. Ici, on se parle avec les expressions toutes prêtes. Les pseudos sont masqués, sauf ceux de vos amis.</p>
       <div class="pile"><button type="button" class="b" data-o="creer">Ma table, sur code, pour mes amis</button></div>`);
     clearTimeout(FEN.salleT); FEN.salleT = setTimeout(() => { if (dlg.open && $('#salle')) FEN.salle(); }, 5000);
   },
@@ -821,6 +825,7 @@ const GESTES = {
   asseoir(d) { const n = nomSaisi(); if (!n) { toast('Écrivez d’abord votre prénom.'); const c = $('#nom'); if (c) c.focus(); return; } envoyer({ a: 'asseoir', s: +d.s, nom: n }); if (dlg.open) dlg.close(); },
   lancer() { envoyer({ a: 'lancer' }); },
   regarder(d) { regarder(d.x); },
+  salleChoisir(d) { FEN.salleN = d.x | 0; FEN.salle(); },
   async salleAsseoir(d) {
     if (!etat.nom) { FEN.pseudo(); return; }
     try { const r = await fetch(HTTP + '/salle/' + (d.x | 0), { method: 'POST' }), x = await r.json(); if (x.code) { if (dlg.open) dlg.close(); rejoindre(x.code, true); return; } toast(x.erreur === 'partie' ? 'La partie vient de commencer à cette table.' : x.erreur === 'pleine' ? 'Cette table est complète.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.'); FEN.salle(); }
