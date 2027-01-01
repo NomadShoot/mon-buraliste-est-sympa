@@ -218,8 +218,35 @@ export class Salon extends DurableObject {
     }
     return r;
   }
+  /* Les amis, sans compte : chaque appareil a un identifiant secret (gardé ici en empreinte seulement), un pseudo et un « code ami » à donner.
+     On garde la liste d'amis, les demandes reçues et envoyées, et l'heure du dernier passage pour dire qui est en ligne. « effacer » retire tout. */
+  async amis(d) {
+    const S = this.ctx.storage, h = await empreinte(d.id), cle = 'a:' + h, ici = Date.now(), sans = (A, x) => A.filter(y => y !== x); let moi = await S.get(cle), note = '';
+    if (d.op === 'effacer') {
+      if (moi) { for (const k of new Set(moi.amis.concat(moi.dem, moi.env))) { const o = await S.get('a:' + k); if (o) { o.amis = sans(o.amis, h); o.dem = sans(o.dem, h); o.env = sans(o.env, h); await S.put('a:' + k, o); } } await S.delete([cle, 'ac:' + moi.c]); }
+      return { absent: true };
+    }
+    const nom = propre(d.nom);
+    if (!moi) { if (!nom || d.op !== 'entrer') return { absent: true }; let c = ''; for (let i = 0; i < 8 && !c; i++) { const x = nouveauCode(); if (!(await S.get('ac:' + x))) c = x; } if (!c) return { erreur: 'plein' }; moi = { n: nom, c, amis: [], dem: [], env: [], vu: ici, table: '' }; await S.put('ac:' + c, h); }
+    if (nom) moi.n = nom; moi.vu = ici; moi.table = /^[A-Z2-9]{6}$/.test(d.table || '') ? d.table : '';
+    const k = /^[A-Z2-9]{6}$/.test(d.code || '') ? await S.get('ac:' + d.code) : null, o = k && k !== h ? await S.get('a:' + k) : null;
+    const lier = () => { moi.dem = sans(moi.dem, k); moi.env = sans(moi.env, k); o.dem = sans(o.dem, h); o.env = sans(o.env, h); if (!moi.amis.includes(k)) moi.amis.push(k); if (!o.amis.includes(h)) o.amis.push(h); };
+    if (d.op === 'demander') {
+      if (k === h) note = 'soi'; else if (!o) note = 'inconnu'; else if (moi.amis.includes(k)) note = 'deja';
+      else if (moi.amis.length >= 50 || o.amis.length >= 50 || o.dem.length >= 30 || moi.env.length >= 30) note = 'plein';
+      else if (moi.dem.includes(k)) { lier(); note = 'amis'; }
+      else { if (!o.dem.includes(h)) o.dem.push(h); if (!moi.env.includes(k)) moi.env.push(k); note = 'envoye'; }
+    } else if (d.op === 'repondre' && o && moi.dem.includes(k)) { if (d.ok && moi.amis.length < 50 && o.amis.length < 50) { lier(); note = 'amis'; } else { moi.dem = sans(moi.dem, k); o.env = sans(o.env, h); } }
+    else if (d.op === 'retirer' && o) { moi.amis = sans(moi.amis, k); moi.env = sans(moi.env, k); moi.dem = sans(moi.dem, k); o.amis = sans(o.amis, h); o.dem = sans(o.dem, h); o.env = sans(o.env, h); }
+    if (o && ['demander', 'repondre', 'retirer'].includes(d.op)) await S.put('a:' + k, o);
+    await S.put(cle, moi);
+    const fiche = async x => { const f = await S.get('a:' + x); if (!f) return null; const la = ici - f.vu < 100000; return { c: f.c, n: f.n, la, table: la ? f.table : '' }; };
+    const amis = (await Promise.all(moi.amis.map(fiche))).filter(Boolean).sort((a, b) => b.la - a.la || a.n.localeCompare(b.n));
+    return { code: moi.c, nom: moi.n, note, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n })), env: moi.env.length };
+  }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/amis') return Response.json(await this.amis(await req.json()));
     if (url.pathname === '/classement') return Response.json(await this.classement(url.searchParams.get('id') || ''));
     if (url.pathname === '/suivi') {
       const d = await req.json(), T = (await this.ctx.storage.get('tables')) || {};
@@ -251,7 +278,7 @@ export default {
     const url = new URL(req.url), o = req.headers.get('Origin') || '', permis = ORIGINES.includes(o) || (env.DEV && !!o);
     const h = { 'Cache-Control': 'no-store', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }; if (permis) h['Access-Control-Allow-Origin'] = o;
     const json = (d, s) => new Response(JSON.stringify(d), { status: s || 200, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, h) });
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: Object.assign({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Max-Age': '86400' }, h) });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: Object.assign({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }, h) });
     if (!permis) return json({ erreur: 'origine' }, 403);
     try {
       if (req.method === 'POST' && (url.pathname === '/creer' || url.pathname === '/hasard')) {
@@ -262,6 +289,12 @@ export default {
       }
       const salon = env.SALON.get(env.SALON.idFromName('salon'));
       if (req.method === 'GET' && url.pathname === '/classement') { const id = url.searchParams.get('id') || '', r = await salon.fetch('https://salon/classement?id=' + (/^[a-z0-9]{16,40}$/.test(id) ? id : '')); return json(await r.json(), r.status); }
+      if (req.method === 'POST' && url.pathname === '/amis') {
+        if (+(req.headers.get('Content-Length') || 0) > 400) return json({ erreur: 'long' }, 413);
+        const d = await req.json().catch(() => null); if (!d || typeof d !== 'object' || !/^[a-z0-9]{16,40}$/.test(d.id || '')) return json({ erreur: 'id' }, 400);
+        if (d.op === 'demander' && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
+        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), table: d.table, ok: !!d.ok }) }); return json(await r.json(), r.status);
+      }
       if (req.method === 'GET' && url.pathname === '/tables') { const r = await salon.fetch('https://salon/liste'); return json(await r.json(), r.status); }
       /* Regarder une table de la liste : on y entre par son « œil », jamais par son code, et sans pouvoir s'asseoir. */
       const w = /^\/v\/([A-Z2-9]{8})$/.exec(url.pathname); let code = '';

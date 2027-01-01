@@ -306,7 +306,7 @@ function dits(ev) {
   for (const j in T) { dire(+j, T[j].join(', ') + ' !', 2000); bruit = true; } if (bruit) son.annonce();
 }
 const mesAnnonces = A => { if (A && A.length) toast('Vous avez ' + A.map(a => (a.k === 'tierce' ? 'une ' : 'un ') + nomAnnonce(a)).join(' et ') + '. Ça s’annonce tout seul au premier pli.', 5000); };
-function ouvrirVoile(html) { voile.innerHTML = `<div class="fiche">${html}</div>`; voile.hidden = false; voile.scrollTop = 0; const b = voile.querySelector('.or'); if (b) b.focus({ preventScroll: true }); }
+function ouvrirVoile(html) { voile.innerHTML = `<div class="fiche">${html}</div>`; voile.hidden = false; voile.scrollTop = 0; const b = voile.querySelector('.or'); if (b) b.focus({ preventScroll: true }); amisBadge(); }
 
 function tableCompte(e) {
   const r = e.res, d = e.donnes[e.donnes.length - 1], l = (t, a, b, cl) => `<tr class="${cl || ''}"><td>${t}</td><td>${a}</td><td>${b}</td></tr>`;
@@ -389,7 +389,7 @@ function accueil() {
     <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>${C || etat.e ? '' : `<div class="choix2"><button type="button" data-o="cibleSeul" data-x="501" aria-pressed="${base() === 501}">En 501 points</button><button type="button" data-o="cibleSeul" data-x="1001" aria-pressed="${base() === 1001}">En 1 001 points</button></div>`}
     <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
     <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
-    <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
+    <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="copains" id="bAmis">Mes amis</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
     <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et au niveau tranquille vous pouvez demander un conseil.</p>
     <button type="button" class="raz" data-m="regles">Les règles en deux minutes</button>`);
 }
@@ -405,7 +405,7 @@ const FEN = {
       <button type="button" class="b" data-m="feuille">La feuille de marque</button>
       <button type="button" class="b" data-m="valeurs">La valeur des cartes</button>
       <button type="button" class="b" data-m="regles">Les règles</button>
-      <button type="button" class="b" data-m="mesParties">Mes parties</button><button type="button" class="b" data-m="stats">Mes statistiques</button><button type="button" class="b" data-m="decor">Le tapis et les cartes</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
+      <button type="button" class="b" data-m="copains">Mes amis</button><button type="button" class="b" data-m="mesParties">Mes parties</button><button type="button" class="b" data-m="stats">Mes statistiques</button><button type="button" class="b" data-m="decor">Le tapis et les cartes</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
       ${L && L.d && L.d.yeux ? `<p class="soft">${L.d.yeux === 1 ? 'Un spectateur regarde' : L.d.yeux + ' spectateurs regardent'} cette table.</p>` : ''}
       ${L && L.d && L.d.hote && !L.d.pub && L.d.vis !== undefined ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!L.d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!L.d.vis}">Oui</button></div></div>` : ''}
       <div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>
@@ -645,6 +645,26 @@ function armer(l) {
   dMain(); dActions(); chrono();
 }
 Object.assign(FEN, {
+  copains(frais) {
+    if (!etat.ami || !AM) {
+      if (etat.ami) { ouvrir('Mes amis', '<p class="soft">Un instant…</p>'); amisAppel().then(d => { if (!dlg.open) return; if (AM || !etat.ami) FEN.copains(true); else ouvrir('Mes amis', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); }); return; }
+      ouvrir('Mes amis', `<p>Retrouvez vos amis : voyez qui est en ligne et rejoignez leur table d’un toucher.</p>
+        <form class="pile" id="fAmis"><label class="champ"><span>Votre pseudo, vu par vos amis</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(etat.nom || '')}"></label><button class="b or">Activer mes amis</button></form>
+        <p class="soft petit">Pas de compte, pas de mot de passe. Vous recevez un code ami à donner. Le site garde votre pseudo, ce code, votre liste d’amis et l’heure de votre dernier passage. Un bouton efface tout, quand vous voulez.</p>`); return;
+    }
+    /* La liste affichée peut dater : on la relit en l'ouvrant. */
+    if (frais !== true) { const v = JSON.stringify(AM); amisAppel().then(() => { if (dlg.open && $('#amis') && AM && JSON.stringify(AM) !== v && !($('#codeAmi') && $('#codeAmi').value && document.activeElement === $('#codeAmi'))) FEN.copains(true); }); }
+    const a = AM, etatDe = x => (x.table ? 'À une table entre amis' : x.la ? 'En ligne' : 'Absent');
+    ouvrir('Mes amis', `<div id="amis" class="pile">
+      <div class="moncode"><span>Mon code ami<b>${esc(a.code)}</b></span><button type="button" class="b or" data-o="amiLien">Envoyer mon code</button></div>
+      ${a.dem.length ? `<div><h3>${a.dem.length > 1 ? 'Demandes reçues' : 'Demande reçue'}</h3><ul class="tables">${a.dem.map(x => `<li><div><b>${esc(x.n)}</b><br><span class="soft petit">veut être votre ami</span></div><span class="deux"><button type="button" class="b or" data-o="amiOui" data-x="${x.c}">Accepter</button><button type="button" class="b" data-o="amiNon" data-x="${x.c}">Refuser</button></span></li>`).join('')}</ul></div>` : ''}
+      <div><h3>${a.amis.length ? 'Mes amis' : 'Pas encore d’ami'}</h3>${a.amis.length ? `<ul class="tables">${a.amis.map(x => `<li><div><b><i class="pt${x.la ? ' la' : ''}"></i>${esc(x.n)}</b><br><span class="soft petit">${etatDe(x)}</span></div><span class="deux">${x.table && x.table !== maTable() ? `<button type="button" class="b or" data-o="amiTable" data-x="${x.table}">Rejoindre</button>` : ''}<button type="button" class="b mince" data-o="amiRetirer" data-x="${x.c}" aria-label="Retirer ${esc(x.n)} de mes amis">×</button></span></li>`).join('')}</ul>` : '<p class="soft">Donnez votre code à un ami, ou tapez le sien ci-dessous. Dès qu’il accepte, vous vous voyez en ligne.</p>'}</div>
+      <form class="ajout" id="fAmi"><label class="champ"><span>Ajouter un ami : son code</span><input type="text" id="codeAmi" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" value="${esc(etat.amiCode || '')}"></label><button class="b">Demander</button></form>
+      ${a.env ? `<p class="soft petit">${a.env > 1 ? a.env + ' demandes envoyées attendent' : 'Une demande envoyée attend'} une réponse.</p>` : ''}
+      <p class="soft petit">Vos amis vous voient sous le pseudo « ${esc(a.nom)} ». Quand vous êtes à une table entre amis, ils peuvent vous y rejoindre.</p>
+      <button type="button" class="raz" data-m="amiEffacer">Effacer mon code et ma liste d’amis</button></div>`);
+  },
+  amiEffacer() { ouvrir('Tout effacer ?', '<p>Votre code ami, votre pseudo et votre liste d’amis sont effacés du site. Vos amis ne vous verront plus. Vous pourrez recommencer avec un nouveau code.</p><div class="pile"><button type="button" class="b pri" data-o="amiEffacerOui">Oui, tout effacer</button><button type="button" class="b" data-m="copains">Non, je garde</button></div>'); },
   amis() {
     ouvrir('Jouer avec des amis', `<p>Créez une table, puis envoyez le lien à vos amis. On joue à 2 ou à 4 : à 2, l’ordinateur prend les deux autres places.</p>
       <button type="button" class="b or" data-o="creer">Créer une table</button>
@@ -723,6 +743,11 @@ function voixQuitter(silence) {
 const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><button type="button" data-o="voixMuet" aria-pressed="${V.etat === 2}">${V.etat === 2 ? 'Micro coupé' : 'Couper mon micro'}</button><button type="button" data-o="voixQuitter">Quitter la conversation</button></div>` : `<button type="button" class="b" data-o="voixEntrer">${MIC()}Se parler : activer mon micro</button>`);
 
 const GESTES = {
+  amiLien() { if (!AM) return; const u = location.origin + location.pathname + '#ami=' + AM.code, t = 'Ajoute-moi à la belote du bar. Mon code ami : ' + AM.code; if (navigator.share) navigator.share({ title: 'Belote', text: t, url: u }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(t + ' ' + u).then(() => toast('Code et lien copiés : collez-les dans un message.'), () => toast(AM.code)); else toast('Votre code ami : ' + AM.code, 6000); },
+  async amiOui(d) { await amisAppel('repondre', { code: d.x, ok: true }); FEN.copains(true); }, async amiNon(d) { await amisAppel('repondre', { code: d.x, ok: false }); FEN.copains(true); },
+  async amiRetirer(d) { await amisAppel('retirer', { code: d.x }); FEN.copains(true); toast('Retiré de vos amis.'); },
+  amiTable(d) { dlg.close(); rejoindre(d.x); },
+  async amiEffacerOui() { await amisAppel('effacer'); clearInterval(tAmis); etat.ami = false; etat.amiCode = ''; AM = null; sauver(); dlg.close(); amisBadge(); toast('C’est effacé.'); },
   pli() { if (!GRAND.matches) { FEN.dernier(); return; } etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
   vote(d) { envoyer({ a: 'vote', x: +d.x }); }, cibleSeul(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) FEN.menu(); else accueil(); },
   bruit() { etat.regl.son = !etat.regl.son; sauver(); outils(); son.carte(); }, vitesse() { etat.regl.vite = !etat.regl.vite; sauver(); outils(); },
@@ -747,10 +772,34 @@ const GESTES = {
 document.addEventListener('submit', ev => {
   ev.preventDefault();
   if (ev.target.id === 'fCode') rejoindre($('#code').value);
+  else if (ev.target.id === 'fAmis') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(async d => { if (!d || !AM) { toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return; } amisVeille(); if (etat.amiCode) { const c = etat.amiCode; etat.amiCode = ''; sauver(); await amisAppel('demander', { code: c }); } FEN.copains(true); }); }
+  else if (ev.target.id === 'fAmi') { const c = $('#codeAmi').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 6) { toast('Le code ami a 6 lettres ou chiffres.'); return; } etat.amiCode = ''; sauver(); amisAppel('demander', { code: c }).then(() => FEN.copains(true)); }
   else if (ev.target.id === 'fPseudo') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } dlg.close(); ouvrirTable(true); }
 });
 addEventListener('hashchange', () => { const m = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash); if (m && !(L && L.code === m[1].toUpperCase())) rejoindre(m[1]); });
 
+/* ---------- les amis : sans compte. L'appareil a un code ami à donner ; le serveur garde le pseudo, le code, la liste d'amis et l'heure du dernier passage.
+   Rien n'est envoyé tant que le joueur n'a pas activé « Mes amis ». ---------- */
+let AM = null, tAmis = 0, vuAmis = 0;
+const NOTES = { envoye: 'Demande envoyée. Votre ami la verra en ouvrant la belote.', amis: 'C’est fait : vous êtes amis.', inconnu: 'Ce code ami n’existe pas. Vérifiez les 6 caractères.', deja: 'Vous êtes déjà amis.', soi: 'C’est votre propre code.', plein: 'La liste est pleine (50 amis au plus).' };
+const maTable = () => (L && L.code && L.d && L.d.assis && !L.d.pub ? L.code : '');
+async function amisAppel(op, x) {
+  let d = null;
+  try { const r = await fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify(Object.assign({ id: monId(), op: op || '', nom: etat.nom || '', table: maTable() }, x)) }); if (r.status === 429) { toast('Trop de demandes d’un coup. Réessayez dans une minute.'); return null; } if (!r.ok) return null; d = await r.json(); } catch (e) { return null; }
+  if (!d || d.erreur) return null;
+  if (d.absent) { AM = null; if (etat.ami) { etat.ami = false; sauver(); } amisBadge(); return d; }
+  const avant = AM; AM = d; vuAmis = Date.now(); if (!etat.ami) { etat.ami = true; sauver(); }
+  if (d.note && NOTES[d.note]) toast(NOTES[d.note], 3500);
+  else if (avant && !(dlg.open && $('#amis'))) { const n = d.dem.find(a => !avant.dem.some(b => b.c === a.c)), la = d.amis.find(a => a.la && avant.amis.some(b => b.c === a.c && !b.la)); if (n) toast(n.n + ' vous demande en ami. Ouvrez « Mes amis ».', 5000); else if (la) toast(la.n + ' est en ligne.', 3500); }
+  amisBadge(); return d;
+}
+function amisBadge() { const b = $('#bAmis'); if (!b) return; const n = AM ? AM.amis.filter(a => a.la).length : 0, q = AM ? AM.dem.length : 0; b.innerHTML = 'Mes amis' + (q ? `<i class="pastilleN">${q}</i>` : '') + (n ? `<small>${n} en ligne</small>` : ''); }
+function amisVeille() {
+  clearInterval(tAmis); if (!etat.ami || ECRAN) return;
+  const pas = async () => { if (document.hidden) return; await amisAppel(); if (dlg.open && $('#amis') && !($('#codeAmi') && $('#codeAmi').value && document.activeElement === $('#codeAmi'))) FEN.copains(true); };
+  pas(); tAmis = setInterval(pas, 45000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && etat.ami) amisAppel(); });
 /* ---------- les gestes ---------- */
 document.addEventListener('click', ev => {
   const t = ev.target.closest('button,a'); if (!t) return;
@@ -788,6 +837,10 @@ dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 decor();
-const table = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash), oeil = /^#v=([A-Za-z0-9]{8})$/.exec(location.hash);
-if (ECRAN) ecranLancer(); else if (table) { accueil(); rejoindre(table[1]); } else if (oeil) { accueil(); regarder(oeil[1]); } else if (etat.e) tourner(); else accueil();
+const ami = /^#ami=([A-Za-z0-9]{6})$/.exec(location.hash), table = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash), oeil = /^#v=([A-Za-z0-9]{8})$/.exec(location.hash);
+if (ECRAN) ecranLancer(); else if (table) { accueil(); rejoindre(table[1]); } else if (oeil) { accueil(); regarder(oeil[1]); } else if (etat.e && !ami && location.hash !== '#amis') tourner(); else accueil();
+amisVeille();
+/* Arrivée par le lien d'un ami, ou depuis l'accueil de l'Espace jeux. */
+if (ami) { history.replaceState(null, '', location.pathname); const c = ami[1].toUpperCase(); if (etat.ami) amisAppel('demander', { code: c }).then(() => FEN.copains(true)); else { etat.amiCode = c; sauver(); FEN.copains(true); } }
+else if (location.hash === '#amis') { history.replaceState(null, '', location.pathname); FEN.copains(true); }
 })();
