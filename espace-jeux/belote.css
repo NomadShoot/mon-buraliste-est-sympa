@@ -293,13 +293,20 @@ body.ecran{--L:100vw;--ct:clamp(60px,min(11vw,15dvh),190px)}
 .dits{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dits button,.emos button{min-height:48px;border:0;border-radius:14px;background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb;font-weight:700;color:var(--ink)}
 .dits button:first-child{grid-column:1/-1}.emos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.emos button{font-size:26px;padding:0}
 .bulle.emo{font-size:30px;padding:4px 10px;line-height:1.2}
-/* ---------- le dernier pli en petit, dans le coin du tapis (ordinateur) ---------- */
-.encart{position:absolute;z-index:2;right:16px;top:58px;padding:8px 10px 9px;border-radius:14px;background:linear-gradient(rgba(8,40,27,.78),rgba(6,30,20,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(240,196,101,.3),0 8px 20px rgba(0,0,0,.35);animation:monte .25s ease-out}
-.encart h2{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 11.5px/1 "Work Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dore);margin-bottom:7px}
-.encart h2 button{border:0;background:none;color:#fff;font-size:18px;line-height:1;width:24px;height:24px;border-radius:8px;padding:0}.encart h2 button:hover{background:rgba(255,255,255,.14)}
-.encart div{display:flex;gap:6px}.encart span{display:grid;justify-items:center;gap:3px;width:46px}
-.encart .c{--w:42px;box-shadow:0 0 0 1px rgba(50,32,14,.36),0 3px 6px rgba(0,0,0,.35)}
-.encart small{font-size:10.5px;line-height:1.1;color:#d7eadf;max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.encart .g .c{box-shadow:0 0 0 2px var(--dore),0 3px 6px rgba(0,0,0,.35)}.encart .g small{color:var(--dore);font-weight:700}
+/* ---------- le dernier pli en petit, dans le coin du tapis (ordinateur) : un plateau de bois, quatre cartes dans l'ordre où elles ont été jouées ---------- */
+.encart{position:absolute;z-index:2;right:16px;top:58px;padding:9px 12px 11px;border-radius:18px;background:linear-gradient(#5a3418,#3d2210);box-shadow:inset 0 1px 0 rgba(255,220,160,.28),inset 0 0 0 1px rgba(240,196,101,.35),0 12px 28px rgba(0,0,0,.45);animation:monte .25s ease-out}
+.encart h2{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 12px/1 "Work Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dore);margin:0 0 8px;padding-left:2px}
+.encart h2 button{border:0;background:rgba(255,236,190,.14);color:#fff6dc;font-size:17px;line-height:1;width:26px;height:26px;border-radius:9px;padding:0;display:grid;place-items:center}.encart h2 button:hover{background:rgba(255,236,190,.28)}
+.encart .rang{display:flex;gap:9px;padding:12px 12px 9px;border-radius:12px;background:radial-gradient(120% 90% at 50% 30%,#23845a,#14583b);box-shadow:inset 0 2px 8px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.3)}
+.encart .un{display:grid;justify-items:center;gap:6px;width:64px;position:relative}
+.encart .c{--w:60px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 1px rgba(50,32,14,.36),0 1.5px 0 1px #cfc6b3,0 6px 10px rgba(0,0,0,.4)}
+.encart .un:nth-child(odd) .c{rotate:-1.5deg}.encart .un:nth-child(even) .c{rotate:1.5deg}
+.encart small{font-size:11.5px;font-weight:600;line-height:1.15;color:#e4f1ea;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.encart .un i{position:absolute;top:-9px;right:-5px;z-index:1;font:700 10.5px/1 "Work Sans",sans-serif;font-style:normal;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#0c3a27;color:#d7eadf;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.encart .g .c{box-shadow:0 0 0 3px var(--dore),0 0 14px rgba(240,196,101,.6),0 6px 10px rgba(0,0,0,.4)}
+.encart .g small{color:#3d2210;background:linear-gradient(#fff3c4,#f0c465);padding:2px 7px;border-radius:8px;font-weight:700}
+.encart .g i{background:linear-gradient(#fff3c4,#f0c465);color:var(--bd)}
+.encart p{margin:8px 2px 0;font-size:12px;color:#f6dfb8;text-align:center}
 #bDernier[aria-pressed="true"]{background:linear-gradient(#fff3c4,#f0c465);color:var(--bd)}
 .main .c.pre{transform:translateY(-16px);box-shadow:0 0 0 3px #8fe3b7,0 0 16px rgba(143,227,183,.65),0 10px 18px rgba(0,0,0,.45)}
+@media(max-height:720px){.encart{top:52px;padding:7px 9px 8px}.encart .c{--w:46px}.encart .un{width:50px}.encart small{max-width:50px;font-size:10.5px}.encart .rang{gap:7px;padding:10px 9px 7px}.encart p{display:none}}
