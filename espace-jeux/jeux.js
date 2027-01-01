@@ -6,7 +6,7 @@
 (function (racine) {
 const X01 = (d, sortie, nom, aide) => ({ nom, aide, p: { cible: 2 }, o: { depart: d, sortie, entree: 'libre' }, feuille: 'x01', equipes: [1, 2] });
 
-const VERIFIE = '2026-12-31';
+const VERIFIE = '2027-01-01';
 const JEUX = {
   petanque: {
     nom: 'Pétanque', lieu: 'Terrain', lieux: 'terrains', partie: 'partie', points: 'points', couleur: '#b4610f',
@@ -67,7 +67,7 @@ const JEUX = {
     sources: [
       ['Règles officielles de la belote (FF Belote)', 'https://www.ffbelote.org/wp-content/uploads/2016/01/regles-officielles-de-la-Belote-27-01-2016.pdf'],
       ['Belote avec ou sans annonces (FF Belote)', 'https://www.ffbelote.org/reglements-de-la-belote-avec-ou-sans-annonce/'],
-      ['Règles de la belote contrée (FF Belote)', 'https://www.ffbelote.org/wp-content/uploads/2015/11/REGLES-DE-LA-BELOTE-CONTREE.pdf'],
+      ['Règlement officiel de la belote contrée (FF Belote)', 'https://www.ffbelote.org/belote-contree/'],
       ['Le même texte de la belote contrée (La Ciotat)', 'https://www.laciotatentreprendre.fr/wp-content/uploads/2025/03/REGLES-DE-LA-BELOTE-CONTREE.pdf'],
       ['Exemple de règlement de concours (Pont-de-Claix)', 'https://www.pontdeclaix.fr/sites/default/files/2024-01/65a68d18ab985_rglementconcoursdebelote.pdf'],
       ['Belote à deux (Exoty)', 'https://exoty.com/regles-belote-a-2']
