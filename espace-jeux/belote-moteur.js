@@ -149,7 +149,7 @@ function jouer(e, c) {
   const r = K ? compterC(e.pts, e.nb, e.ench, e.dit === 2 ? e.belote : -1) : compter(e.pts, e.nb, e.preneur, e.dit === 2 ? e.belote : -1, e.litige, e.an ? e.an.pts : null); e.res = r; e.phase = 'finDonne'; e.aQui = -1;
   if (e.sim) return ev;
   e.scores[0] += r.marque[0]; e.scores[1] += r.marque[1]; e.litige = r.litige;
-  e.donnes.push(Object.assign({ p: e.preneur, a: at, m: r.marque, i: r.issue, c: r.capot }, K ? { v: e.ench.v, k: e.ench.coef } : null));
+  e.donnes.push(Object.assign({ p: e.preneur, a: at, m: r.marque, i: r.issue, c: r.capot, b: e.dit === 2 ? e.belote : -1 }, K ? { v: e.ench.v, k: e.ench.coef } : null));
   e.donneur = suivant(e.donneur);
   /* 10.4.2 : la première équipe à la cible gagne ; si les deux y sont, celle qui a le plus ; à égalité, on rejoue une donne. */
   if (Math.max(e.scores[0], e.scores[1]) >= e.cible && e.scores[0] !== e.scores[1]) { e.phase = 'finPartie'; e.gagnant = e.scores[0] > e.scores[1] ? 0 : 1; }
