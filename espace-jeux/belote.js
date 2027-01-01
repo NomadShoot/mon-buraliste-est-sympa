@@ -99,7 +99,7 @@ const son = (() => {
     perdu: jouer((a, t) => { [392, 330, 262].forEach((f, i) => note(a, t + i * 0.2, i === 2 ? 0.5 : 0.26, f, 0.12, 'triangle')); })
   };
 })();
-document.addEventListener('pointerdown', son.reveil, { passive: true });
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(x => document.addEventListener(x, son.reveil, { passive: true })); /* l'iPhone ne réveille le son que sur un vrai appui : un spectateur ne joue aucune carte */
 
 /* ---------- dessiner la table ---------- */
 let jeton = 0, attente = null, neuve = false;
@@ -179,11 +179,16 @@ function dActions() {
   if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span>' + (aideOk() ? ' <button type="button" class="aide" id="bAide">Un conseil ?</button>' : '') : L && t ? '<span id="chrono"></span>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide" data-m="dire">Dire…</button>' : '');
 }
 /* Le dernier pli, sur ordinateur : un petit encart dans le coin du tapis, qui reste ouvert pendant qu'on joue et suit chaque pli. */
+const regarde = () => !!(L && (L.oeil || (L.d && L.d.phase === 'jeu' && !L.d.assis)));
 const GRAND = window.matchMedia('(min-width:900px) and (min-height:560px)');
 function dPli() {
-  let z = $('#pli'); const e = cur(), d = e && e.phase === 'jeu' && e.dernier, on = !!(etat.regl.pli && d && GRAND.matches && !ECRAN);
-  const b = $('#bDernier'); if (b) b.setAttribute('aria-pressed', on);
-  if (!on) { if (z) z.remove(); return; }
+  let z = $('#pli'); const e = cur(), d = e && e.phase === 'jeu' && e.dernier, mini = !GRAND.matches, on = !!(etat.regl.pli && d && !ECRAN);
+  const b = $('#bDernier');
+  if (b) { /* sur téléphone, le bouton du coin devient lui-même le dernier pli, en quatre étiquettes */
+    const m = on && mini, h = m ? d.pli.map(x => `<span class="${rouge(x.c[0]) ? 'r' : 'n'}${x.j === d.g ? ' g' : ''}"><b>${rang(x.c)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#k${x.c[0]}"/></svg></span>`).join('') : 'Dernier pli';
+    b.classList.toggle('minipli', m); b.setAttribute('aria-pressed', on && !mini); b.setAttribute('aria-label', m ? 'Le dernier pli, pour ' + nom(d.g) + ' : le voir en grand' : 'Voir le dernier pli'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+  }
+  if (!on || mini) { if (z) z.remove(); return; }
   if (!z) { z = document.createElement('aside'); z.id = 'pli'; z.className = 'encart'; z.setAttribute('aria-label', 'Le dernier pli'); $('#tapis').appendChild(z); }
   const h = `<h2>Dernier pli<button type="button" data-o="pliFermer" aria-label="Masquer le dernier pli">×</button></h2><div class="rang">${d.pli.map((x, k) => `<span class="un${x.j === d.g ? ' g' : ''}"><i>${k + 1}</i>${carte(x.c)}<small>${nom(x.j)}</small></span>`).join('')}</div><p>Pli pour ${d.g === 0 && NOMS[0] === 'Vous' ? 'vous' : nom(d.g)}</p>`;
   if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
@@ -225,14 +230,14 @@ function outils() {
   const mic = voixPossible() ? `<button type="button" data-o="micro" class="${V.etat === 1 ? 'on' : V.etat === 2 ? 'muet' : ''}" title="${V.etat === 1 ? 'Couper mon micro' : V.etat === 2 ? 'Rouvrir mon micro' : 'Activer mon micro pour se parler'}">${MIC(V.etat === 2)}<span>${V.etat === 1 ? 'Micro ouvert' : V.etat === 2 ? 'Micro coupé' : 'Activer le micro'}</span></button>` : '';
   const raz = L ? d.hote && !d.pub : true;
   const h = '<h2>Raccourcis</h2>'
-    + b('data-o="pli"', 'pli', 'Dernier pli', { off: !(e.dernier && e.phase === 'jeu'), p: !!r.pli, aide: r.pli ? 'Masquer le dernier pli' : 'Afficher le dernier pli' })
+    + b('data-o="pli"', 'pli', 'Dernier pli', { p: !!r.pli, aide: r.pli ? 'Masquer le dernier pli' : 'Afficher le dernier pli' })
     + b('data-m="feuille"', 'feuille', 'Feuille de marque')
     + b('data-m="valeurs"', 'valeurs', 'Valeur des cartes')
     + b('data-m="regles"', 'regles', 'Les règles')
     + '<hr>'
     + b('data-o="bruit"', r.son ? 'son' : 'muet', r.son ? 'Son activé' : 'Son coupé', { cl: r.son ? '' : 'muet', aide: r.son ? 'Couper les bruitages' : 'Remettre les bruitages' })
     + mic
-    + b('data-o="vitesse"', 'vite', r.vite ? 'Jeu rapide' : 'Jeu normal', { p: !!r.vite, aide: 'Changer la vitesse du jeu' })
+    + (regarde() ? '' : b('data-o="vitesse"', 'vite', r.vite ? 'Jeu rapide' : 'Jeu normal', { p: !!r.vite, aide: 'Changer la vitesse du jeu' }))
     + b('data-m="decor"', 'decor', 'Tapis et cartes')
     + (document.documentElement.requestFullscreen ? b('data-o="plein"', 'plein', document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran') : '')
     + '<hr>'
@@ -396,9 +401,9 @@ function quiDit(d) { const R = qui(d), N = R.filter(Boolean), a = R.length - N.l
 function dYeux() {
   let b = $('#yeux'); const R = L && L.d && L.d.phase === 'jeu' && !ECRAN ? qui(L.d) : [];
   if (!R.length) { if (b) b.hidden = true; return; }
-  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'yeux'; b.className = 'yeux'; b.dataset.m = 'yeux'; $('#tapis').appendChild(b); }
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'yeux'; b.className = 'yeux'; b.dataset.m = 'yeux'; $('.coins .droite').prepend(b); }
   b.hidden = false; b.setAttribute('aria-label', R.length === 1 ? 'Un spectateur' : R.length + ' spectateurs'); const N = R.filter(Boolean);
-  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><b>' + R.length + '</b><span>' + (R.length === 1 ? esc(N[0] || 'spectateur') : N.length ? esc(N[0]) + ' +' + (R.length - 1) : 'spectateurs') + '</span>';
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><b>' + R.length + '</b>' + (Array.isArray(L.d.voix) && specV(L.d) ? MIC(!!etat.regl.sansSpec) : '') + '<span>' + (R.length === 1 ? esc(N[0] || 'spectateur') : N.length ? esc(N[0]) + ' +' + (R.length - 1) : 'spectateurs') + '</span>';
 }
 function accueil() {
   dYeux();
@@ -427,7 +432,7 @@ const FEN = {
       <button type="button" class="b" data-m="copains">Mes amis</button><button type="button" class="b" data-m="mesParties">Mes parties</button><button type="button" class="b" data-m="stats">Mes statistiques</button><button type="button" class="b" data-m="decor">Le tapis et les cartes</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
       ${L && L.d && qui(L.d).length ? `<p class="soft">${quiDit(L.d)}</p>` : ''}
       ${L && L.d && L.d.hote && !L.d.pub && L.d.vis !== undefined ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!L.d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!L.d.vis}">Oui</button></div></div>` : ''}
-      <div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>
+      ${regarde() ? '' : `<div><h3>Vitesse du jeu</h3><div class="choix2"><button type="button" data-r="vite" data-x="0" aria-pressed="${!r.vite}">Normale</button><button type="button" data-r="vite" data-x="1" aria-pressed="${!!r.vite}">Rapide</button></div></div>`}
       <div><h3>Bruitages</h3><div class="choix2"><button type="button" data-r="son" data-x="1" aria-pressed="${!!r.son}">Activés</button><button type="button" data-r="son" data-x="0" aria-pressed="${!r.son}">Coupés</button></div></div>
       ${L || r.jeu === 'coinche' ? '' : `<div><h3>Partie contre l’ordinateur</h3><div class="choix2"><button type="button" data-o="cibleSeul" data-x="501" aria-pressed="${base() === 501}">En 501 points</button><button type="button" data-o="cibleSeul" data-x="1001" aria-pressed="${base() === 1001}">En 1 001 points</button></div>${etat.e && etat.e.cible !== base() && !serie().fin ? '<p class="soft petit">Ce choix comptera à la prochaine partie.</p>' : ''}</div>`}
       ${L ? '' : `<div><h3>Annonces : tierce, cinquante, cent, carré</h3><div class="choix2"><button type="button" data-r="ann" data-x="0" aria-pressed="${!r.ann}">Sans</button><button type="button" data-r="ann" data-x="1" aria-pressed="${!!r.ann}">Avec</button></div>${!!r.ann !== !!(etat.e && etat.e.ann) ? '<p class="soft petit">Ce choix comptera à la prochaine partie.</p>' : ''}</div>`}
@@ -439,7 +444,7 @@ const FEN = {
   },
   dernier() {
     const d = cur() && cur().dernier; if (!d) return;
-    ouvrir('Le dernier pli', `<div class="pli4">${d.pli.map(x => `<div>${carte(x.c)}${x.j === d.g ? '<b>' + nom(x.j) + '</b>' : nom(x.j)}</div>`).join('')}</div><p class="soft">Pli gagné par ${d.g === 0 && NOMS[0] === 'Vous' ? 'vous' : nom(d.g)}. Les cartes sont dans l’ordre où elles ont été jouées.</p>`);
+    ouvrir('Le dernier pli', `<div class="pli4">${d.pli.map(x => `<div>${carte(x.c)}${x.j === d.g ? '<b>' + nom(x.j) + '</b>' : nom(x.j)}</div>`).join('')}</div><p class="soft">Pli gagné par ${d.g === 0 && NOMS[0] === 'Vous' ? 'vous' : nom(d.g)}. Les cartes sont dans l’ordre où elles ont été jouées.</p>${GRAND.matches ? '' : `<button type="button" class="b" data-o="pliPetit">${etat.regl.pli ? 'Ne plus l’afficher en petit sur le tapis' : 'Le garder affiché en petit sur le tapis'}</button>`}`);
   },
   feuille() {
     const e = cur(), S = serie();
@@ -626,11 +631,12 @@ async function traiter(l, d) {
   if (d.t === 'ailleurs') { toast('Cette table part à 2 : on vous cherche une autre table.'); l.ferme = true; L = null; ouvrirTable(true); return; }
   if (d.t === 'refus') { toast('On joue à 2 ou à 4, pas à 3 : cette place reste à l’ordinateur pour l’instant.'); return; }
   if (d.t === 'rtc') { voixRecu(d); return; }
+  if (d.t === 'voixPleine') { voixQuitter(true); voixSuivre(); toast('Quatre spectateurs parlent déjà : attendez qu’une place se libère.'); return; }
   if (d.t !== 'etat') return;
   let nouvelle = false; const note = (t, ms) => { nouvelle = true; toast(t, ms); };
   if (l.d && l.d.assis && d.assis && l.d.phase === 'jeu' && d.phase === 'jeu' && l.d.moi === d.moi) for (let j = 1; j < 4; j++) { const a = l.d.noms[j], b = d.noms[j]; if (!a.ordi && b.ordi) note(a.nom + ' a quitté la table : l’ordinateur le remplace.', 4000); else if (!a.ordi && !b.ordi && a.la && !b.la) note(b.nom + ' a perdu la connexion : l’ordinateur joue pour lui en attendant.', 4000); else if (!a.ordi && !b.ordi && !a.la && b.la) note(b.nom + ' est de retour.'); else if (a.ordi && !b.ordi) note(b.nom + ' prend la place de l’ordinateur.'); }
   if (l.code && d.assis && !(d.e && d.e.phase === 'finPartie')) { if (!etat.table || etat.table.code !== l.code || Date.now() - etat.table.t > 60000) { etat.table = { code: l.code, t: Date.now() }; sauver(); } } else if (l.code && etat.table && etat.table.code === l.code && d.e && d.e.phase === 'finPartie') { etat.table = null; sauver(); }
-  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; { const R = qui(d), av = l.regards || []; if (d.phase === 'jeu' && !nouvelle && l.regards) { const k = av.slice(), neufs = R.filter(n => { const i = k.indexOf(n); if (i < 0) return true; k.splice(i, 1); return false; }); if (neufs.length) toast(neufs.length === 1 ? (neufs[0] || 'Un visiteur') + ' regarde la partie.' : neufs.length + ' spectateurs de plus regardent la partie.'); } l.regards = R; } dYeux(); d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
+  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l; l.d = d; attente = null; { const R = qui(d), av = l.regards || []; if (d.phase === 'jeu' && !nouvelle && l.regards) { const k = av.slice(), neufs = R.filter(n => { const i = k.indexOf(n); if (i < 0) return true; k.splice(i, 1); return false; }); if (neufs.length) toast(neufs.length === 1 ? (neufs[0] || 'Un visiteur') + ' regarde la partie.' : neufs.length + ' spectateurs de plus regardent la partie.'); } l.regards = R; const ns = Array.isArray(d.voix) ? d.voix.slice(4).filter(x => x).length : 0; if (d.assis && ns > (l.vspec || 0)) toast('Un spectateur a ouvert son micro. Pour ne pas l’entendre, touchez l’œil en haut du tapis.'); l.vspec = ns; } dYeux(); d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
   NOMS = d.noms.map((x, j) => (j === 0 && d.assis ? 'Vous' : x.nom)); ORDI = d.noms.map(x => (x.ordi ? 1 : 0)); LOIN = d.noms.map(x => (!x.ordi && !x.la ? 1 : 0));
   if (d.phase === 'salon' || !e) { l.e = null; salon(); return; }
   /* Partie neuve à plusieurs : seul le premier joueur assis la signale, pour ne la compter qu'une fois. */
@@ -694,7 +700,7 @@ Object.assign(FEN, {
     ouvrir('Rejoindre une partie', `<form class="pile" id="fCode"><label class="champ"><span>Un ami vous a donné un code ? Tapez-le ici</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button class="b or">Rejoindre la table</button></form>
       <p class="soft">Pas de code ? Jouez tout de suite avec des joueurs au hasard.</p><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>`);
   },
-  yeux() { if (!L || !L.d) return; const R = qui(L.d); ouvrir('Qui regarde ?', R.length ? `<ul class="tables">${R.map(n => `<li><b>${n ? esc(n) : 'Un visiteur sans pseudo'}</b></li>`).join('')}</ul><p class="soft petit">Un spectateur voit les cartes jouées, jamais les mains. Il ne peut ni jouer ni écrire.</p>` : '<p class="soft">Personne ne regarde pour le moment.</p>'); },
+  yeux() { if (!L || !L.d) return; const R = qui(L.d); ouvrir('Qui regarde ?', R.length ? `<ul class="tables">${R.map(n => `<li><b>${n ? esc(n) : 'Un visiteur sans pseudo'}</b></li>`).join('')}</ul><p class="soft petit">Un spectateur voit les cartes jouées, jamais les mains. Il ne peut pas jouer.${L.d.vocal && !L.d.pub && L.d.voix.length > 4 ? ' À cette table entre amis, il peut parler s’il ouvre son micro.' : ''}</p>${L.d.vocal && !L.d.pub && L.d.voix.length > 4 ? `<button type="button" class="b" data-o="specSon">${etat.regl.sansSpec ? 'Réentendre les spectateurs' : 'Couper la voix des spectateurs'}</button><p class="soft petit">${etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs. Les autres joueurs les entendent encore.' : 'Ce réglage ne vaut que pour vous.'}</p>` : ''}` : '<p class="soft">Personne ne regarde pour le moment.</p>'); },
   amis() {
     ouvrir('Jouer avec des amis', `<p>Créez une table, puis envoyez le lien à vos amis. On joue à 2 ou à 4 : à 2, l’ordinateur prend les deux autres places.</p>
       <button type="button" class="b or" data-o="creer">Créer une table</button>
@@ -726,16 +732,17 @@ const MIC = m => `<svg class="mic${m ? ' muet' : ''}" viewBox="0 0 24 24" aria-h
 const V = { etat: 0, flux: null, pcs: {} };
 const GLACE = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }] };
 if (location.hostname === 'localhost') window.__belote = { V, get L() { return L; } }; /* pour les essais */
-const voixPossible = () => !!(L && L.d && L.d.vocal && !L.d.pub && L.d.assis && window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const moiV = d => (d.moi >= 0 ? d.moi : d.poste >= 4 ? d.poste : -1), specV = d => d.voix.slice(4).filter(x => x).length;
+const voixPossible = () => !!(L && L.d && L.d.vocal && !L.d.pub && (L.d.assis || (L.d.phase === 'jeu' && L.d.voix.length > 4)) && window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 function voixFermer(k) { const p = V.pcs[k]; if (!p) return; delete V.pcs[k]; try { p.pc.close(); } catch (x) {} p.audio.srcObject = null; p.audio.remove(); }
 function voixLien(k, appelle) {
   voixFermer(k);
   const pc = new RTCPeerConnection(GLACE), audio = document.createElement('audio'), p = V.pcs[k] = { pc, audio, file: [], pret: false };
-  audio.autoplay = true; audio.playsInline = true; audio.hidden = true; document.body.appendChild(audio);
+  audio.autoplay = true; audio.playsInline = true; audio.hidden = true; audio.muted = k >= 4 && !!etat.regl.sansSpec; document.body.appendChild(audio);
   V.flux.getTracks().forEach(t => pc.addTrack(t, V.flux));
   pc.onicecandidate = e => { if (e.candidate) envoyer({ a: 'rtc', to: k, d: { c: e.candidate } }); };
   pc.ontrack = e => { audio.srcObject = e.streams[0]; const r = audio.play(); if (r && r.catch) r.catch(() => {}); };
-  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && V.pcs[k] === p) { voixFermer(k); if (!p.refait && L && L.d && L.d.voix[k] && L.d.moi < k) { voixLien(k, true).refait = true; } else if (L && L.d && L.d.moi < k) toast('La voix ne passe pas avec ' + NOMS[(k - L.d.moi + 4) % 4] + '.'); } };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && V.pcs[k] === p) { voixFermer(k); const me = L && L.d ? moiV(L.d) : -1; if (!p.refait && me >= 0 && L.d.voix[k] && me < k) { voixLien(k, true).refait = true; } else if (me >= 0 && me < k) toast('La voix ne passe pas avec ' + (k < 4 && me < 4 ? NOMS[(k - me + 4) % 4] : k < 4 ? 'un joueur' : 'un spectateur') + '.'); } };
   if (appelle) pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => envoyer({ a: 'rtc', to: k, d: { s: pc.localDescription } })).catch(() => {});
   return p;
 }
@@ -755,8 +762,8 @@ function voixSuivre() {
   if (b) { b.hidden = !voixPossible() || d.phase !== 'jeu'; b.className = 'mini rond' + (V.etat === 1 ? ' on' : V.etat === 2 ? ' muet' : ''); b.innerHTML = MIC(V.etat === 2); b.setAttribute('aria-label', V.etat === 1 ? 'Micro ouvert : couper mon micro' : V.etat === 2 ? 'Micro coupé : rouvrir mon micro' : 'Se parler : activer mon micro'); }
   outils();
   if (!d || !V.etat) return;
-  if (d.voix[d.moi] !== V.etat) envoyer({ a: 'voix', x: V.etat });
-  for (let k = 0; k < 4; k++) { if (k === d.moi) continue; if (d.voix[k] && !V.pcs[k] && d.moi < k && d.voix[d.moi]) voixLien(k, true); if (!d.voix[k] && V.pcs[k]) voixFermer(k); }
+  const me = moiV(d); if ((me < 0 ? 0 : d.voix[me]) !== V.etat) envoyer({ a: 'voix', x: V.etat });
+  for (let k = 0; k < d.voix.length; k++) { if (k === me) continue; if (me >= 0 && d.voix[k] && !V.pcs[k] && me < k && d.voix[me]) voixLien(k, true); if (!d.voix[k] && V.pcs[k]) voixFermer(k); }
 }
 async function voixEntrer() {
   if (!voixPossible()) { toast('La voix ne marche pas sur ce navigateur.'); return; }
@@ -778,9 +785,10 @@ const GESTES = {
   async amiRetirer(d) { await amisAppel('retirer', { code: d.x }); FEN.copains(true); toast('Retiré de vos amis.'); },
   amiTable(d) { dlg.close(); rejoindre(d.x); },
   async amiEffacerOui() { await amisAppel('effacer'); clearInterval(tAmis); etat.ami = false; etat.amiCode = ''; AM = null; sauver(); dlg.close(); amisBadge(); toast('C’est effacé.'); },
-  pli() { if (!GRAND.matches) { FEN.dernier(); return; } etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
+  pli() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); document.body.classList.remove('deroule'); if (!GRAND.matches) { if (etat.regl.pli) toast(cur() && cur().dernier ? 'Le dernier pli reste affiché en petit, en haut à droite. Touchez-le pour le voir en grand.' : 'Le dernier pli s’affichera en petit, en haut à droite.'); else toast('Dernier pli masqué.'); } }, pliPetit() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); if (dlg.open) dlg.close(); toast(etat.regl.pli ? 'Le dernier pli reste affiché en petit, en haut à droite.' : 'Dernier pli masqué.'); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
   vote(d) { envoyer({ a: 'vote', x: +d.x }); }, cibleSeul(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) FEN.menu(); else accueil(); },
   bruit() { etat.regl.son = !etat.regl.son; sauver(); outils(); son.carte(); }, vitesse() { etat.regl.vite = !etat.regl.vite; sauver(); outils(); },
+  specSon() { etat.regl.sansSpec = !etat.regl.sansSpec; sauver(); Object.keys(V.pcs).forEach(k => { if (+k >= 4) V.pcs[k].audio.muted = !!etat.regl.sansSpec; }); dYeux(); FEN.yeux(); toast(etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs.' : 'Vous entendez de nouveau les spectateurs.'); },
   micro() { if (V.etat) voixMuet(); else FEN.voix(); }, plein() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (x) {} },
   voixEntrer() { if (dlg.open) dlg.close(); voixEntrer(); }, voixMuet() { voixMuet(); if (dlg.open) FEN.menu(); }, voixQuitter() { voixQuitter(false); if (dlg.open) dlg.close(); },
   creer() { ouvrirTable(false); }, hasard() { ouvrirTable(true); }, inviter() { if (L) inviter(); },
@@ -837,7 +845,7 @@ document.addEventListener('click', ev => {
   if (t.id === 'bMenu') { const z = $('#outils'); if (LARGE.matches || !z || z.hidden) { FEN.menu(); return; } z.style.top = Math.round($('.haut').getBoundingClientRect().bottom + 6) + 'px'; t.setAttribute('aria-expanded', document.body.classList.toggle('deroule')); return; }
   if (document.body.classList.contains('deroule')) { document.body.classList.remove('deroule'); $('#bMenu').setAttribute('aria-expanded', 'false'); }
   if (t.id === 'score') { FEN.feuille(); return; }
-  if (t.id === 'bDernier') { GESTES.pli(); return; }
+  if (t.id === 'bDernier') { if (GRAND.matches) GESTES.pli(); else FEN.dernier(); return; }
   if (t.id === 'bVoix') { if (V.etat) voixMuet(); else FEN.voix(); return; }
   const d = t.dataset;
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
