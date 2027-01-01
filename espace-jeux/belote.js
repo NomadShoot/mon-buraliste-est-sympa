@@ -283,7 +283,8 @@ async function tourner() {
       else if (e.tour !== tour) { dSieges(); dActions(); await pause(700); if (!vif()) return; dCentre(); }
     } else if (e.phase === 'jeu') {
       const j = e.aQui; dSieges(); dMain(); dActions(); let c;
-      if (j === 0) c = await demander('carte'); else { await pause(e.pli.length ? 700 : 900); if (!vif()) return; c = B.choisir(e, j, rng, ia()); }
+      if (j === 0 && e.mains[0].length === 1) { await pause(650); if (!vif()) return; c = e.mains[0][0]; } /* la dernière carte de la donne part toute seule */
+      else if (j === 0) c = await demander('carte'); else { await pause(e.pli.length ? 700 : 900); if (!vif()) return; c = B.choisir(e, j, rng, ia()); }
       if (!vif()) return; attente = null;
       const ev = B.jouer(e, c); sauver();
       poser(j, c, true); dMain(); dSieges(); dActions();
@@ -291,7 +292,7 @@ async function tourner() {
       const p = ev.find(x => x.t === 'pli');
       if (p) {
         const g = centre.querySelector(`[data-c="${p.pli.find(x => x.j === p.g).c}"]`); if (g) g.classList.add('gagne');
-        await pause(1250); if (!vif()) return;
+        await pause(e.phase !== 'jeu' ? 2250 : 1250); if (!vif()) return; /* le dernier pli de la donne reste une seconde de plus */
         son.pli(); centre.classList.add('part', 'vers-' + POS[p.g]); await pause(430); if (!vif()) return;
         centre.className = 'centre'; centre.innerHTML = '';
       }
@@ -686,7 +687,7 @@ async function traiter(l, d) {
     dits(ev);
     if (p) {
       const g = centre.querySelector(`[data-c="${p.pli.find(x => x.j === p.g).c}"]`); if (g) g.classList.add('gagne');
-      await pause(1250); if (!vif()) return; son.pli(); centre.classList.add('part', 'vers-' + POS[p.g]); await pause(430); if (!vif()) return; centre.className = 'centre'; centre.innerHTML = '';
+      await pause(e.phase !== 'jeu' ? 2250 : 1250); if (!vif()) return; son.pli(); centre.classList.add('part', 'vers-' + POS[p.g]); await pause(430); if (!vif()) return; centre.className = 'centre'; centre.innerHTML = '';
     }
     dScore();
   } else {
@@ -708,6 +709,7 @@ function armer(l) {
   if (!$('#prendre')) voile.hidden = true;
   if (d.assis && e.phase === 'encheres' && e.parle === 0) attente = { t: 'enchere', ok: x => { attente = null; dActions(); envoyer({ a: 'enchere', x }); } };
   else if (d.assis && e.phase === 'jeu' && e.aQui === 0 && e.pli.length < 4) attente = { son: l.tic !== (l.tic = e.nb * 10 + e.pli.length) && son.tour(), t: 'carte', ok: c => { attente = null; l.pose = c; poser(0, c, true); const b = zMain.querySelector(`[data-c="${c}"]`); if (b) b.remove(); zMain.classList.remove('choix'); dActions(); envoyer({ a: 'carte', x: c }); } };
+  if (attente && attente.t === 'carte' && e.mains[0].length === 1 && e.mains[0][0]) { const a = attente, c = e.mains[0][0]; setTimeout(() => { if (attente === a && L === l) a.ok(c); }, 650); } /* la dernière carte de la donne part toute seule */
   if (!d.assis && !d.pub && !d.spec && !l.vuPlaces && d.noms.some(x => x.ordi)) { l.vuPlaces = true; FEN.places(); }
   dMain(); dActions(); chrono();
 }
