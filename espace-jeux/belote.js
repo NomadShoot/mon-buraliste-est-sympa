@@ -196,12 +196,14 @@ const IC = {
   plein: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   inviter: '<circle cx="9.500" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6.500-6s6 2 6.500 6M18.500 7v6M15.500 10h6"/>',
   raz: '<path d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400M4.500 4.500v4h4"/>',
-  sortir: '<path d="M14 4.500h4.500v15H14M10.500 8 6 12l4.500 4M6 12h9"/>'
+  sortir: '<path d="M14 4.500h4.500v15H14M10.500 8 6 12l4.500 4M6 12h9"/>',
+  dire: '<path d="M4.500 5.500h15v10h-8l-4 3.500v-3.500h-3z"/>',
+  plus: '<circle cx="6" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18" cy="12" r=".9"/>'
 };
 function outils() {
   const z = $('#outils'); if (!z) return;
   const e = cur(), d = L && L.d, jeu = !!(e && (L ? d && d.phase === 'jeu' : true)), r = etat.regl;
-  if (ECRAN || !jeu) { z.hidden = true; return; }
+  if (ECRAN || !jeu) { z.hidden = true; document.body.classList.remove('deroule'); return; }
   const b = (g, i, t, o) => `<button type="button" ${g}${o && o.off ? ' disabled' : ''}${o && o.cl ? ' class="' + o.cl + '"' : ''}${o && o.p !== undefined ? ' aria-pressed="' + o.p + '"' : ''} title="${(o && o.aide) || t}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg><span>${t}</span></button>`;
   const mic = voixPossible() ? `<button type="button" data-o="micro" class="${V.etat === 1 ? 'on' : V.etat === 2 ? 'muet' : ''}" title="${V.etat === 1 ? 'Couper mon micro' : V.etat === 2 ? 'Rouvrir mon micro' : 'Activer mon micro pour se parler'}">${MIC(V.etat === 2)}<span>${V.etat === 1 ? 'Micro ouvert' : V.etat === 2 ? 'Micro coupé' : 'Activer le micro'}</span></button>` : '';
   const raz = L ? d.hote && !d.pub : true;
@@ -217,12 +219,18 @@ function outils() {
     + b('data-m="decor"', 'decor', 'Tapis et cartes')
     + (document.documentElement.requestFullscreen ? b('data-o="plein"', 'plein', document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran') : '')
     + '<hr>'
+    + (L && d && d.assis ? b('data-m="dire"', 'dire', 'Dire un mot', { aide: 'Envoyer une expression ou une émoticône' }) : '')
     + (L && d && !d.pub && d.assis ? b('data-o="inviter"', 'inviter', 'Inviter des amis') : '')
     + (raz && !(L && !d.assis) ? b('data-m="neuve"', 'raz', 'Réinitialiser', { aide: 'Tout remettre à zéro' }) : '')
-    + (L ? b('data-o="quitter"', 'sortir', 'Quitter la table') : '');
+    + (L ? b('data-o="quitter"', 'sortir', 'Quitter la table') : '')
+    + b('data-m="menu"', 'plus', 'Tous les réglages', { cl: 'plus' });
   z.hidden = false; if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
 }
 document.addEventListener('fullscreenchange', () => outils());
+/* Sur téléphone, la même liste se déroule sous le bouton du menu ; un toucher ailleurs la referme. */
+const LARGE = window.matchMedia('(min-width:1080px) and (min-height:560px)');
+document.addEventListener('pointerdown', ev => { if (document.body.classList.contains('deroule') && !ev.target.closest('#outils,#bMenu')) { document.body.classList.remove('deroule'); $('#bMenu').setAttribute('aria-expanded', 'false'); } });
+LARGE.addEventListener('change', () => document.body.classList.remove('deroule'));
 
 
 /* ---------- le déroulement ---------- */
@@ -490,7 +498,8 @@ function conseil() {
 
 /* ---------- à plusieurs : une table sur le serveur, rejointe par un lien ou au hasard ---------- */
 const LOCAL = location.hostname === 'localhost', HOTE = LOCAL ? 'localhost:8787' : 'belote-monjaux.clyra-nomads.workers.dev', HTTP = (LOCAL ? 'http://' : 'https://') + HOTE, WSS = (LOCAL ? 'ws://' : 'wss://') + HOTE;
-const PHRASES = ['Bien joué !', 'Merci', 'Désolé', 'Bonne chance', 'Oups…', 'À bientôt'];
+/* Cinq expressions et cinq émoticônes, rien d'autre : pas de discussion libre. Une toutes les 4 secondes au plus (le serveur refuse le reste). */
+const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢']; let tDit = 0;
 const monId = () => { if (!etat.id) { etat.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); sauver(); } return etat.id; };
 const lien = code => location.origin + location.pathname + '#t=' + code;
 const envoyer = o => { try { L.ws.send(JSON.stringify(o)); } catch (x) {} };
@@ -577,7 +586,7 @@ function salon() {
 /* Un message du serveur : on montre ce qui vient de se passer (carte posée, pli ramassé), puis l'état d'arrivée. */
 async function traiter(l, d) {
   if (L !== l) return;
-  if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); return; }
+  if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); const b = $('#s' + d.j + ' .bulle'); if (b) b.classList.toggle('emo', d.n >= 5); return; }
   if (d.t === 'ailleurs') { toast('Cette table part à 2 : on vous cherche une autre table.'); l.ferme = true; L = null; ouvrirTable(true); return; }
   if (d.t === 'refus') { toast('On joue à 2 ou à 4, pas à 3 : cette place reste à l’ordinateur pour l’instant.'); return; }
   if (d.t === 'rtc') { voixRecu(d); return; }
@@ -639,7 +648,7 @@ Object.assign(FEN, {
       <button type="button" class="b or" ${CK.a ? `data-e="${mot}:${CK.a}"` : 'disabled'}>${CK.a ? 'Annoncer ' + (v === 250 ? 'le capot' : v) + ' à ' + B.NOMS[CK.a] : 'Choisissez l’atout'}</button>
       <p class="soft petit">${v === 250 ? 'Capot : votre équipe doit gagner les 8 plis.' : 'Votre équipe devra faire au moins ' + v + ' points, belote comprise.'}</p>`);
   },
-  dire() { ouvrir('Dire quelque chose', `<div class="choix2">${PHRASES.map((p, i) => `<button type="button" data-p="${i}">${p}</button>`).join('')}</div>`); },
+  dire() { const sec = Math.ceil((tDit + 4000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${PHRASES.slice(0, 5).map(bt).join('')}</div><div class="emos">${PHRASES.slice(5).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 4 secondes.</p>' : ''}`); },
   places() {
     const d = L && L.d; if (!d) return;
     ouvrir('La partie a commencé', `<div id="prendre" class="pile"><p>Vous pouvez regarder, ou prendre la place d’un ordinateur.</p><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" value="${esc(etat.nom || '')}"></label>
@@ -732,14 +741,15 @@ addEventListener('hashchange', () => { const m = /^#t=([A-Za-z0-9]{6})$/.exec(lo
 document.addEventListener('click', ev => {
   const t = ev.target.closest('button,a'); if (!t) return;
   if (t.id === 'bAide') { conseil(); return; }
-  if (t.id === 'bMenu') { FEN.menu(); return; }
+  if (t.id === 'bMenu') { const z = $('#outils'); if (LARGE.matches || !z || z.hidden) { FEN.menu(); return; } z.style.top = Math.round($('.haut').getBoundingClientRect().bottom + 6) + 'px'; t.setAttribute('aria-expanded', document.body.classList.toggle('deroule')); return; }
+  if (document.body.classList.contains('deroule')) { document.body.classList.remove('deroule'); $('#bMenu').setAttribute('aria-expanded', 'false'); }
   if (t.id === 'score') { FEN.feuille(); return; }
   if (t.id === 'bDernier') { GESTES.pli(); return; }
   if (t.id === 'bVoix') { if (V.etat) voixMuet(); else FEN.voix(); return; }
   const d = t.dataset;
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
   if (d.o && GESTES[d.o]) { GESTES[d.o](d); return; }
-  if (d.p && L) { envoyer({ a: 'dire', n: +d.p }); dlg.close(); return; }
+  if (d.p && L) { dlg.close(); if (Date.now() - tDit < 4000) { toast('Un instant : une expression toutes les 4 secondes.'); return; } tDit = Date.now(); envoyer({ a: 'dire', n: +d.p }); return; }
   if (d.r === 'tapis' || d.r === 'dos') { etat.regl[d.r] = d.x; sauver(); decor(); FEN.decor(); return; }
   if (d.r) { etat.regl[d.r] = d.x === '1'; sauver(); FEN.menu(); outils(); if (d.r === 'aide' || d.r === 'fort') dActions(); if (d.r === 'son') son.carte(); return; }
   if (d.ck) { CK[d.ck] = d.x; FEN.contrat(); return; }
