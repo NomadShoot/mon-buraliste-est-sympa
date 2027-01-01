@@ -51,7 +51,7 @@ function ouvrir(boite, cfg) {
       const seg = (k, val, L) => `<div class="seg" style="--n:${Math.min(5, L.length)}">${L.map(([v, t]) => `<button data-q="set" data-k="${k}" data-n="${v}" aria-pressed="${String(val) === String(v)}"><span>${esc(t)}</span></button>`).join('')}</div>`;
       const [A, B] = cfg.noms, max = 162;
       return `<div class="cotes">${[0, 1].map(i => cote(r, i, r.s[i], '')).join('')}</div>
-      <div class="ligne-d"><p class="soft">${o.donnes ? 'Donne ' + Math.min(f.length + (r.fini ? 0 : 1), o.donnes) + ' sur ' + o.donnes : 'Donne ' + (f.length + 1)}${o.objectif ? ', partie en ' + o.objectif + ' points' : ''}${r.litige ? '. Litige : ' + r.litige + ' points remis en jeu' : ''}</p><button class="b mini" data-a="cartes" data-x="${coinche ? 'coinche' : 'belote'}">Valeur des cartes</button></div>` + (r.fini ? '' : `
+      <div class="ligne-d"><p class="soft">${o.donnes ? 'Donne ' + Math.min(f.length + (r.fini ? 0 : 1), o.donnes) + ' sur ' + o.donnes : 'Donne ' + (f.length + 1)}${o.objectif ? ', partie en ' + o.objectif + ' points' : ''}${r.litige ? '. Litige : ' + r.litige + ' points remis en jeu' : ''}${r.s[0] !== r.s[1] ? '. Écart : ' + Math.abs(r.s[0] - r.s[1]) + ' point' + (Math.abs(r.s[0] - r.s[1]) > 1 ? 's' : '') : ''}</p><button class="b mini" data-a="cartes" data-x="${coinche ? 'coinche' : 'belote'}">Valeur des cartes</button></div>` + (r.fini ? '' : `
       <div class="carte pile">
         <div><b>Qui a pris ?</b>${seg('e', d.e, [[0, A], [1, B]])}</div>
         ${coinche ? `<div><b>Contrat</b>${seg('c', d.c, [80, 90, 100, 110, 120, 130, 140, 150, 160].map(n => [n, n]).concat([[250, 'Capot']]))}</div><div><b>Contré ?</b>${seg('k', d.k, [[1, 'Non'], [2, 'Coinché'], [4, 'Surcoinché']])}</div>` : ''}
