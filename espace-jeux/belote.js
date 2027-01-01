@@ -396,8 +396,8 @@ function accueil() {
   ouvrirVoile(`<img src="../pelican.webp" alt="" width="120" height="120"><h2>${C ? 'Coinche' : 'Belote'}</h2>
     <div class="choix2"><button type="button" data-o="jeuSeul" data-x="belote" aria-pressed="${!C}">Belote</button><button type="button" data-o="jeuSeul" data-x="coinche" aria-pressed="${C}">Coinche</button></div>${C || etat.e ? '' : `<div class="choix2"><button type="button" data-o="cibleSeul" data-x="501" aria-pressed="${base() === 501}">En 501 points</button><button type="button" data-o="cibleSeul" data-x="1001" aria-pressed="${base() === 1001}">En 1 001 points</button></div>`}
     <p>${C ? 'La belote contrée : on annonce un contrat de 80 à 160, on peut contrer. À 4, deux contre deux, partie en 2 000 points.' : 'À 4, deux contre deux, avec les règles officielles. Partie en 1 001 points : l’ordinateur distribue et compte tout.'}</p>
-    <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie contre l’ordinateur' : 'Jouer contre l’ordinateur'}</button>
-    <button type="button" class="b" data-m="amis">Jouer avec des amis</button><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="copains" id="bAmis">Mes amis</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
+    <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" data-v="${etat.e ? 'reprendre' : 'neuve'}">${etat.e ? 'Reprendre ma partie avec les robots' : 'Jouer avec les robots'}</button>
+    <button type="button" class="b or" data-o="creer">Créer une partie avec des amis</button><button type="button" class="b or" data-m="rejoindre">Rejoindre une partie</button><button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button><button type="button" class="b" data-m="copains" id="bAmis">Mes amis</button><button type="button" class="b" data-m="classement">Le classement en ligne</button></div>
     <p class="soft petit">Les cartes que vous pouvez jouer se soulèvent, et au niveau tranquille vous pouvez demander un conseil.</p>
     <button type="button" class="raz" data-m="regles">Les règles en deux minutes</button>`);
 }
@@ -679,6 +679,10 @@ Object.assign(FEN, {
       <button type="button" class="raz" data-m="amiEffacer">Effacer mon code et ma liste d’amis</button></div>`);
   },
   amiEffacer() { ouvrir('Tout effacer ?', '<p>Votre code ami, votre pseudo et votre liste d’amis sont effacés du site. Vos amis ne vous verront plus. Vous pourrez recommencer avec un nouveau code.</p><div class="pile"><button type="button" class="b pri" data-o="amiEffacerOui">Oui, tout effacer</button><button type="button" class="b" data-m="copains">Non, je garde</button></div>'); },
+  rejoindre() {
+    ouvrir('Rejoindre une partie', `<form class="pile" id="fCode"><label class="champ"><span>Un ami vous a donné un code ? Tapez-le ici</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button class="b or">Rejoindre la table</button></form>
+      <p class="soft">Pas de code ? Jouez tout de suite avec des joueurs au hasard.</p><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>`);
+  },
   amis() {
     ouvrir('Jouer avec des amis', `<p>Créez une table, puis envoyez le lien à vos amis. On joue à 2 ou à 4 : à 2, l’ordinateur prend les deux autres places.</p>
       <button type="button" class="b or" data-o="creer">Créer une table</button>
@@ -852,7 +856,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 decor(); if (etat.e) robots(false);
 const ami = /^#ami=([A-Za-z0-9]{6})$/.exec(location.hash), table = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash), oeil = /^#v=([A-Za-z0-9]{8})$/.exec(location.hash);
-if (ECRAN) ecranLancer(); else if (table) { accueil(); rejoindre(table[1]); } else if (oeil) { accueil(); regarder(oeil[1]); } else if (etat.e && !ami && location.hash !== '#amis') tourner(); else accueil();
+if (ECRAN) ecranLancer(); else if (table) { accueil(); rejoindre(table[1]); } else if (oeil) { accueil(); regarder(oeil[1]); } else accueil();
 amisVeille();
 /* Arrivée par le lien d'un ami, ou depuis l'accueil de l'Espace jeux. */
 if (ami) { history.replaceState(null, '', location.pathname); const c = ami[1].toUpperCase(); if (etat.ami) amisAppel('demander', { code: c }).then(() => FEN.copains(true)); else { etat.amiCode = c; sauver(); FEN.copains(true); } }
