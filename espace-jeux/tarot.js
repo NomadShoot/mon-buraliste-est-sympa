@@ -658,7 +658,7 @@ Object.assign(FEN, {
       if (etat.ami) { ouvrir(T, '<p class="soft">Un instant…</p>'); amisAppel().then(d => { if (!dlg.open) return; if (AM || !etat.ami) FEN.copains(true); else ouvrir(T, '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); }); return; }
       ouvrir(T, `<p>Choisissez votre pseudo : il est à vous seul. Vos amis vous ajoutent en le tapant, vous voient en ligne et vous rejoignent d’un toucher.</p>
         <form class="pile" id="fAmis"><label class="champ"><span>Mon pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(etat.nom || '')}"></label><button class="b or">Créer mon espace joueur</button></form>
-        <button type="button" class="raz" data-m="reprendre">J’ai déjà un espace joueur sur un autre appareil</button>
+        <button type="button" class="raz" data-m="reprendre">J’ai déjà un compte : me connecter</button>
         ${choixImg()}
         <p class="soft petit">Pas de mot de passe, pas d’adresse e-mail. Le site garde votre pseudo, votre liste d’amis et l’heure de votre dernier passage. Un bouton efface tout, quand vous voulez.</p>`); return;
     }

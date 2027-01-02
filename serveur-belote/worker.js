@@ -29,6 +29,7 @@ const jeton = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), x => 
 const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => LETTRES[x % LETTRES.length]).join('');
 const IA = { mondes: 14 };
 /* Dans toute liste publique, un pseudo ne montre que sa première et sa dernière lettre. */
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join(''), dehex = t => new Uint8Array((String(t).match(/../g) || []).map(x => parseInt(x, 16)));
 const masque = n => { const a = Array.from(String(n || '')); return a.length ? a[0] + '****' + (a.length > 1 ? a[a.length - 1] : '') : '****'; };
 
 export class Table extends DurableObject {
@@ -295,14 +296,59 @@ export class Salon extends DurableObject {
   async reprendre(d) {
     const S = this.ctx.storage, h2 = await empreinte(d.id), H = /^[A-Z2-9]{6}$/.test(d.code || '') ? await S.get('ac:' + d.code) : await S.get('ap:' + norme(d.pseudo)) /* par le code de liaison (code ami + code secret), ou à l'ancienne par le pseudo */, o = H ? await S.get('a:' + H) : null;
     if (!o || !o.s || o.s !== String(d.secret || '').toUpperCase()) return { erreur: 'faux' };
+    const r = await this.rattacher(d, h2, H, o, false); if (r) return r;
+    return this.amis({ id: d.id, op: '' });
+  }
+  /* Cet appareil rejoint l'espace H : ce qu'il avait commencé de son côté s'efface, ses points suivent. Avec un mot de passe, le plus ancien appareil cède sa place quand il y en a déjà huit. */
+  async rattacher(d, h2, H, o, tourne) {
+    const S = this.ctx.storage;
     if ((await this.compte(h2)) !== H) {
-      if ((o.app || []).length >= 8) return { erreur: 'plein' };
+      if ((o.app || []).length >= 8) { if (!tourne) return { erreur: 'plein' }; await S.delete('ad:' + o.app.shift()); }
       if (await S.get('a:' + h2)) await this.amis({ id: d.id, op: 'effacer' }); /* l'espace que cet appareil avait commencé de son côté */
       /* les points et les parties déjà comptés sur cet appareil rejoignent l'espace */
       for (const cle of ['cl:' + paris(), 'cl:tout']) { const C = await S.get(cle); if (C && C[h2]) { const a = C[H] || { n: o.n, p: 0, j: 0, g: 0, d: '', q: 0 }, b = C[h2]; a.p += b.p; a.j += b.j; a.g += b.g; for (const c of ['cap', 'capc', 'bel', 'ded']) if (b[c]) a[c] = (a[c] || 0) + b[c]; C[H] = a; delete C[h2]; await S.put(cle, C); } }
       await S.put('ad:' + h2, H); o.app = (o.app || []).concat(h2); await S.put('a:' + H, o);
     }
-    return this.amis({ id: d.id, op: '' });
+    return null;
+  }
+  /* Le compte : un pseudo et un mot de passe, les mêmes sur tous ses appareils. Le mot de passe n'est jamais gardé : seulement son empreinte (PBKDF2, SHA-256, 100 000 tours, sel tiré au hasard par compte).
+     « inscrire » crée l'espace avec son mot de passe, ou pose un mot de passe sur l'espace que cet appareil a déjà (points et amis gardés). « connecter » ouvre son espace sur cet appareil. « changer » demande l'ancien.
+     Cinq mots de passe faux de suite ferment la porte un quart d'heure. */
+  async empreinteMdp(mdp, sel) {
+    const c = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(mdp)), 'PBKDF2', false, ['deriveBits']);
+    return hex(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: dehex(sel), iterations: 100000 }, c, 256)));
+  }
+  async poserMdp(o, mdp) { const sel = hex(crypto.getRandomValues(new Uint8Array(16))); o.mp = { sel, h: await this.empreinteMdp(mdp, sel) }; delete o.mpe; }
+  async bonMdp(o, mdp) { if (!o || !o.mp) return false; const a = await this.empreinteMdp(mdp, o.mp.sel), b = o.mp.h; let x = a.length ^ b.length; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i % b.length); return x === 0; }
+  async acces(d) {
+    const S = this.ctx.storage, h2 = await empreinte(d.id), ici = Date.now(), mdp = String(d.mdp || ''), ok = mdp.length >= 6 && mdp.length <= 72;
+    if (d.op === 'connecter') {
+      const H = await S.get('ap:' + norme(d.pseudo)), o = H ? await S.get('a:' + H) : null;
+      if (!o) return { erreur: 'faux' };
+      if (!o.mp) return { erreur: 'sansMdp' }; /* un espace d'avant les comptes : le mot de passe se pose depuis l'appareil qui l'a */
+      if (o.mpe && o.mpe.n >= 5 && ici - o.mpe.t < 900000) return { erreur: 'bloque' };
+      if (!(await this.bonMdp(o, mdp))) { o.mpe = { n: (o.mpe && ici - o.mpe.t < 900000 ? o.mpe.n : 0) + 1, t: ici }; await S.put('a:' + H, o); return { erreur: 'faux' }; }
+      if (o.mpe) { delete o.mpe; await S.put('a:' + H, o); }
+      await this.rattacher(d, h2, H, o, true);
+      return this.amis({ id: d.id, op: '' });
+    }
+    const h = await this.compte(h2); let moi = await S.get('a:' + h);
+    if (d.op === 'inscrire') {
+      if (!ok) return { erreur: 'mdpCourt' };
+      if (moi && moi.mp) return { erreur: 'deja' };
+      if (!moi) { const r = await this.amis({ id: d.id, op: 'entrer', nom: d.nom, vis: d.vis, img: d.img }); if (r.absent || r.erreur) return r; moi = await S.get('a:' + h); }
+      else if (propre(d.nom) && propre(d.nom) !== moi.n) { const r = await this.amis({ id: d.id, op: 'entrer', nom: d.nom }); if (r.note === 'pris' || r.note === 'tot') return { erreur: r.note }; moi = await S.get('a:' + h); } /* le pseudo tiré au hasard laisse la place à celui du compte */
+      await this.poserMdp(moi, mdp); await S.put('a:' + h, moi);
+      return this.amis({ id: d.id, op: '' });
+    }
+    if (d.op === 'changer') {
+      if (!moi || !moi.mp) return { erreur: 'espace' }; if (!ok) return { erreur: 'mdpCourt' };
+      if (moi.mpe && moi.mpe.n >= 5 && ici - moi.mpe.t < 900000) return { erreur: 'bloque' };
+      if (!(await this.bonMdp(moi, d.ancien))) { moi.mpe = { n: (moi.mpe && ici - moi.mpe.t < 900000 ? moi.mpe.n : 0) + 1, t: ici }; await S.put('a:' + h, moi); return { erreur: 'faux' }; }
+      await this.poserMdp(moi, mdp); await S.put('a:' + h, moi);
+      return this.amis({ id: d.id, op: '' });
+    }
+    return { erreur: 'op' };
   }
   /* La fiche d'un joueur, ouverte en touchant son pseudo : grade, statistiques, de quoi le demander en ami. Son pseudo reste masqué pour qui n'est pas son ami. Pas de message privé. */
   async fiche(d) {
@@ -359,7 +405,7 @@ export class Salon extends DurableObject {
     const fiche = async x => { const f = await S.get('a:' + x); if (!f) return null; const la = ici - f.vu < 100000, w = la ? ou(x) : null; return { c: f.c, n: f.n, i: f.img | 0, la, table: la ? f.table : '', salle: w ? w.n : 0, jeu: w ? w.jeu : false, plein: w ? w.plein : false, oeil: w ? w.oeil : '' }; };
     const amis = (await Promise.all(moi.amis.map(fiche))).filter(Boolean).sort((a, b) => b.la - a.la || a.n.localeCompare(b.n));
     const gens = await this.gens(h, moi, ici, ou);
-    return { lien: moi.li, vis: moi.vis, img: moi.img | 0, neuf: nv.length ? nv : undefined, gens, code: moi.c, nom: moi.n, attente: note === 'tot' ? 86400000 - (ici - moi.nl) : undefined, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, inv: inv || undefined, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n, i: x.i })), env: moi.env.length };
+    return { mdp: !!moi.mp, lien: moi.li, vis: moi.vis, img: moi.img | 0, neuf: nv.length ? nv : undefined, gens, code: moi.c, nom: moi.n, attente: note === 'tot' ? 86400000 - (ici - moi.nl) : undefined, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, inv: inv || undefined, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n, i: x.i })), env: moi.env.length };
   }
   /* Qui est là : les joueurs en ligne qui ont choisi d'être visibles, avec leur pseudo entier, leur image et la table où ils sont. Tenu dans « la », mis à jour à chaque passage (toutes les 20 secondes), oublié après 100 secondes. */
   async gens(h, moi, ici, ou) {
@@ -397,7 +443,7 @@ export class Salon extends DurableObject {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/admin') return Response.json(await this.admin(await req.json()));
-    if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : d.op === 'fiche' ? await this.fiche(d) : d.op === 'chez' ? await this.chez(d) : await this.amis(d)); }
+    if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : d.op === 'inscrire' || d.op === 'connecter' || d.op === 'changer' ? await this.acces(d) : d.op === 'fiche' ? await this.fiche(d) : d.op === 'chez' ? await this.chez(d) : await this.amis(d)); }
     /* Pour le tarot : à qui sont ces appareils (empreinte de l'espace), et qui sont leurs amis. Route interne, jamais ouverte au public. */
     if (url.pathname === '/qui') { const R = []; for (const i of (await req.json()).ids) { if (!i) { R.push(null); continue; } const h = await this.compte(await empreinte(i)), a = await this.ctx.storage.get('a:' + h); R.push({ h, n: a ? a.n : '', amis: a ? a.amis : [], app: a && a.app ? a.app : [] }); } return Response.json(R); }
     /* Pour le tarot encore : les codes amis de ces joueurs (pour ouvrir leur fiche), ou le joueur d'un code. Route interne elle aussi. */
@@ -480,8 +526,8 @@ export default {
       if (req.method === 'POST' && url.pathname === '/amis') {
         if (+(req.headers.get('Content-Length') || 0) > 400) return json({ erreur: 'long' }, 413);
         const d = await req.json().catch(() => null); if (!d || typeof d !== 'object' || !/^[a-z0-9]{16,40}$/.test(d.id || '')) return json({ erreur: 'id' }, 400);
-        if ((d.op === 'demander' || d.op === 'reprendre' || d.op === 'inviter' || d.op === 'chez' || d.op === 'lier' || d.op === 'lienNeuf') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
-        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), lien: String(d.lien || '').toUpperCase().slice(0, 12), vis: d.vis === undefined ? undefined : !!d.vis, img: d.img === undefined ? undefined : d.img | 0, pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), table: d.table, salle: d.salle | 0, jeu: d.jeu === 'tarot' ? 'tarot' : '', ok: !!d.ok }) }); return json(await r.json(), r.status);
+        if ((d.op === 'demander' || d.op === 'reprendre' || d.op === 'inscrire' || d.op === 'connecter' || d.op === 'changer' || d.op === 'inviter' || d.op === 'chez' || d.op === 'lier' || d.op === 'lienNeuf') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
+        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), lien: String(d.lien || '').toUpperCase().slice(0, 12), vis: d.vis === undefined ? undefined : !!d.vis, img: d.img === undefined ? undefined : d.img | 0, pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), mdp: String(d.mdp || '').slice(0, 80), ancien: String(d.ancien || '').slice(0, 80), table: d.table, salle: d.salle | 0, jeu: d.jeu === 'tarot' ? 'tarot' : '', ok: !!d.ok }) }); return json(await r.json(), r.status);
       }
       if (req.method === 'GET' && url.pathname === '/tables') { const id = url.searchParams.get('id') || '', r = await salon.fetch('https://salon/liste?id=' + (/^[a-z0-9]{16,40}$/.test(id) ? id : '')); return json(await r.json(), r.status); }
       /* Regarder une table de la liste : on y entre par son « œil », jamais par son code, et sans pouvoir s'asseoir. */
