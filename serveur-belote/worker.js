@@ -5,6 +5,9 @@
    Mise en ligne : cd serveur-belote && npx wrangler deploy. Essai : npx wrangler dev --var DEV:1 */
 import { DurableObject } from 'cloudflare:workers';
 import B from '../espace-jeux/belote-moteur.js';
+import D2 from '../espace-jeux/belote-deux.js';
+/* Une table « 1 contre 1 » joue la belote à deux : deux places seulement (0 et 1, celles du moteur), le reste du serveur est le même. */
+const M = t => (t.duo ? D2 : B), nbPl = t => (t.duo ? 2 : 4), libre = t => t.sieges.slice(0, nbPl(t)).indexOf(null);
 
 const ORIGINES = ['https://monburalisteestsympa.fr', 'https://www.monburalisteestsympa.fr'];
 const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -58,7 +61,7 @@ export class Table extends DurableObject {
     if (url.pathname === '/init') {
       if (t) return new Response('pris', { status: 409 });
       const d = await req.json();
-      t = this.t = { code: d.code, ordis: tirerNoms(4), pub: !!d.pub, salle: d.pub ? d.salle | 0 : 0, hote: '', sieges: [null, null, null, null], phase: 'salon', e: null, serie: { v: [0, 0] }, vu: Date.now(), oeil: nouveauCode() + nouveauCode().slice(0, 2), vis: false, debut: d.pub ? Date.now() + ATTENTE_HASARD : 0 };
+      t = this.t = { code: d.code, ordis: tirerNoms(4), pub: !!d.pub, salle: d.pub ? d.salle | 0 : 0, duo: !!d.pub && duo(d.salle | 0), hote: '', sieges: [null, null, null, null], phase: 'salon', e: null, serie: { v: [0, 0] }, vu: Date.now(), oeil: nouveauCode() + nouveauCode().slice(0, 2), vis: false, debut: d.pub ? Date.now() + ATTENTE_HASARD : 0 };
       await this.ecrire(); await this.ctx.storage.setAlarm(d.pub ? t.debut : Date.now() + OUBLI);
       return new Response('ok');
     }
@@ -69,7 +72,7 @@ export class Table extends DurableObject {
     const paire = new WebSocketPair(); this.ctx.acceptWebSocket(paire[1]); const spec = url.searchParams.get('spec') === '1'; const img = Math.min(9, Math.max(0, url.searchParams.get('img') | 0)); paire[1].serializeAttachment({ id, dit: 0, spec, img, nom: propre(url.searchParams.get('nom')) });
     if (spec) { this.diffuser([]); return new Response(null, { status: 101, webSocket: paire[0] }); }
     t.vu = Date.now();
-    if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = t.sieges.indexOf(null); if (s >= 0) t.sieges[s] = { id, le: Date.now(), img, nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; if (t.salle && quatre(t.salle) && !t.sieges.includes(null)) t.debut = Date.now() + 5000; }
+    if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = libre(t); if (s >= 0) t.sieges[s] = { id, le: Date.now(), img, nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; if (t.salle && quatre(t.salle) && libre(t) < 0) t.debut = Date.now() + 5000; }
     { const k = this.siege(id); if (k >= 0) { t.sieges[k].abs = 0; t.sieges[k].lent = 0; } }
     if (!t.pub && (!t.hote || (t.hote !== id && !this.presents().has(t.hote) && t.phase === 'salon'))) t.hote = id;
     await this.planifier(0, true); this.diffuser([]); if (t.phase === 'jeu' || t.salle) await this.signaler();
@@ -78,20 +81,20 @@ export class Table extends DurableObject {
 
   /* Ce qu'un joueur a le droit de voir, tourné pour qu'il soit toujours en bas (place 0) et son équipe en premier. */
   vue(v, ev, presents) {
-    const t = this.t, e = t.e, d = v < 0 ? 0 : v, r = j => (j < 0 ? j : (j - d + 4) % 4), q = A => (d & 1 ? [A[1], A[0]] : [A[0], A[1]]), qe = x => (x < 0 ? x : x ^ (d & 1)), tour = A => [0, 1, 2, 3].map(k => A[(k + d) % 4]);
+    const t = this.t, e = t.e, d = v < 0 ? 0 : v, D = !!t.duo, r = j => (j < 0 ? j : D ? (j - d + 2) % 2 : (j - d + 4) % 4), q = A => (d & 1 ? [A[1], A[0]] : [A[0], A[1]]), qe = x => (x < 0 ? x : x ^ (d & 1)), tour = A => (D ? [A[d], A[1 - d]] : [0, 1, 2, 3].map(k => A[(k + d) % 4]));
     const res = x => x && { issue: x.issue, plis: q(x.plis), bel: q(x.bel), ann: q(x.ann || [0, 0]), tot: q(x.tot), marque: q(x.marque), capot: qe(x.capot), verse: x.verse, litige: x.litige, contrat: x.contrat, coef: x.coef };
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c }));
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
-    const m = { t: 'etat', compte: 1, code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
+    const m = { t: 'etat', compte: 1, duo: D, code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: D ? 'deux' : t.jeu === 'coinche' ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
       places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null, salle: t.salle | 0, fixe: t.salle ? cibleSalle(t.salle) : 0, quatre: !!t.salle && quatre(t.salle),
-      noms: tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id), img: s.img | 0 } : { nom: (t.ordis || ORDIS)[k], ordi: true }))),
+      noms: (A => (D ? [A[0], { nom: '', ordi: true }, A[1], { nom: '', ordi: true }] : A))(tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id), img: s.img | 0 } : { nom: (t.ordis || ORDIS)[k], ordi: true })))), /* à deux, l'adversaire s'affiche en face */
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
     if (e && t.phase === 'jeu') {
       const jeu = e.phase === 'encheres' || e.phase === 'jeu' || e.phase === 'finDonne' || e.phase === 'finPartie';
       m.e = { v: 1, jeu: e.jeu, ann: !!e.ann, cible: e.cible, scores: q(e.scores), litige: e.litige, donneur: r(e.donneur), phase: e.phase, gagnant: e.gagnant === undefined ? undefined : qe(e.gagnant),
         donnes: e.donnes.map(x => ({ p: r(x.p), a: x.a, m: q(x.m), i: x.i, c: qe(x.c), v: x.v, k: x.k })) };
       if (jeu && e.mains) Object.assign(m.e, { tour: e.tour, parle: r(e.parle), passes: e.passes, preneur: r(e.preneur), atout: e.atout, retourne: e.retourne, aQui: r(e.aQui), dit: e.dit, belote: e.dit ? r(e.belote) : -1,
-        pli: pli(e.pli), joues: e.joues, ch: tour(e.ch), talon: [], pts: q(e.pts), nb: q(e.nb), dernier: e.dernier && { pli: pli(e.dernier.pli), g: r(e.dernier.g) }, res: res(e.res), ench: e.ench ? Object.assign({}, e.ench, { j: r(e.ench.j), par: e.ench.par === undefined ? undefined : r(e.ench.par) }) : undefined, anVu: an(e.anVu), anMoi: e.an && v >= 0 ? e.an.j[v] : [],
+        pli: pli(e.pli), joues: e.joues, ch: D ? undefined : tour(e.ch), tas: D && e.tas ? tour(e.tas).map(T => T.map(x => ({ v: x.v, c: x.c ? '?' : '' }))) : undefined, talon: [], pts: q(e.pts), nb: q(e.nb), dernier: e.dernier && { pli: pli(e.dernier.pli), g: r(e.dernier.g) }, res: res(e.res), ench: e.ench ? Object.assign({}, e.ench, { j: r(e.ench.j), par: e.ench.par === undefined ? undefined : r(e.ench.par) }) : undefined, anVu: an(e.anVu), anMoi: e.an && v >= 0 ? e.an.j[v] : [],
         paroles: e.paroles.map(x => ({ j: r(x.j), tour: x.tour, a: x.a })), mains: tour(e.mains).map((M, k) => (k === 0 && v >= 0 ? M : M.map(() => ''))) });
     }
     m.ev = (ev || []).map(x => Object.assign({}, x, x.j === undefined ? null : { j: r(x.j) }, x.g === undefined ? null : { g: r(x.g) }, x.pli ? { pli: pli(x.pli) } : null, x.res ? { res: res(x.res) } : null, x.an ? { an: an(x.an) } : null));
@@ -121,7 +124,7 @@ export class Table extends DurableObject {
   }
   async demarrer(cible, suite) {
     const t = this.t; if (!suite) t.serie = { v: [0, 0] }; if (!t.pub && t.jeu === 'coinche') cible = 2000;
-    t.phase = 'jeu'; t.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !t.pub && !!t.ann, jeu: !t.pub && t.jeu === 'coinche' ? 'coinche' : 'belote' }); B.donner(t.e, rng);
+    t.phase = 'jeu'; t.e = t.duo ? D2.nouvelle({ cible, donneur: rng() < 0.5 ? 1 : 0 }) : B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !t.pub && !!t.ann, jeu: !t.pub && t.jeu === 'coinche' ? 'coinche' : 'belote' }); M(t).donner(t.e, rng);
     await this.planifier(1500); this.diffuser([{ t: 'donne' }]); await this.signaler();
   }
   /* Après un coup : compter la partie gagnée, prévenir tout le monde, prévoir la suite. */
@@ -146,17 +149,17 @@ export class Table extends DurableObject {
       if (t.salle) await this.signaler();
       if (!n) { await this.ctx.storage.deleteAll(); this.t = null; return; }
       /* table « à quatre joueurs » de la salle : elle attend d'être complète */
-      if (t.salle && quatre(t.salle) && n < 4) { t.debut = Date.now() + ATTENTE_HASARD; await this.ecrire(); await this.planifier(); this.diffuser([]); return; }
-      if (n === 3 && !t.rab) { t.rab = true; t.debut = Date.now() + 20000; await this.planifier(); this.diffuser([]); return; }
-      if (n === 3) { const k = t.sieges.reduce((m, s, i) => (s && (m < 0 || s.le > t.sieges[m].le) ? i : m), -1), id = t.sieges[k].id; t.sieges[k] = null; for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment().id === id) { try { w.send(JSON.stringify({ t: 'ailleurs' })); w.close(1000, 'ailleurs'); } catch (x) {} } }
+      if (t.salle && quatre(t.salle) && n < nbPl(t)) { t.debut = Date.now() + ATTENTE_HASARD; await this.ecrire(); await this.planifier(); this.diffuser([]); return; }
+      if (!t.duo && n === 3 && !t.rab) { t.rab = true; t.debut = Date.now() + 20000; await this.planifier(); this.diffuser([]); return; }
+      if (!t.duo && n === 3) { const k = t.sieges.reduce((m, s, i) => (s && (m < 0 || s.le > t.sieges[m].le) ? i : m), -1), id = t.sieges[k].id; t.sieges[k] = null; for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment().id === id) { try { w.send(JSON.stringify({ t: 'ailleurs' })); w.close(1000, 'ailleurs'); } catch (x) {} } }
       await this.demarrer(this.voter()); return;
     }
     /* Le temps est écoulé : l'ordinateur joue ce coup à la place du joueur. Absent, ses coups suivants partent vite ; présent mais trop lent, il n'a plus que 12 secondes, jusqu'à ce qu'il rejoue lui-même. */
     if (e.phase === 'encheres' || e.phase === 'jeu') { const s = t.sieges[e.phase === 'encheres' ? e.parle : e.aQui]; if (s) { if (this.presents().has(s.id)) s.lent = 1; else s.abs = 1; } }
     let ev = [];
-    if (e.phase === 'attente' || e.phase === 'passee' || e.phase === 'finDonne') { B.donner(e, rng); ev = [{ t: 'donne' }]; }
-    else if (e.phase === 'encheres') ev = B.encherir(e, B.parler(e, e.parle, rng, IA));
-    else if (e.phase === 'jeu') ev = B.jouer(e, B.choisir(e, e.aQui, rng, IA));
+    if (e.phase === 'attente' || e.phase === 'passee' || e.phase === 'finDonne') { M(t).donner(e, rng); ev = [{ t: 'donne' }]; }
+    else if (e.phase === 'encheres') ev = M(t).encherir(e, M(t).parler(e, e.parle, rng, IA));
+    else if (e.phase === 'jeu') ev = M(t).jouer(e, M(t).choisir(e, e.aQui, rng, IA));
     else { await this.planifier(); return; }
     await this.suite(ev);
   }
@@ -196,16 +199,16 @@ export class Table extends DurableObject {
     } else if (!e || t.phase !== 'jeu' || v < 0) return;
     else if (m.a === 'enchere' || m.a === 'carte') {
       t.sieges[v].lent = 0; t.sieges[v].abs = 0;
-      let ev; try { if (m.a === 'enchere') { if (e.phase !== 'encheres' || e.parle !== v) return; ev = B.encherir(e, String(m.x)); } else { if (e.phase !== 'jeu' || e.aQui !== v) return; ev = B.jouer(e, String(m.x)); } } catch (x) { this.diffuser([]); return; }
+      let ev; try { if (m.a === 'enchere') { if (e.phase !== 'encheres' || e.parle !== v) return; ev = M(t).encherir(e, String(m.x)); } else { if (e.phase !== 'jeu' || e.aQui !== v) return; ev = M(t).jouer(e, String(m.x)); } } catch (x) { this.diffuser([]); return; }
       await this.suite(ev);
-    } else if (m.a === 'suite') { if (e.phase !== 'finDonne') return; B.donner(e, rng); await this.suite([{ t: 'donne' }]); }
+    } else if (m.a === 'suite') { if (e.phase !== 'finDonne') return; M(t).donner(e, rng); await this.suite([{ t: 'donne' }]); }
     else if (m.a === 'raz') { if (t.pub || t.hote !== id) return; await this.demarrer(t.cible || 1001); }
     else if (m.a === 'rejouer') {
       if (e.phase !== 'finPartie') return; const S = t.serie, fini = S.fin || S.v[0] === 2 || S.v[1] === 2;
       if (m.x === 'suite' && !fini) { const belle = S.v[0] === 1 && S.v[1] === 1; if (belle) S.fin = true; await this.demarrer(belle ? ((t.cible || 1001) === 501 ? 1001 : 1501) : t.cible || 1001, true); } else await this.demarrer(t.cible || 1001);
     } else if (m.a === 'dire') {
       const n = m.n | 0; if (n < 0 || n >= NB_PHRASES || Date.now() - att.dit < 12000) return; att.dit = Date.now(); ws.serializeAttachment(att);
-      for (const w of this.ctx.getWebSockets()) { const d = Math.max(0, this.siege(w.deserializeAttachment().id)); try { w.send(JSON.stringify({ t: 'dit', j: (v - d + 4) % 4, n })); } catch (x) {} }
+      for (const w of this.ctx.getWebSockets()) { const d = Math.max(0, this.siege(w.deserializeAttachment().id)); try { w.send(JSON.stringify({ t: 'dit', j: t.duo ? (v === d ? 0 : 2) : (v - d + 4) % 4, n })); } catch (x) {} }
     }
   }
   async webSocketClose(ws) { try { ws.serializeAttachment(Object.assign({}, ws.deserializeAttachment(), { parti: true })); } catch (x) {} try { ws.close(); } catch (x) {} const t = await this.lire(); if (!t) return; await this.planifier(0, true); this.diffuser([]); if (t.phase === 'jeu' && !this.humainsLa()) await this.signaler(); }
@@ -216,8 +219,9 @@ export class Table extends DurableObject {
 /* Le classement de la belote en ligne, à part de celui du bar : 1 point par partie finie, 3 de plus pour une victoire, 10 parties comptées par jour au plus.
    Un tableau par mois (heure de Paris) et un depuis le début. Le serveur ne garde pas l'identifiant de l'appareil, seulement son empreinte. */
 /* La salle : une table qui attend se libère au bout d'une minute et demie sans nouvelle, une partie au bout de 40 minutes. */
-/* Seize tables, quatre de chaque sorte : 1 à 4 en 501 avec robots, 5 à 8 en 1 001 avec robots, 9 à 12 en 501 à quatre joueurs, 13 à 16 en 1 001 à quatre joueurs. */
-const TABLES_SALLE = 16, cibleSalle = n => (((n - 1) >> 2) % 2 ? 1001 : 501), quatre = n => n > 8, perime = x => Date.now() - x.t > (x.jeu ? 40 * MIN : 90000);
+/* Trente-deux tables, quatre de chaque sorte. À 4 : 1 à 4 en 501 avec robots, 5 à 8 en 1 001 avec robots, 9 à 12 en 501 sans robot, 13 à 16 en 1 001 sans robot.
+   À 2, face à face : 17 à 20 en 501 avec robot, 21 à 24 en 1 001 avec robot, 25 à 28 en 501 sans robot, 29 à 32 en 1 001 sans robot. « Sans robot » : la table attend d'être complète. */
+const TABLES_SALLE = 32, cibleSalle = n => (((n - 1) >> 2) % 2 ? 1001 : 501), duo = n => n > 16, quatre = n => ((n - 1) >> 3) % 2 === 1, perime = x => Date.now() - x.t > (x.jeu ? 40 * MIN : 90000);
 const POINTS = { partie: 1, victoire: 3, parJour: 10 }, LISTE = 20;
 /* Les grades suivent les points gagnés depuis le début : Apprenti, Habitué, As du tapis, Roi de la belote. */
 const GRADES = [0, 20, 60, 150], grade = p => GRADES.filter(s => p >= s).length - 1;
@@ -332,13 +336,13 @@ export class Salon extends DurableObject {
       if (url.pathname === '/oeil') { const k = Object.keys(T).find(x => T[x].oeil === url.searchParams.get('o')); return k ? Response.json({ code: k }) : Response.json({ erreur: 'introuvable' }, { status: 404 }); }
       /* La salle : quatre tables ouvertes, où l'on s'assoit sans code. Les pseudos y sont masqués, sauf le sien et ceux de ses amis. */
       const S = (await this.ctx.storage.get('salle')) || {}, id = url.searchParams.get('id') || '', h = id ? await this.compte(await empreinte(id)) : '', esp = h ? await this.ctx.storage.get('a:' + h) : null, clair = new Set([h].concat(esp ? esp.amis : [])), salle = [];
-      for (let n = 1; n <= TABLES_SALLE; n++) { const x = S[n] && !perime(S[n]) ? S[n] : null; salle.push(x ? { n, noms: x.noms.map((v, k) => (v ? (x.hs[k] && clair.has(x.hs[k]) ? v : masque(v)) : '')), moi: h ? x.hs.indexOf(h) : -1, jeu: x.jeu, scores: x.scores, cible: cibleSalle(n), q: quatre(n), oeil: x.jeu ? x.oeil : '' } : { n, noms: ['', '', '', ''], moi: -1, jeu: false, cible: cibleSalle(n), q: quatre(n) }); }
+      for (let n = 1; n <= TABLES_SALLE; n++) { const x = S[n] && !perime(S[n]) ? S[n] : null; salle.push(x ? { n, noms: x.noms.map((v, k) => (v ? (x.hs[k] && clair.has(x.hs[k]) ? v : masque(v)) : '')), moi: h ? x.hs.indexOf(h) : -1, jeu: x.jeu, scores: x.scores, cible: cibleSalle(n), q: quatre(n), d: duo(n), oeil: x.jeu ? x.oeil : '' } : { n, noms: ['', '', '', ''], moi: -1, jeu: false, cible: cibleSalle(n), q: quatre(n), d: duo(n) }); }
       return Response.json({ salle, cours: Object.values(T).sort((a, b) => b.t - a.t).slice(0, 30), faites: (await this.ctx.storage.get('faites')) || [] });
     }
     if (url.pathname === '/asseoir') {
       const n = +url.searchParams.get('n'), S = (await this.ctx.storage.get('salle')) || {}, x = S[n] && !perime(S[n]) ? S[n] : null;
       if (!(n >= 1 && n <= TABLES_SALLE)) return Response.json({ erreur: 'introuvable' }, { status: 404 });
-      if (x) return x.jeu ? Response.json({ erreur: 'partie', oeil: x.oeil }) : x.noms.filter(Boolean).length < 4 ? Response.json({ code: x.code }) : Response.json({ erreur: 'pleine' });
+      if (x) return x.jeu ? Response.json({ erreur: 'partie', oeil: x.oeil }) : x.noms.filter(Boolean).length < (duo(n) ? 2 : 4) ? Response.json({ code: x.code }) : Response.json({ erreur: 'pleine' });
       for (let i = 0; i < 6; i++) {
         const code = nouveauCode(), r = await this.env.TABLE.get(this.env.TABLE.idFromName(code)).fetch('https://table/init', { method: 'POST', body: JSON.stringify({ code, pub: true, salle: n }) });
         if (r.ok) { S[n] = { code, oeil: '', noms: ['', '', '', ''], hs: ['', '', '', ''], jeu: false, t: Date.now() }; await this.ctx.storage.put('salle', S); return Response.json({ code }); }
