@@ -1097,7 +1097,7 @@ const ami = /^#ami=([A-Za-z0-9]{6})$/.exec(location.hash), table = /^#t=([A-Za-z
 if (ECRAN) ecranLancer(); else if (table) { accueil(); rejoindre(table[1]); } else if (oeil) { accueil(); regarder(oeil[1]); } else accueil();
 amisVeille();
 /* Arrivée par le lien d'un ami, ou depuis l'accueil de l'Espace jeux. */
-if (ami) { history.replaceState(null, '', location.pathname); const c = ami[1].toUpperCase(); if (etat.ami) amisAppel('demander', { code: c }).then(() => FEN.amis(true)); else { etat.amiCode = c; sauver(); FEN.copains(true); } }
+if (ami) { history.replaceState(null, '', location.pathname); window.AMI_LIEN = ami[1].toUpperCase(); } /* amis.js affiche qui invite */
 else if (/^#s=\d{1,2}$/.test(location.hash)) { const n = location.hash.slice(3); history.replaceState(null, '', location.pathname); GESTES.salleAsseoir({ x: n }); } /* venu du tarot rejoindre un ami dans la salle */
 else if (location.hash === '#amis') { history.replaceState(null, '', location.pathname); FEN.amis(true); }
 /* Passerelle pour amis.js (écran d'arrivée et amis, communs à la belote et au tarot). */

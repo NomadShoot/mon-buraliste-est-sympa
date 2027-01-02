@@ -206,7 +206,9 @@
     async amiRetirer(d) { await J.amisAppel('retirer', { code: d.x }); FEN.amis(true); toast('Retiré de vos amis.'); },
     /* Venu par le lien d'un joueur : un toucher, et on est amis. */
     async invAmi(d) {
-      if (!(await assurer())) return; const r = await J.amisAppel('lier', { lien: d.x }); await J.amisAppel(); /* la liste à jour, même si un passage plus ancien est revenu entre-temps */
+      if (!(await assurer())) return;
+      if (d.c) { const q = await J.amisAppel('demander', { code: d.c }); if (dlg.open) dlg.close(); FEN.amis(true); if (q && !q.erreur) toast(q.note === 'amis' || q.note === 'deja' ? 'Vous êtes amis avec ' + d.n + '.' : 'Demande envoyée à ' + d.n + '. Dès qu’il l’accepte, vous êtes amis.', 6000); return; }
+      const r = await J.amisAppel('lier', { lien: d.x }); await J.amisAppel(); /* la liste à jour, même si un passage plus ancien est revenu entre-temps */
       if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); else if (r && J.AM) FEN.amis(true);
     },
     invSans(d) { if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); },
@@ -230,18 +232,19 @@
   });
 
   /* ---------- arrivées par un lien ---------- */
-  async function invitation(jeton, table) {
-    const d = await brut('fiche', { lien: jeton }), m = d && d.fiche;
+  async function invitation(jeton, table, code) { /* code : ancien lien #ami=CODE, qui envoie une demande au lieu de rendre amis tout de suite */
+    const d = await brut('fiche', code ? { code } : { lien: jeton }), m = d && d.fiche;
     if (!m) { toast(NOTES.perime, 5000); if (table) rejoindre(table); return; }
     if (m.moi || m.ami) { if (table) rejoindre(table); else toast(m.moi ? 'C’est votre propre lien : envoyez-le à un ami.' : 'Vous êtes déjà amis avec ' + m.n + '.', 4500); return; }
     ouvrir('Invitation', `<div class="invA">${av(m.i)}<p><b>${esc(m.n)}</b> vous invite à jouer ${NOM_JEU}${table ? ', à sa table' : ''}.</p></div>
       <p class="soft">En devenant amis, vous vous voyez en ligne et vous vous rejoignez d’un toucher. ${J.etat.ami ? '' : 'Votre pseudo ici : <b>' + esc(J.etat.nom || '') + '</b>, vous pourrez le changer.'}</p>
-      <div class="pile"><button type="button" class="b or" data-o="invAmi" data-x="${esc(jeton)}" data-t="${esc(table || '')}">${table ? 'Devenir amis et rejoindre sa table' : 'Devenir amis'}</button><button type="button" class="b" data-o="invSans" data-t="${esc(table || '')}">${table ? 'Rejoindre sans devenir amis' : 'Non merci'}</button></div>
+      <div class="pile"><button type="button" class="b or" data-o="invAmi" data-x="${esc(jeton || '')}" data-c="${esc(code || '')}" data-n="${esc(m.n)}" data-t="${esc(table || '')}">${table ? 'Devenir amis et rejoindre sa table' : 'Devenir amis'}</button><button type="button" class="b" data-o="invSans" data-t="${esc(table || '')}">${table ? 'Rejoindre sans devenir amis' : 'Non merci'}</button></div>
       ${J.etat.ami ? '' : '<button type="button" class="raz" data-m="reprendre">J’ai déjà un espace joueur sur un autre appareil</button>'}`);
   }
   const H = location.hash, inv = /^#(?:t=([A-Za-z0-9]{6})&)?inv=([A-Za-z0-9]{12})$/.exec(H), moi = /^#moi=/.test(H) ? lireCode(H.slice(5)) : null;
   if (inv || moi) history.replaceState(null, '', location.pathname);
   if ($('.carteJ')) arrivee();
   if (inv) invitation(inv[2].toUpperCase(), inv[1] ? inv[1].toUpperCase() : '');
+  else if (window.AMI_LIEN) invitation('', '', window.AMI_LIEN);
   else if (moi) { if (J.etat.ami) relierDemande(moi); else ouvrir('Relier cet appareil', `<p>Retrouver ici votre espace joueur, avec vos amis, vos points et vos trophées ?</p><div class="pile"><button type="button" class="b or" data-o="relierOui" data-c="${moi.c}" data-s="${moi.s}">Oui, relier cet appareil</button><button type="button" class="b" data-m="fermer">Non</button></div>`); }
 })();
