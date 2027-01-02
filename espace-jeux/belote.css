@@ -445,3 +445,12 @@ button.inter[aria-checked=true] i{background:#2e8b57}button.inter[aria-checked=t
 
 /* Au salon de la table : celui qui parle */
 .choix2 button.pl.parleV{box-shadow:inset 0 0 0 3px #3fae63}#sDebout.parleV b{color:#1f7a43}
+
+/* Tirage au sort des équipes, et rappel discret des micros coupés pendant les enchères */
+@keyframes roule{from{transform:translateY(-7px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes poseT{0%{transform:scale(.86)}60%{transform:scale(1.06)}100%{transform:none}}
+.choix2 button.pl.roule{animation:roule .12s ease-out}
+#sPlaces.tireS .pl{animation:poseT .55s ease-out;box-shadow:inset 0 0 0 2.5px var(--dore),0 0 14px rgba(240,196,101,.55)}
+#gelV{position:absolute;z-index:2;right:8px;top:50px;margin:0;display:flex;align-items:center;gap:5px;max-width:150px;padding:4px 8px;border-radius:10px;background:rgba(0,0,0,.42);color:#fde9ac;font-size:.7rem;line-height:1.2;opacity:.9;pointer-events:none}
+#gelV[hidden]{display:none}#gelV .mic{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+@media(prefers-reduced-motion:reduce){.choix2 button.pl.roule,#sPlaces.tireS .pl{animation:none}}

@@ -692,6 +692,16 @@ function inviter() {
   else toast(u);
 }
 /* La salle d'attente : qui est assis où, et le lien à envoyer. Dessinée une fois, puis seules les places changent (pour ne pas effacer le prénom en cours de frappe). */
+/* Le tirage au sort des équipes : les prénoms roulent de place en place pendant deux secondes, puis se posent. Tous ceux de la table le voient. */
+function tirage() {
+  const l = L; l.tirFin = Date.now() + 2100;
+  const t = setInterval(() => {
+    if (L !== l || !$('#sPlaces')) { clearInterval(t); return; }
+    if (Date.now() >= l.tirFin) { clearInterval(t); l.tirFin = 0; salon(); const z = $('#sPlaces'), p = l.d.places, n = k => (p[k] ? p[k].nom : 'un robot'); z.classList.remove('tireS'); void z.offsetWidth; z.classList.add('tireS'); son.annonce(); if (p.filter(Boolean).length > 1) toast(`Le sort a parlé : ${n(0)} et ${n(2)} contre ${n(1)} et ${n(3)}.`, 6000); return; }
+    const noms = l.d.places.map(x => (x ? x.nom : '…')); for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [noms[i], noms[j]] = [noms[j], noms[i]]; }
+    [...document.querySelectorAll('#sPlaces .pl')].forEach((b, i) => { b.textContent = noms[i]; b.disabled = true; b.classList.remove('roule'); void b.offsetWidth; b.classList.add('roule'); }); son.carte();
+  }, 130);
+}
 function salon() {
   const d = L.d, n = d.places.filter(Boolean).length, moi = d.places.findIndex(x => x && x.moi);
   dScore(); dSieges(); centre.innerHTML = ''; zMain.innerHTML = ''; zAct.innerHTML = '';
@@ -700,14 +710,15 @@ function salon() {
     <div id="sPlaces"></div><div id="sBas" class="pile"></div></div>`);
   const place = k => { const x = d.places[k]; return d.pub ? `<span class="pl${x ? (x.moi ? ' moi' : '') : ' vide'}">${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') : 'On cherche…'}</span>` : `<button type="button" class="pl" data-o="asseoir" data-s="${k}" aria-pressed="${!!(x && x.moi)}" ${x && !x.moi ? 'disabled' : ''}>${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') + (d.voix[k] ? MIC(d.voix[k] === 2) : '') : 'S’asseoir ici'}</button>`; };
   $('#sExp').innerHTML = d.duo && d.quatre ? 'On attend votre adversaire : la partie démarre dès qu’il s’assoit.<b id="compte" hidden></b>' : d.duo ? 'La partie commence dans <b id="compte"></b> secondes. Si personne ne s’assoit en face, un robot prend la place.' : d.quatre ? 'On attend que les 4 places soient prises : la partie démarre aussitôt.<b id="compte" hidden></b>' : d.pub ? 'La partie commence dans <b id="compte"></b> secondes, avec les joueurs arrivés. L’ordinateur prend les places vides.' : (d.chez ? 'Ici, on discute de vive voix entre amis, assis ou non, et on lance une partie quand on veut. ' : 'Envoyez le lien à vos amis, puis choisissez chacun une place. ') + 'Les partenaires sont dans la même équipe, face à face.';
-  $('#sPlaces').innerHTML = d.duo ? `<div class="equipe"><h3>Face à face</h3><div class="choix2">${place(0)}${place(1)}</div></div>` : `<div class="equipe"><h3>Équipe 1</h3><div class="choix2">${place(0)}${place(2)}</div></div><div class="equipe"><h3>Équipe 2</h3><div class="choix2">${place(1)}${place(3)}</div></div>`;
+  if (!d.pub && L.tirVu !== undefined && (d.tir || 0) !== L.tirVu) tirage(); L.tirVu = d.tir || 0;
+  if (!(L.tirFin > Date.now())) $('#sPlaces').innerHTML = d.duo ? `<div class="equipe"><h3>Face à face</h3><div class="choix2">${place(0)}${place(1)}</div></div>` : `<div class="equipe"><h3>Équipe 1</h3><div class="choix2">${place(0)}${place(2)}</div></div><div class="equipe"><h3>Équipe 2</h3><div class="choix2">${place(1)}${place(3)}</div></div>`;
   const bon = n === 2 || n === 4;
   $('#sBas').innerHTML = (d.pub ? '' : `<p class="soft">${n === 3 ? 'On joue à 2 ou à 4, pas à 3 : il manque un joueur.' : n < 2 ? 'On joue à 2 ou à 4. À 2, deux robots prennent les autres places.' : n === 2 ? 'Vous êtes 2 : jouez tout de suite avec deux robots, ou attendez vos amis pour jouer à 4.' : 'La table est complète.'}</p>`
-    + (R => (R.length ? `<p class="soft" id="sDebout"><b>Dans le salon, pas encore assis :</b> ${R.map((x, i) => (x ? esc(x) : 'un visiteur')).join(', ')}${specV(d) ? ' · ' + specV(d) + (specV(d) > 1 ? ' micros ouverts' : ' micro ouvert') : ''}</p>` : ''))(d.pub ? [] : qui(d)) + voixSalon() + (moi < 0 ? '' : d.hote ? `<button type="button" class="b ${bon ? 'or' : ''}" data-o="lancer" ${bon ? '' : 'disabled'}>${n === 2 ? 'Jouer à 2, avec deux robots' : 'Lancer la partie'}</button>` : '<p><b>En attente du lancement de la partie…</b></p>'))
+    + (R => (R.length ? `<p class="soft" id="sDebout"><b>Dans le salon, pas encore assis :</b> ${R.map((x, i) => (x ? esc(x) : 'un visiteur')).join(', ')}${specV(d) ? ' · ' + specV(d) + (specV(d) > 1 ? ' micros ouverts' : ' micro ouvert') : ''}</p>` : ''))(d.pub ? [] : qui(d)) + (d.hote && moi >= 0 && n > 1 && !d.duo ? '<button type="button" class="b" data-o="tirage">Tirer les équipes au sort</button>' : '') + voixSalon() + (moi < 0 ? '' : d.hote ? `<button type="button" class="b ${bon ? 'or' : ''}" data-o="lancer" ${bon ? '' : 'disabled'}>${n === 2 ? 'Jouer à 2, avec deux robots' : 'Lancer la partie'}</button>` : '<p><b>En attente du lancement de la partie…</b></p>'))
     + (d.pub || moi < 0 || d.vis === undefined ? '' : d.hote ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!d.vis}">Oui</button></div><p class="soft petit">Avec « Oui », la table apparaît dans la liste des tables et tout le monde peut la regarder. Les spectateurs voient vos prénoms et les cartes jouées, jamais les mains.</p></div>` : d.vis ? '<p class="soft petit">Cette table est ouverte aux spectateurs.</p>' : '')
     + (d.pub || moi < 0 || d.jeu === undefined ? '' : d.hote ? `<div><h3>Le jeu</h3><div class="choix2"><button type="button" data-o="jeu" data-x="belote" aria-pressed="${d.jeu !== 'coinche'}">Belote</button><button type="button" data-o="jeu" data-x="coinche" aria-pressed="${d.jeu === 'coinche'}">Coinche</button></div></div>` : d.jeu === 'coinche' ? '<p class="soft petit">On joue à la coinche.</p>' : '')
     + (d.pub || moi < 0 || d.ann === undefined || d.jeu === 'coinche' ? '' : d.hote ? `<div><h3>Annonces : tierce, cinquante, cent, carré</h3><div class="choix2"><button type="button" data-o="ann" data-x="0" aria-pressed="${!d.ann}">Sans</button><button type="button" data-o="ann" data-x="1" aria-pressed="${!!d.ann}">Avec</button></div></div>` : d.ann ? '<p class="soft petit">Partie avec annonces : tierce, cinquante, cent, carré.</p>' : '')
-    + (d.fixe ? `<p><b>Table en ${nb(d.fixe)} points${d.duo ? ', face à face' : d.quatre ? ', à 4 joueurs : la partie démarre quand les 4 places sont prises' : ''}.</b></p>` : moi < 0 || d.places[moi].vote === undefined || d.jeu === 'coinche' ? '' : (v => `<div><h3>Partie en 501 ou en 1 001 points ? Votre vote</h3><div class="choix2"><button type="button" data-o="vote" data-x="501" aria-pressed="${d.places[moi].vote === 501}">501${v[0] ? ' · ' + v[0] + ' voix' : ''}</button><button type="button" data-o="vote" data-x="1001" aria-pressed="${d.places[moi].vote === 1001}">1 001${v[1] ? ' · ' + v[1] + ' voix' : ''}</button></div><p class="soft petit">Le plus de voix l’emporte. À égalité, tirage au sort. Si personne ne vote, la partie est en 1 001.</p></div>`)([501, 1001].map(c => d.places.filter(x => x && x.vote === c).length)))
+    + (d.fixe ? `<p><b>Table en ${nb(d.fixe)} points${d.duo ? ', face à face' : d.quatre ? ', à 4 joueurs : la partie démarre quand les 4 places sont prises' : ''}.</b></p>` : moi < 0 || d.places[moi].vote === undefined || d.jeu === 'coinche' ? '' : (v => `<div><h3>Partie en 501 ou en 1 001 points ? Votre vote</h3><div class="choix2"><button type="button" data-o="vote" data-x="501" aria-pressed="${d.places[moi].vote === 501}">501${v[0] ? ' · ' + v[0] + ' voix' : ''}</button><button type="button" data-o="vote" data-x="1001" aria-pressed="${d.places[moi].vote === 1001}">1 001${v[1] ? ' · ' + v[1] + ' voix' : ''}</button></div><p class="soft petit">Le plus de voix l’emporte. À égalité, tirage au sort. Si personne ne vote, la partie est en 501.</p></div>`)([501, 1001].map(c => d.places.filter(x => x && x.vote === c).length)))
     + '<button type="button" class="raz" data-o="quitter">Quitter la table</button>';
   L.fin = Date.now() + d.reste; chrono();
 }
@@ -903,9 +914,11 @@ async function voixRecu(m) {
 const voixGel = () => { const e = L && L.d && (L.d.e || L.e); return !!(e && L.d.phase === 'jeu' && e.phase === 'encheres'); }; /* l'état tout juste reçu : les micros rouvrent dès la fin des enchères */
 function voixSuivre() {
   const d = L && L.d, b = $('#bVoix');
-  if (V.flux) { const g = voixGel(), on = V.etat === 1 && !g; V.flux.getAudioTracks().forEach(t => { if (t.enabled !== on) t.enabled = on; }); if (V.etat === 1 && g !== !!V.gel) toast(g ? 'Micros coupés pendant les enchères.' : 'Micros rouverts.', 2200); V.gel = g; }
+  if (V.flux) { const g = voixGel(), on = V.etat === 1 && !g; V.flux.getAudioTracks().forEach(t => { if (t.enabled !== on) t.enabled = on; }); if (V.etat === 1 && !g && V.gel) toast('Micros rouverts.', 2200); V.gel = g; }
   if (V.etat && !voixPossible()) voixQuitter(true);
   if (b) { b.hidden = !voixPossible() || d.phase !== 'jeu'; b.className = 'mini rond' + (V.etat === 1 && !voixGel() ? ' on' : V.etat ? ' muet' : ''); b.innerHTML = MIC(V.etat === 2 || (V.etat === 1 && voixGel())); b.setAttribute('aria-label', V.etat === 1 ? 'Micro ouvert : couper mon micro' : V.etat === 2 ? 'Micro coupé : rouvrir mon micro' : 'Se parler : activer mon micro'); }
+  { let g = $('#gelV'); const on = !!(d && d.vocal && !d.pub && d.phase === 'jeu' && voixGel() && (V.etat || d.voix.some(x => x)));
+    if (on && !g) { g = document.createElement('p'); g.id = 'gelV'; g.innerHTML = MIC(true) + '<span>Micros coupés pendant les enchères</span>'; $('#tapis').appendChild(g); } if (g) g.hidden = !on; }
   outils();
   if (!d || !V.etat) return;
   const me = moiV(d); if (V.moi !== undefined && V.moi !== me && V.moi >= 0 && me >= 0) Object.keys(V.pcs).forEach(voixFermer); /* j'ai changé de place (assis, levé) : les liaisons se refont sous mon nouveau numéro */
@@ -928,6 +941,7 @@ const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><b
 
 const specListe = () => { const d = L.d, h = d.hote && !d.pub; return qui(d).map((n, i) => `<li><b>${n ? esc(n) : 'Un visiteur sans pseudo'}</b>${h ? `<button type="button" class="lienJ" data-o="dehors" data-x="${i}">Retirer</button>` : ''}</li>`).join(''); };
 const GESTES = {
+  tirage() { envoyer({ a: 'tirage' }); },
   sonMic() { if (!V.etat) { FEN.voix(); return; } voixMuet(); FEN.son(); },
   sonTable() { etat.regl.sansTable = !etat.regl.sansTable; sauver(); Object.keys(V.pcs).forEach(k => { if (+k < 4) V.pcs[k].audio.muted = !!etat.regl.sansTable; }); FEN.son(); },
   sonVis() { envoyer({ a: 'vis', x: L.d.vis ? 0 : 1 }); },
