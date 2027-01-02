@@ -695,7 +695,7 @@ function inviter() {
 function salon() {
   const d = L.d, n = d.places.filter(Boolean).length, moi = d.places.findIndex(x => x && x.moi);
   dScore(); dSieges(); centre.innerHTML = ''; zMain.innerHTML = ''; zAct.innerHTML = '';
-  if (!$('#salon')) ouvrirVoile(`<div id="salon" class="pile"><h2>${d.pub ? 'Partie rapide' : 'Table ' + esc(d.code)}</h2><p class="soft" id="sExp"></p>
+  if (!$('#salon')) ouvrirVoile(`<div id="salon" class="pile"><h2>${d.pub ? 'Partie rapide' : d.chez ? 'La table de ' + esc(d.chez) : 'Table ' + esc(d.code)}</h2><p class="soft" id="sExp"></p>
     ${d.pub ? '' : `<button type="button" class="b or" data-o="inviter">Inviter des amis</button><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" autocapitalize="words" value="${esc(etat.nom || '')}"></label>`}
     <div id="sPlaces"></div><div id="sBas" class="pile"></div></div>`);
   const place = k => { const x = d.places[k]; return d.pub ? `<span class="pl${x ? (x.moi ? ' moi' : '') : ' vide'}">${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') : 'On cherche…'}</span>` : `<button type="button" class="pl" data-o="asseoir" data-s="${k}" aria-pressed="${!!(x && x.moi)}" ${x && !x.moi ? 'disabled' : ''}>${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') + (d.voix[k] ? MIC(d.voix[k] === 2) : '') : 'S’asseoir ici'}</button>`; };
@@ -806,13 +806,13 @@ Object.assign(FEN, {
     ouvrir('Fiche du joueur', `<div class="ficheJ pile"><div class="moncode"><span>${m.ami ? 'Votre ami' : m.moi ? 'Vous' : 'Joueur'}<b>${esc(m.n)}</b></span><span class="soft petit"><span class="grade g${m.gr}">${GR[m.gr]}</span> ${nb(m.p)} point${m.p > 1 ? 's' : ''}</span></div>
       <div class="stats">${st('parties', m.j)}${st('gagnées', m.g)}${st('% de victoires', m.j ? Math.round(100 * m.g / m.j) : 0)}${st('capots', m.cap)}${st('belotes', m.bel)}${st('fois dedans', m.ded)}</div>
       <div><h3>Trophées</h3>${eus.length ? `<ul class="tables">${eus.map(y => `<li><div><b>${y[0][1]}</b><br><span class="soft petit">palier ${nb(y[1][y[1].length - 1])} atteint</span></div></li>`).join('')}</ul>` : '<p class="soft petit">Pas encore de trophée : le premier se gagne à 100.</p>'}</div>
-      ${m.moi ? '' : m.ami ? '<p class="soft">Vous êtes amis.</p>' : m.env ? '<p class="soft">Demande d’ami envoyée : elle attend sa réponse.</p>' : !etat.ami ? '<button type="button" class="b or" data-m="copains">Créer mon espace joueur pour le demander en ami</button>' : m.dem ? `<button type="button" class="b or" data-o="amiOui" data-x="${m.c}">Accepter sa demande d’ami</button>` : `<button type="button" class="b or" data-o="ficheAmi" data-x="${m.c}">Demander en ami</button>`}
+      ${m.moi ? '' : m.ami ? `<p class="soft">Vous êtes amis.</p><button type="button" class="b or" data-o="chez" data-x="${m.c}">Aller à sa table</button>` : m.env ? '<p class="soft">Demande d’ami envoyée : elle attend sa réponse.</p>' : !etat.ami ? '<button type="button" class="b or" data-m="copains">Créer mon espace joueur pour le demander en ami</button>' : m.dem ? `<button type="button" class="b or" data-o="amiOui" data-x="${m.c}">Accepter sa demande d’ami</button>` : `<button type="button" class="b or" data-o="ficheAmi" data-x="${m.c}">Demander en ami</button>`}
       ${m.ami || m.moi ? '' : '<p class="soft petit">Son pseudo reste masqué tant que vous n’êtes pas amis. Seules les parties à plusieurs comptent.</p>'}</div>`);
   },
   image() { ouvrir('Mon image', choixImg() + '<button type="button" class="b or" data-m="fermer">C’est bon</button>'); },
   trophees() { FEN.copains(); let n = 0; const t = setInterval(() => { const z = $('#trophees'); if (z && z.children.length) { z.scrollIntoView({ block: 'start' }); clearInterval(t); } else if (++n > 20) clearInterval(t); }, 200); },
   rejoindre() {
-    ouvrir('Jouer entre amis', `<button type="button" class="b or" data-o="creer">Créer une table et inviter mes amis</button><form class="pile" id="fCode"><label class="champ"><span>Un ami vous a donné un code ? Tapez-le ici</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button class="b or">Rejoindre la table</button></form>
+    ouvrir('Jouer entre amis', `<button type="button" class="b or" data-o="chez">Ouvrir ma table</button><p class="soft petit">Votre table à vous, toujours la même : vos amis y entrent d’un toucher, depuis « Amis », sans code.</p><button type="button" class="b" data-o="creer">Créer une table et inviter par lien ou par code</button><form class="pile" id="fCode"><label class="champ"><span>Un ami vous a donné un code ? Tapez-le ici</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button class="b or">Rejoindre la table</button></form>
       <p class="soft">Ni amis ni code sous la main ? Jouez tout de suite avec des joueurs au hasard.</p><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>`);
   },
   yeux() { if (!L || !L.d) return; const R = qui(L.d); ouvrir('Qui regarde ?', R.length ? `<ul class="tables">${R.map(n => `<li><b>${n ? esc(n) : 'Un visiteur sans pseudo'}</b></li>`).join('')}</ul><p class="soft petit">Un spectateur voit les cartes jouées, jamais les mains. Il ne peut pas jouer.${L.d.vocal && !L.d.pub && L.d.voix.length > 4 ? ' À cette table entre amis, ceux qui sont venus par le lien de la table peuvent parler s’ils ouvrent leur micro.' : ''}</p>${L.d.vocal && !L.d.pub && L.d.voix.length > 4 ? `<button type="button" class="b" data-o="specSon">${etat.regl.sansSpec ? 'Réentendre les spectateurs' : 'Couper la voix des spectateurs'}</button><p class="soft petit">${etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs. Les autres joueurs les entendent encore.' : 'Ce réglage ne vaut que pour vous.'}</p>` : ''}` : '<p class="soft">Personne ne regarde pour le moment.</p>'); },
@@ -907,6 +907,13 @@ const GESTES = {
   async amiRetirer(d) { await amisAppel('retirer', { code: d.x }); FEN.copains(true); toast('Retiré de vos amis.'); },
   amiTable(d) { if (/^T-/.test(d.x)) { location.href = 'tarot.html#t=' + encodeURIComponent(d.x.slice(2)); return; } /* un ami à une table de tarot : c'est l'écran du tarot qui l'ouvre */ dlg.close(); rejoindre(d.x); },
   fiche(d) { FEN.fiche(d.x); },
+  /* Ma table « chez moi », ou celle d'un ami : le serveur en donne le code, toujours le même. */
+  async chez(d) {
+    if (!etat.ami) { FEN.copains(); toast('Créez d’abord votre espace joueur : votre table y est attachée.', 5000); return; }
+    let r = null; try { const x = await fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify({ id: monId(), op: 'chez', code: d.x || '' }) }); r = await x.json(); } catch (e) {}
+    if (!r || !r.chez) { toast(r && r.erreur === 'ami' ? 'Cette table est réservée à ses amis.' : r && r.erreur === 'espace' ? 'Créez d’abord votre espace joueur.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return; }
+    if (dlg.open) dlg.close(); rejoindre(r.chez);
+  },
   async ficheAmi(d) { await amisAppel('demander', { code: d.x }); FEN.fiche(d.x); },
   async amiInviter(d) { const t = maTable(), n = L && L.d && L.d.salle ? L.d.salle : 0; if (!t && !n) { toast('Asseyez-vous d’abord à une table.'); return; } await amisAppel('inviter', { code: d.x, salle: n }); },
   invOui(d) { if (dlg.open) dlg.close(); if (d.t) GESTES.amiTable({ x: d.t }); else if (d.n) GESTES.salleAsseoir({ x: d.n }); },
