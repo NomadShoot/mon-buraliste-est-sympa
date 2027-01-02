@@ -632,7 +632,7 @@ function conseil() {
 /* ---------- à plusieurs : une table sur le serveur, rejointe par un lien ou au hasard ---------- */
 const LOCAL = location.hostname === 'localhost', HOTE = LOCAL ? 'localhost:8787' : 'belote-monjaux.clyra-nomads.workers.dev', HTTP = (LOCAL ? 'http://' : 'https://') + HOTE, WSS = (LOCAL ? 'ws://' : 'wss://') + HOTE;
 /* Cinq expressions et cinq émoticônes, rien d'autre : pas de discussion libre. Une toutes les 4 secondes au plus (le serveur refuse le reste). */
-const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢', 'Ça ragoune !']; /* les numéros ne bougent pas : 0 à 4 et 10 sont des phrases, 5 à 9 des émoticônes */ let tDit = 0;
+const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢', 'Ça ragoune !', 'Accélère !']; /* les numéros ne bougent pas : 0 à 4, 10 et 11 sont des phrases, 5 à 9 des émoticônes */ let tDit = 0;
 const monId = () => { if (!etat.id) { etat.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); sauver(); } return etat.id; };
 const lien = code => location.origin + location.pathname + '#t=' + code + (AM && AM.lien ? '&inv=' + AM.lien : ''); /* le lien d'une table rend aussi amis (amis.js) */
 const envoyer = o => { try { L.ws.send(JSON.stringify(o)); } catch (x) {} };
