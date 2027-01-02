@@ -419,7 +419,7 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 .tas1{position:relative;flex:none;width:var(--wt);height:calc(var(--wt)*1.45 + 7px)}.tas1 .c{--w:var(--wt);position:absolute;left:0;top:7px;margin:0}.tas1 .c.dosc{top:0}
 .tas1.vide{border-radius:6px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}
 .tasR.choix .c.ok{transform:translateY(-7px);cursor:pointer;box-shadow:0 0 0 2px var(--dore),0 6px 12px rgba(0,0,0,.4)}.tasR.choix .c.non{filter:brightness(.62) saturate(.7)}.tasR .c.conseil{transform:translateY(-12px);box-shadow:0 0 0 3px var(--dore),0 0 18px rgba(240,196,101,.7)}
-.actions.tas{display:flex;justify-content:center;align-items:flex-end;padding:2px 10px 0;min-height:auto}
+.actions.tas{display:flex;justify-content:center;align-items:flex-end;padding:2px 10px 8px;min-height:auto}
 .nbMain{margin-top:7px;font-size:11.5px;font-weight:500;color:#d7eadf;opacity:.85}
 .tapis.duo{--cw:clamp(44px,min(calc(var(--L)*.168),10.4dvh),104px)}.tapis.duo .centre{min-height:calc(var(--ct)*2.5)}
 .tapis.duo .dos{display:none}
