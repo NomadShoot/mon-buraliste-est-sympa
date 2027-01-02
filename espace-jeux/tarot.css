@@ -90,3 +90,7 @@
 
 /* six expressions, deux par ligne */
 .dits button:first-child{grid-column:auto}
+/* micros coupés pendant les enchères : en haut à gauche, libre à ce moment-là (les joueurs d'en face occupent la droite) */
+#gelV{left:9px;right:auto;top:9px;max-width:72px;padding:4px 7px;font-size:.66rem}#gelV em{font-style:normal}
+@media(max-width:899px){#gelV em{display:none}}
+@media(min-width:900px){#gelV{max-width:170px;left:20px;top:20px;font-size:.75rem}}
