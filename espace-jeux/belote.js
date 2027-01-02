@@ -2,14 +2,16 @@
    Les règles et les joueurs ordinateur sont dans belote-moteur.js. Tout reste sur l'appareil : rien n'est envoyé en ligne. */
 (() => {
 'use strict';
-const B = window.Belote, $ = s => document.querySelector(s);
+const B = window.Belote, D2 = window.BeloteDeux, $ = s => document.querySelector(s);
+/* La belote à deux (belote-deux.js) : le joueur en bas, l'adversaire en face, à la place du partenaire. Les règles comptent les sièges 0 et 1 ; à l'écran ce sont les sièges 0 et 2. */
+const X = e => !!e && e.jeu === 'deux', M = e => (X(e) ? D2 : B);
 const CLE = 'monjaux-belote', COURRIEL = 'contact@monburalisteestsympa.fr';
 /* Contre l'ordinateur, les trois autres joueurs changent de prénom à chaque nouvelle partie (pas pour une revanche). */
 const PRENOMS = ['Marcel', 'Ginette', 'Lucien', 'Le Pélican', 'Simone', 'Raymond', 'Josiane', 'Gérard', 'Monique', 'Dédé', 'Paulette', 'Jeannot', 'Colette', 'Roger', 'Mireille', 'Fernand', 'Nicole', 'Gaston', 'Yvette', 'Bébert', 'Odette', 'Mimile', 'Huguette', 'Jojo', 'Lulu', 'Nénette', 'Riton', 'Mado', 'Tonton Pierrot', 'La Josette'];
 const SOLO = ['Vous', 'Marcel', 'Le Pélican', 'Ginette'], POS = ['s', 'e', 'n', 'o'];
 /* À plusieurs, les noms viennent du serveur : ORDI marque les places de l'ordinateur, LOIN un joueur dont la connexion est coupée. */
 let NOMS = SOLO.slice(), ORDI = [0, 0, 0, 0], LOIN = [0, 0, 0, 0];
-const nom = j => esc(NOMS[j]);
+const nom = j => esc(NOMS[j]), sg = j => (X(cur()) ? j * 2 : j);
 /* Images des joueurs : dix animaux dessinés pour le jeu (dossier avatars). Chacun choisit la sienne dans son espace joueur ; les robots en reçoivent une d'après leur prénom. */
 const ANIMAUX = ['Le pélican', 'Le renard', 'Le coq', 'Le sanglier', 'Le hibou', 'La grenouille', 'Le blaireau', 'Le lapin', 'Le chat', 'Le canard'];
 const imgOk = n => (n >= 0 && n < ANIMAUX.length ? n | 0 : 0);
@@ -118,18 +120,27 @@ const manche = () => { const v = serie().v, e = cur(); return v[0] + v[1] === 0 
 function dScore() {
   const e = cur(), s = e ? e.scores : [0, 0], m = manche();
   const vu = dScore.vu || s; dScore.vu = s.slice();
-  $('#score').innerHTML = `<span>Nous</span><span>Eux</span><b class="${s[0] > vu[0] ? 'bouge' : ''}">${nb(s[0])}</b><b class="${s[1] > vu[1] ? 'bouge' : ''}">${nb(s[1])}</b><small>${m ? m + ' · ' : ''}Partie en ${nb(e ? e.cible : base())}${s[0] !== s[1] ? ' · écart ' + nb(Math.abs(s[0] - s[1])) : ''}</small>`;
+  $('#score').innerHTML = `<span>${X(e) ? 'Vous' : 'Nous'}</span><span>${X(e) ? 'En face' : 'Eux'}</span><b class="${s[0] > vu[0] ? 'bouge' : ''}">${nb(s[0])}</b><b class="${s[1] > vu[1] ? 'bouge' : ''}">${nb(s[1])}</b><small>${m ? m + ' · ' : ''}Partie en ${nb(e ? e.cible : base())}${s[0] !== s[1] ? ' · écart ' + nb(Math.abs(s[0] - s[1])) : ''}</small>`;
 }
+/* Belote à deux : les quatre petits tas d'un joueur. Une carte visible, avec une carte cachée dessous tant qu'elle n'a pas été découverte. Les miens se jouent quand ma main est vide. */
+function tasHtml(e, j) {
+  const moi = j === 0, aMoi = moi && e.aQui === 0 && !!attente && attente.t === 'carte' && !e.mains[0].length, ok = aMoi ? D2.jouables(e, 0) : [];
+  return `<span class="tasR${moi ? ' moi' : ''}${aMoi ? ' choix' : ''}" aria-label="${moi ? 'Vos tas' : 'Les tas de ' + nom(2)}">${e.tas[j].map(t => `<span class="tas1${t.c && t.v ? ' dessous' : ''}${t.v ? '' : ' vide'}">${t.c && t.v ? '<span class="c dosc" aria-hidden="true"></span>' : ''}${t.v ? carte(t.v, aMoi ? (ok.includes(t.v) ? 'ok' : 'non') : '', moi ? 'button' : 'div') : ''}</span>`).join('')}</span>`;
+}
+/* La dernière carte de la donne, celle qui part toute seule : à deux, il faut que la main et les tas n'en comptent plus qu'une. */
+const seule = e => (X(e) ? (e.mains[0].length + e.tas[0].reduce((n, t) => n + (t.v ? 1 : 0) + (t.c ? 1 : 0), 0) === 1 ? D2.dispo(e, 0)[0] : '') : e.mains[0].length === 1 ? e.mains[0][0] : '');
 function dSieges() {
+  $('#tapis').classList.toggle('duo', X(cur()));
   const e = cur(), paroles = {};
-  if (e && e.phase === 'encheres') e.paroles.forEach(x => { if (x.tour === e.tour) paroles[x.j] = K(e) ? motC(x.a, true) : x.a === 'passe' ? (x.tour === 1 ? 'Passe' : 'Deux') : 'Prend'; });
+  if (e && e.phase === 'encheres') e.paroles.forEach(x => { if (x.tour === e.tour) paroles[sg(x.j)] = K(e) ? motC(x.a, true) : x.a === 'passe' ? (x.tour === 1 ? 'Passe' : 'Deux') : 'Prend'; });
   const IM = imgsTable();
   for (let j = 0; j < 4; j++) {
-    const z = $('#s' + j), b = z.querySelector('.bulle'), tour = e && ((e.phase === 'encheres' && e.parle === j) || (e.phase === 'jeu' && e.aQui === j));
+    const z = $('#s' + j), b = z.querySelector('.bulle'), d2 = X(e), je = d2 ? j / 2 : j, tour = e && ((e.phase === 'encheres' && e.parle === je) || (e.phase === 'jeu' && e.aQui === je));
+    z.style.display = d2 && (j & 1) ? 'none' : ''; if (d2 && (j & 1)) continue;
     z.classList.toggle('tour', !!tour); z.classList.toggle('loin', !!LOIN[j]);
-    const n = e && e.mains ? e.mains[j].length : 0, jeu = e && (e.phase === 'encheres' || e.phase === 'jeu');
-    const html = AV(IM[j]) + `<span class="nom">${jeu && e.donneur === j ? '<em title="Donneur" aria-label="Donneur">D</em>' : ''}<b>${j === 0 && NOMS[0] === 'Vous' && etat.nom ? esc(etat.nom) : nom(j)}</b>${L && L.d && L.d.voix && L.d.moi >= 0 && j && L.d.voix[(j + L.d.moi) % 4] ? MIC(L.d.voix[(j + L.d.moi) % 4] === 2) : ''}${jeu && e.preneur === j ? `<i title="A pris">${sym(e.atout)}</i>` : ''}</span>`
-      + (j ? `<span class="dos" aria-label="${n} cartes">${'<u></u>'.repeat(n)}</span><span class="dit">${paroles[j] || (ORDI[j] ? 'ordinateur' : LOIN[j] ? 'absent' : '')}</span>` : `<span class="etat" id="etatj"></span>`);
+    const n = e && e.mains ? e.mains[je].length : 0, jeu = e && (e.phase === 'encheres' || e.phase === 'jeu');
+    const html = AV(IM[j]) + `<span class="nom">${jeu && e.donneur === je ? '<em title="Donneur" aria-label="Donneur">D</em>' : ''}<b>${j === 0 && NOMS[0] === 'Vous' && etat.nom ? esc(etat.nom) : nom(j)}</b>${L && L.d && L.d.voix && L.d.moi >= 0 && j && L.d.voix[(j + L.d.moi) % 4] ? MIC(L.d.voix[(j + L.d.moi) % 4] === 2) : ''}${jeu && e.preneur === je ? `<i title="A pris">${sym(e.atout)}</i>` : ''}</span>`
+      + (j ? `<span class="dos" aria-label="${n} cartes">${'<u></u>'.repeat(n)}</span>${d2 && e.phase === 'jeu' ? `<span class="nbMain">${n ? n + ' en main' : 'main vide'}</span>` + tasHtml(e, 1) : ''}<span class="dit">${paroles[j] || (ORDI[j] ? 'ordinateur' : LOIN[j] ? 'absent' : '')}</span>` : `<span class="etat" id="etatj"></span>`);
     [...z.children].forEach(x => { if (x !== b) x.remove(); });
     z.insertAdjacentHTML('afterbegin', html);
     if (!b) z.insertAdjacentHTML('beforeend', '<span class="bulle" aria-live="polite"></span>');
@@ -137,7 +148,7 @@ function dSieges() {
   const a = $('#atout');
   /* Les points de la donne en cours, à chaque pli ramassé (à plusieurs : seulement si le serveur les envoie). Sur téléphone, à la belote, ils prennent la place de l'encart de l'atout : le symbole sur le pseudo du preneur suffit. */
   const pts = e && e.phase === 'jeu' && e.pts && !ECRAN && (!L || (L.d && L.d.compte)) ? `<span id="ptsDonne" aria-label="Points de cette donne"><b>${e.pts[0]}</b><i>à</i><b>${e.pts[1]}</b></span>` : '';
-  a.innerHTML = e && e.phase === 'jeu' ? pts + `<span class="pastille${K(e) ? '' : ' simple'}"><i>${sym(e.atout)}</i><span>${K(e) ? (e.ench.v === 250 ? 'Capot' : e.ench.v) + ' à ' + B.NOMS[e.atout] + (e.ench.coef > 1 ? (e.ench.coef === 4 ? ', surcontré' : ', contré') : '') : 'Atout ' + B.NOMS[e.atout]}<small>${e.preneur === 0 && NOMS[0] === 'Vous' ? (K(e) ? 'Votre contrat' : 'Vous avez pris') : (K(e) ? 'Contrat de ' : 'Pris par ') + nom(e.preneur)}</small></span></span>` : '';
+  a.innerHTML = e && e.phase === 'jeu' ? pts + `<span class="pastille${K(e) ? '' : ' simple'}"><i>${sym(e.atout)}</i><span>${K(e) ? (e.ench.v === 250 ? 'Capot' : e.ench.v) + ' à ' + B.NOMS[e.atout] + (e.ench.coef > 1 ? (e.ench.coef === 4 ? ', surcontré' : ', contré') : '') : 'Atout ' + B.NOMS[e.atout]}<small>${e.preneur === 0 && NOMS[0] === 'Vous' ? (K(e) ? 'Votre contrat' : 'Vous avez pris') : (K(e) ? 'Contrat de ' : 'Pris par ') + nom(sg(e.preneur))}</small></span></span>` : '';
   $('#bDernier').hidden = !(e && e.phase === 'jeu' && e.dernier); dPli(); outils();
 }
 /* La main, rangée : l'atout à gauche, puis les couleurs en alternant rouge et noir, de la plus forte à la plus faible. */
@@ -152,7 +163,7 @@ const pre = '';
 function dMain() {
   const e = cur(); if (!e || !e.mains || e.mains[0].some(c => !c)) { zMain.innerHTML = ''; return; } /* un spectateur ne reçoit aucune main */
   if (pre && (e.phase !== 'jeu' || !e.mains[0].includes(pre))) pre = '';
-  const aMoi = e.phase === 'jeu' && e.aQui === 0 && !!attente, ok = aMoi ? B.jouables(e.mains[0], e.pli, e.atout, K(e)) : [];
+  const aMoi = e.phase === 'jeu' && e.aQui === 0 && !!attente, ok = aMoi ? (X(e) ? D2.jouables(e, 0) : B.jouables(e.mains[0], e.pli, e.atout, K(e))) : [];
   const at = e.phase === 'encheres' ? (K(e) ? (e.ench.a || '') : e.tour === 1 ? e.retourne[0] : '') : e.atout;
   zMain.classList.toggle('choix', aMoi); zMain.style.setProperty('--nc', Math.max(2, e.mains[0].length));
   const html = trier(e.mains[0], at).map((c, i) => carte(c, (aMoi ? (ok.includes(c) ? 'ok' : 'non') : '') + (c === pre ? ' pre' : '') + (neuve ? '' : ' fixe'), 'button').replace('<button', `<button style="--n:${i}${neuve ? '' : ';animation:none'}"`)).join('');
@@ -164,7 +175,7 @@ function dMain() {
     reste.forEach((x, k) => { const n = neufs[k]; if (x.className !== n.className) x.className = n.className; const st = (n.getAttribute('style') || '').replace(/;?animation:none/, '') + ';animation:none'; if (x.getAttribute('style') !== st) x.setAttribute('style', st); for (const at2 of ['aria-label', 'aria-disabled', 'title']) { const v = n.getAttribute(at2); if (v === null) x.removeAttribute(at2); else if (x.getAttribute(at2) !== v) x.setAttribute(at2, v); } x.disabled = n.disabled; });
   } else zMain.innerHTML = html;
 }
-function poser(j, c, anime) { if (anime) son.carte(); centre.insertAdjacentHTML('beforeend', carte(c, 'p-' + POS[j] + (anime ? ' entre' : ''))); }
+function poser(j, c, anime) { if (anime) son.carte(); centre.insertAdjacentHTML('beforeend', carte(c, 'p-' + POS[sg(j)] + (anime ? ' entre' : ''))); }
 function dCentre() {
   const e = cur(); centre.className = 'centre'; centre.innerHTML = '';
   if (!e) return;
@@ -184,9 +195,10 @@ function dActions() {
       h = e.tour === 1 ? `<button class="t passe" data-e="passe">Je passe</button><button class="t or" data-e="${k}">${sym(k)}Je prends à ${B.NOMS[k]}</button>`
         : B.COULEURS.filter(x => x !== k).map(x => `<button class="t" data-e="${x}" aria-label="Prendre à ${B.NOMS[x]}">${sym(x)}${maj(B.NOMS[x])}</button>`).join('') + '<button class="t passe" data-e="passe">Je passe</button>';
       t = e.tour === 1 ? 'À vous de parler' : 'À vous : une autre couleur ?';
-    } else t = e.parle === 0 ? '' : NOMS[e.parle] + (ORDI[e.parle] || !L ? ' réfléchit…' : ' parle…');
-  } else if (e && e.phase === 'jeu') t = e.aQui === 0 ? (!attente ? '' : e.pli.length ? 'À vous de jouer' : 'À vous d’entamer') : e.aQui > 0 && e.pli.length < 4 ? 'Au tour de ' + NOMS[e.aQui] : '';
-  zAct.innerHTML = h;
+    } else t = e.parle === 0 ? '' : NOMS[sg(e.parle)] + (ORDI[e.parle] || !L ? ' réfléchit…' : ' parle…');
+  } else if (e && e.phase === 'jeu') t = e.aQui === 0 ? (!attente ? '' : e.pli.length ? 'À vous de jouer' : 'À vous d’entamer') : e.aQui > 0 && e.pli.length < 4 ? 'Au tour de ' + NOMS[sg(e.aQui)] : '';
+  if (X(e) && e.phase === 'jeu') h = tasHtml(e, 0);
+  zAct.classList.toggle('tas', X(e) && e.phase === 'jeu'); zAct.innerHTML = h;
   const ba = $('#bAide'); if (ba) ba.hidden = !(attente && attente.t !== 'suite' && aideOk() && !(L && L.d && !L.d.assis)); /* le conseil : une ampoule dans le bandeau, entre le score et le menu */
   if (z) z.innerHTML = (L && L.d && !L.d.assis ? 'Vous regardez la partie' : esc(t)) + (attente && attente.t !== 'suite' ? '<span id="chrono"></span>' + '' : L && t ? '<span id="chrono"></span>' : '') + (L && L.d && L.d.assis && e && e.mains ? ' <button type="button" class="aide ico" data-m="dire" aria-label="Envoyer une expression ou une émoticône"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.400 6L4.500 21l4.300-2.100c1 .300 2.100.400 3.200.400 5.500 0 10-3.600 10-8.300S17.500 3 12 3zm-4 9.300a1.300 1.300 0 1 1 0-2.600 1.300 1.300 0 0 1 0 2.600zm4 0a1.300 1.300 0 1 1 0-2.600 1.300 1.300 0 0 1 0 2.600zm4 0a1.300 1.300 0 1 1 0-2.600 1.300 1.300 0 0 1 0 2.600z"/></svg></button>' : '');
 }
@@ -198,13 +210,13 @@ function dPli() {
   const b = $('#bDernier');
   if (b) { /* sur téléphone, le bouton du coin devient lui-même le dernier pli, en quatre étiquettes */
     /* sous chaque carte, l'initiale de celui qui l'a posée (deux lettres si deux joueurs ont la même) */
-    const qui = j => (j === 0 && NOMS[0] === 'Vous' && etat.nom ? etat.nom : NOMS[j] || '').replace(/^(Le |La |Tonton )/, ''), ini = j => { const a = qui(j), un = a.slice(0, 1).toUpperCase(); return d.pli.some(x => x.j !== j && qui(x.j).slice(0, 1).toUpperCase() === un) ? un + a.slice(1, 2).toLowerCase() : un; };
+    const qui = j => (j === 0 && NOMS[0] === 'Vous' && etat.nom ? etat.nom : NOMS[sg(j)] || '').replace(/^(Le |La |Tonton )/, ''), ini = j => { const a = qui(j), un = a.slice(0, 1).toUpperCase(); return d.pli.some(x => x.j !== j && qui(x.j).slice(0, 1).toUpperCase() === un) ? un + a.slice(1, 2).toLowerCase() : un; };
     const m = on && mini, h = m ? d.pli.map(x => `<u><span class="${rouge(x.c[0]) ? 'r' : 'n'}${x.j === d.g ? ' g' : ''}"><b>${rang(x.c)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#k${x.c[0]}"/></svg></span><em>${esc(ini(x.j))}</em></u>`).join('') : 'Dernier pli';
-    b.classList.toggle('minipli', m); b.setAttribute('aria-pressed', mini ? !!etat.regl.pli && !m : on); b.setAttribute('aria-label', m ? 'Le dernier pli, pour ' + nom(d.g) + ' : le masquer' : 'Voir le dernier pli'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+    b.classList.toggle('minipli', m); b.setAttribute('aria-pressed', mini ? !!etat.regl.pli && !m : on); b.setAttribute('aria-label', m ? 'Le dernier pli, pour ' + nom(sg(d.g)) + ' : le masquer' : 'Voir le dernier pli'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
   }
   if (!on || mini) { if (z) z.remove(); return; }
   if (!z) { z = document.createElement('aside'); z.id = 'pli'; z.className = 'encart'; z.setAttribute('aria-label', 'Le dernier pli'); $('#tapis').appendChild(z); }
-  const h = `<h2>Dernier pli<button type="button" data-o="pliFermer" aria-label="Masquer le dernier pli">×</button></h2><div class="rang">${d.pli.map((x, k) => `<span class="un${x.j === d.g ? ' g' : ''}"><i>${k + 1}</i>${carte(x.c)}<small>${nom(x.j)}</small></span>`).join('')}</div><p>Pli pour ${d.g === 0 && NOMS[0] === 'Vous' ? 'vous' : nom(d.g)}</p>`;
+  const h = `<h2>Dernier pli<button type="button" data-o="pliFermer" aria-label="Masquer le dernier pli">×</button></h2><div class="rang">${d.pli.map((x, k) => `<span class="un${x.j === d.g ? ' g' : ''}"><i>${k + 1}</i>${carte(x.c)}<small>${nom(sg(x.j))}</small></span>`).join('')}</div><p>Pli pour ${d.g === 0 && NOMS[0] === 'Vous' ? 'vous' : nom(sg(d.g))}</p>`;
   if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
 }
 GRAND.addEventListener('change', () => dPli());
@@ -277,29 +289,29 @@ async function tourner() {
   while (vif()) {
     if (e.phase === 'attente' || e.phase === 'passee') {
       if (e.phase === 'passee') { centre.innerHTML = '<div class="retourne"><p>Personne ne prend : on redonne.</p></div>'; await pause(1700); if (!vif()) return; }
-      B.donner(e, rng); sauver(); son.donne(); neuve = true; toutDessiner(); neuve = false; await pause(800);
+      M(e).donner(e, rng); sauver(); son.donne(); neuve = true; toutDessiner(); neuve = false; await pause(800);
     } else if (e.phase === 'encheres') {
       const j = e.parle, tour = e.tour; dSieges(); dActions(); let a;
-      if (j === 0) a = await demander('enchere'); else { await pause(950); if (!vif()) return; a = B.parler(e, j, rng, ia()); }
+      if (j === 0) a = await demander('enchere'); else { await pause(950); if (!vif()) return; a = M(e).parler(e, j, rng, ia()); }
       if (!vif()) return; attente = null;
-      B.encherir(e, a); sauver();
+      M(e).encherir(e, a); sauver();
       if (K(e)) { if (j) { dire(j, motC(a), a === 'passe' ? 1100 : 1800); if (a !== 'passe') son.annonce(); } dCentre(); }
-      else if (j) dire(j, a === 'passe' ? (tour === 1 ? 'Je passe' : 'Deux') : tour === 1 ? 'Je prends !' : maj(B.NOMS[a]) + ' !', a === 'passe' ? 1100 : 1700);
+      else if (j) dire(sg(j), a === 'passe' ? (tour === 1 ? 'Je passe' : 'Deux') : tour === 1 ? 'Je prends !' : maj(B.NOMS[a]) + ' !', a === 'passe' ? 1100 : 1700);
       if (e.phase === 'jeu') { dSieges(); dActions(); await pause(1100); if (!vif()) return; neuve = !K(e); toutDessiner(); neuve = false; await pause(500); if (e.an) mesAnnonces(e.an.j[0]); }
       else if (e.tour !== tour) { dSieges(); dActions(); await pause(700); if (!vif()) return; dCentre(); }
     } else if (e.phase === 'jeu') {
       const j = e.aQui; dSieges(); dMain(); dActions(); let c;
-      if (j === 0 && e.mains[0].length === 1) { await pause(650); if (!vif()) return; c = e.mains[0][0]; } /* la dernière carte de la donne part toute seule */
-      else if (j === 0) c = await demander('carte'); else { await pause(e.pli.length ? 700 : 900); if (!vif()) return; c = B.choisir(e, j, rng, ia()); }
+      if (j === 0 && seule(e)) { await pause(650); if (!vif()) return; c = seule(e); } /* la dernière carte de la donne part toute seule */
+      else if (j === 0) c = await demander('carte'); else { await pause(e.pli.length ? 700 : 900); if (!vif()) return; c = M(e).choisir(e, j, rng, ia()); }
       if (!vif()) return; attente = null;
-      const ev = B.jouer(e, c); sauver();
+      const ev = M(e).jouer(e, c); sauver();
       poser(j, c, true); dMain(); dSieges(); dActions();
       dits(ev);
       const p = ev.find(x => x.t === 'pli');
       if (p) {
         const g = centre.querySelector(`[data-c="${p.pli.find(x => x.j === p.g).c}"]`); if (g) g.classList.add('gagne');
         await pause(e.phase !== 'jeu' ? 2250 : 1250); if (!vif()) return; /* le dernier pli de la donne reste une seconde de plus */
-        son.pli(); centre.classList.add('part', 'vers-' + POS[p.g]); await pause(430); if (!vif()) return;
+        son.pli(); centre.classList.add('part', 'vers-' + POS[sg(p.g)]); await pause(430); if (!vif()) return;
         centre.className = 'centre'; centre.innerHTML = '';
       }
     } else if (e.phase === 'finDonne') {
@@ -327,14 +339,14 @@ function dits(ev) {
     if (x.t === 'belote' || x.t === 'rebelote') (T[x.j] = T[x.j] || []).push(x.t === 'belote' ? 'Belote' : 'Rebelote');
     if (x.t === 'annonces') { toast(phraseAnnonces(x.an), 6000); bruit = true; }
   }
-  for (const j in T) { dire(+j, T[j].join(', ') + ' !', 2000); bruit = true; } if (bruit) son.annonce();
+  for (const j in T) { dire(sg(+j), T[j].join(', ') + ' !', 2000); bruit = true; } if (bruit) son.annonce();
 }
 const mesAnnonces = A => { if (A && A.length) toast('Vous avez ' + A.map(a => (a.k === 'tierce' ? 'une ' : 'un ') + nomAnnonce(a)).join(' et ') + '. Ça s’annonce tout seul au premier pli.', 5000); };
 function ouvrirVoile(html) { voile.innerHTML = `<div class="fiche">${html}</div>`; voile.hidden = false; voile.scrollTop = 0; const b = voile.querySelector('.or'); if (b) b.focus({ preventScroll: true }); amisBadge(); }
 
 function tableCompte(e) {
   const r = e.res, d = e.donnes[e.donnes.length - 1], l = (t, a, b, cl) => `<tr class="${cl || ''}"><td>${t}</td><td>${a}</td><td>${b}</td></tr>`;
-  return `<table class="compte"><thead><tr><th></th><th>Nous</th><th>Eux</th></tr></thead><tbody>
+  return `<table class="compte"><thead><tr><th></th><th>${X(e) ? 'Vous' : 'Nous'}</th><th>${X(e) ? nom(2) : 'Eux'}</th></tr></thead><tbody>
     ${r.contrat ? l('Plis et dix de der, arrondis', r.plis[0], r.plis[1]) + l('Contrat ' + (r.contrat === 250 ? 'capot' : r.contrat) + (r.coef === 2 ? ', contré' : r.coef === 4 ? ', surcontré' : ''), e.preneur % 2 ? '' : r.issue === 'fait' ? 'réussi' : 'chuté', e.preneur % 2 ? (r.issue === 'fait' ? 'réussi' : 'chuté') : '') : l(r.capot >= 0 ? 'Capot (tous les plis)' : 'Plis et dix de der', r.plis[0], r.plis[1])}
     ${r.bel[0] + r.bel[1] ? l('Belote et rebelote', r.bel[0] || '–', r.bel[1] || '–') : ''}
     ${r.ann && r.ann[0] + r.ann[1] ? l('Annonces', r.ann[0] || '–', r.ann[1] || '–') : ''}
@@ -349,12 +361,14 @@ function statDonne(e) {
 }
 const decor = () => { document.body.dataset.tapis = etat.regl.tapis; document.body.dataset.dos = etat.regl.dos; };
 function phraseDonne(e) {
-  statDonne(e); const r = e.res, nous = B.equipe(e.preneur) === 0, qui = e.preneur === 0 && !(L && !L.d.assis) ? (r.contrat ? 'Vous aviez annoncé ' : 'Vous aviez pris') : nom(e.preneur) + (r.contrat ? ' avait annoncé ' : ' avait pris');
+  statDonne(e); const r = e.res, nous = B.equipe(e.preneur) === 0, qui = e.preneur === 0 && !(L && !L.d.assis) ? (r.contrat ? 'Vous aviez annoncé ' : 'Vous aviez pris') : nom(sg(e.preneur)) + (r.contrat ? ' avait annoncé ' : ' avait pris');
   if (r.contrat) {
     const c = (r.contrat === 250 ? 'le capot' : r.contrat) + ' à ' + B.NOMS[e.atout] + (r.coef === 2 ? ', contré' : r.coef === 4 ? ', surcontré' : ''), f = r.issue === 'fait';
     return { titre: f ? (r.capot >= 0 ? 'Capot !' : nous ? 'Contrat réussi' : 'Ils réussissent leur contrat') : nous ? 'Contrat chuté' : 'Ils chutent !', qui: qui + c + '.',
       note: r.contrat === 250 ? `Capot demandé : ${500 * r.coef} points à l’équipe qui gagne.` : r.coef > 1 ? `Contrat ${r.coef === 2 ? 'contré' : 'surcontré'} : (160 + ${r.contrat}) × ${r.coef} pour l’équipe qui gagne.` : f ? (r.capot >= 0 ? `Capot : 250 et le contrat.` : `Les preneurs marquent leurs points et le contrat. Les points sont arrondis à la dizaine.`) : `Les preneurs ne marquent rien : la défense marque 160 et le contrat${r.bel[0] + r.bel[1] ? ', et la belote' : ''}.` };
   }
+  if (X(e)) return { titre: r.issue === 'litige' ? 'Litige' : r.issue === 'fait' ? (r.capot >= 0 ? 'Capot !' : nous ? 'Contrat réussi' : nom(2) + ' réussit son contrat') : nous ? 'Vous êtes dedans' : nom(2) + ' est dedans !', qui: `${qui} à ${B.NOMS[e.atout]}.`,
+    note: r.issue === 'chute' ? `Le preneur fait moins de points que l’autre joueur : celui-ci marque ${r.capot >= 0 ? 252 : 162}.` : r.issue === 'litige' ? `Égalité. L’autre joueur marque ses points ; les ${r.litige} points du preneur iront à celui qui gagnera la donne suivante.` : '' };
   const titre = r.issue === 'litige' ? 'Litige' : r.issue === 'fait' ? (r.capot >= 0 ? 'Capot !' : nous ? 'Contrat réussi' : 'Ils réussissent leur contrat') : nous ? 'Nous sommes dedans' : 'Ils sont dedans !';
   const note = r.issue === 'chute' ? `Les preneurs font moins de points que la défense : la défense marque ${r.capot >= 0 ? 252 : 162}${r.ann && r.ann[0] + r.ann[1] ? ', plus toutes les annonces' : ''}.`
     : r.issue === 'litige' ? `Égalité. La défense marque ses points ; les ${r.litige} points des preneurs iront à l’équipe qui gagnera la donne suivante.` : '';
@@ -366,7 +380,7 @@ function bilan() {
   return new Promise(ok => { attente = { t: 'suite', ok }; const fin = Date.now() + 10000; let gel = 0; compteSuite(() => { if (dlg.open) { gel += 500; } return Math.ceil((fin + gel - Date.now()) / 1000); }, () => { voile.hidden = true; ok(); }); });
 }
 /* « Mes parties » : les 40 dernières, gardées sur l'appareil seulement. */
-function noter(e, mode) { etat.hist.unshift({ t: Date.now(), m: mode, s: e.scores.slice(), c: e.cible, avec: NOMS[2], contre: NOMS[1] + ' et ' + NOMS[3] }); etat.hist = etat.hist.slice(0, 40); sauver(); }
+function noter(e, mode) { etat.hist.unshift({ t: Date.now(), m: mode, s: e.scores.slice(), c: e.cible, avec: X(e) ? '' : NOMS[2], contre: X(e) ? NOMS[2] : NOMS[1] + ' et ' + NOMS[3] }); etat.hist = etat.hist.slice(0, 40); sauver(); }
 const quand = t => { const d = new Date(t); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
 function finPartie() {
   const e = cur(), g = e.gagnant, S = serie();
@@ -374,8 +388,8 @@ function finPartie() {
   else if (!e.compte) { e.compte = true; S.v[g]++; etat.bilan[g === 0 ? 'g' : 'p']++; noter(e, 'seul'); son[g === 0 ? 'gagne' : 'perdu'](); if (g === 0) confettis(); }
   const fini = S.fin || S.v[0] === 2 || S.v[1] === 2, belle = !fini && S.v[0] === 1 && S.v[1] === 1, p = phraseDonne(e);
   dScore();
-  ouvrirVoile(`<h2>${g === 0 ? (L ? 'Votre équipe gagne la partie !' : 'Vous gagnez la partie !') : nom(1) + ' et ' + nom(3) + ' gagnent la partie'}</h2>
-    <p><b>${nb(e.scores[0])} à ${nb(e.scores[1])}.</b> ${fini ? (S.v[0] > S.v[1] ? 'Vous gagnez ' : 'Ils gagnent ') + S.v[Math.max(S.v[0], S.v[1]) === S.v[0] ? 0 : 1] + ' partie' + (Math.max(...S.v) > 1 ? 's' : '') + ' à ' + Math.min(...S.v) + '.' : belle ? 'Une partie partout : la belle se joue en ' + nb(e.cible === 501 ? 1001 : 1501) + ' points.' : g === 0 ? 'Ils ont droit à leur revanche.' : 'Vous avez droit à votre revanche.'}</p>
+  ouvrirVoile(`<h2>${g === 0 ? (L ? 'Votre équipe gagne la partie !' : 'Vous gagnez la partie !') : X(e) ? nom(2) + ' gagne la partie' : nom(1) + ' et ' + nom(3) + ' gagnent la partie'}</h2>
+    <p><b>${nb(e.scores[0])} à ${nb(e.scores[1])}.</b> ${fini ? (S.v[0] > S.v[1] ? 'Vous gagnez ' : X(e) ? nom(2) + ' gagne ' : 'Ils gagnent ') + S.v[Math.max(S.v[0], S.v[1]) === S.v[0] ? 0 : 1] + ' partie' + (Math.max(...S.v) > 1 ? 's' : '') + ' à ' + Math.min(...S.v) + '.' : belle ? 'Une partie partout : la belle se joue en ' + nb(e.cible === 501 ? 1001 : 1501) + ' points.' : g === 0 ? (X(e) ? nom(2) + ' a droit à sa revanche.' : 'Ils ont droit à leur revanche.') : 'Vous avez droit à votre revanche.'}</p>
     <p class="soft">Dernière donne : ${p.titre.toLowerCase()}. ${p.qui}</p>${tableCompte(e)}
     <div class="pile">${fini ? '' : `<button type="button" class="b or" data-v="${belle ? 'belle' : 'revanche'}">${belle ? 'Jouer la belle' : 'Revanche'}</button>`}<button type="button" class="b ${fini ? 'or' : ''}" data-v="neuve">Nouvelle partie</button>${L ? '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<a class="b" href="./">Retour à l’Espace jeux</a>'}</div>${L && L.d.assis && L.d.noms ? [1, 2, 3].filter(j => !L.d.noms[j].ordi && !(AM && AM.amis.some(a => a.n === L.d.noms[j].nom))).map(j => `<button type="button" class="raz" data-o="amiAjouter" data-x="${esc(L.d.noms[j].nom)}">Ajouter ${esc(L.d.noms[j].nom)} en ami</button>`).join('') : ''}`);
   if (L && !L.d.assis) voile.querySelectorAll('[data-v]').forEach(x => x.remove());
@@ -384,8 +398,10 @@ function robots(neufs) {
   if (neufs) { const a = PRENOMS.slice(); etat.robots = [0, 1, 2].map(() => a.splice(Math.floor(Math.random() * a.length), 1)[0]); } else if (!Array.isArray(etat.robots) || etat.robots.length !== 3) etat.robots = SOLO.slice(1);
   for (let k = 0; k < 3; k++) SOLO[k + 1] = String(etat.robots[k]).slice(0, 16); if (!L) NOMS = SOLO.slice();
 }
-function lancer(cible, garderSerie) {
+function lancer(cible, garderSerie, deux) {
+  if (deux === undefined) deux = X(etat.e); if (etat.regl.jeu === 'coinche') deux = false; /* revanche, belle, nouvelle partie : on reste dans le même jeu */
   if (!garderSerie) { etat.serie = { v: [0, 0] }; robots(true); }
+  if (deux) { etat.e = D2.nouvelle({ cible, donneur: rng() < 0.5 ? 1 : 0 }); compteJeu('ordi'); sauver(); tourner(); return; }
   if (etat.regl.jeu === 'coinche') cible = 2000; /* mon choix pour la coinche : en points faits + contrat, 1 001 serait atteint en quatre donnes */
   etat.e = B.nouvelle({ cible, donneur: Math.floor(rng() * 4), ann: !!etat.regl.ann, jeu: etat.regl.jeu }); compteJeu('ordi'); sauver(); tourner();
 }
@@ -463,13 +479,13 @@ const FEN = {
   },
   dernier() {
     const d = cur() && cur().dernier; if (!d) return;
-    ouvrir('Le dernier pli', `<div class="pli4">${d.pli.map(x => `<div>${carte(x.c)}${x.j === d.g ? '<b>' + nom(x.j) + '</b>' : nom(x.j)}</div>`).join('')}</div><p class="soft">Pli gagné par ${d.g === 0 && NOMS[0] === 'Vous' ? 'vous' : nom(d.g)}. Les cartes sont dans l’ordre où elles ont été jouées.</p>${GRAND.matches ? '' : `<button type="button" class="b" data-o="pliPetit">${etat.regl.pli ? 'Ne plus l’afficher en petit sur le tapis' : 'Le garder affiché en petit sur le tapis'}</button>`}`);
+    ouvrir('Le dernier pli', `<div class="pli4">${d.pli.map(x => `<div>${carte(x.c)}${x.j === d.g ? '<b>' + nom(sg(x.j)) + '</b>' : nom(sg(x.j))}</div>`).join('')}</div><p class="soft">Pli gagné par ${d.g === 0 && NOMS[0] === 'Vous' ? 'vous' : nom(sg(d.g))}. Les cartes sont dans l’ordre où elles ont été jouées.</p>${GRAND.matches ? '' : `<button type="button" class="b" data-o="pliPetit">${etat.regl.pli ? 'Ne plus l’afficher en petit sur le tapis' : 'Le garder affiché en petit sur le tapis'}</button>`}`);
   },
   feuille() {
     const e = cur(), S = serie();
     if (!e || !e.donnes.length) { ouvrir('La feuille de marque', '<p class="soft">Aucune donne n’est encore comptée.</p>'); return; }
     let a = 0, b = 0;
-    ouvrir('La feuille de marque', `<table class="compte"><thead><tr><th>Donne</th><th>Nous</th><th>Eux</th></tr></thead><tbody>${e.donnes.map((d, i) => { a += d.m[0]; b += d.m[1]; return `<tr><td>${i + 1}. ${nom(d.p)} ${d.v ? (d.v === 250 ? 'capot' : d.v) + ' ' : ''}${sym(d.a)}${d.k > 1 ? ' contré' : ''}${d.i === 'chute' ? (d.v ? ' chuté' : ' dedans') : d.i === 'litige' ? ' litige' : d.c >= 0 ? ' capot' : ''}</td><td>${nb(a)}</td><td>${nb(b)}</td></tr>`; }).join('')}</tbody></table>
+    ouvrir('La feuille de marque', `<table class="compte"><thead><tr><th>Donne</th><th>${X(e) ? 'Vous' : 'Nous'}</th><th>${X(e) ? nom(2) : 'Eux'}</th></tr></thead><tbody>${e.donnes.map((d, i) => { a += d.m[0]; b += d.m[1]; return `<tr><td>${i + 1}. ${nom(sg(d.p))} ${d.v ? (d.v === 250 ? 'capot' : d.v) + ' ' : ''}${sym(d.a)}${d.k > 1 ? ' contré' : ''}${d.i === 'chute' ? (d.v ? ' chuté' : ' dedans') : d.i === 'litige' ? ' litige' : d.c >= 0 ? ' capot' : ''}</td><td>${nb(a)}</td><td>${nb(b)}</td></tr>`; }).join('')}</tbody></table>
       <p class="soft">Partie en ${nb(e.cible)} points.${e.litige ? ' ' + e.litige + ' points en litige, pour l’équipe qui gagnera la prochaine donne.' : ''}${S.v[0] + S.v[1] ? ' Parties gagnées : nous ' + S.v[0] + ', eux ' + S.v[1] + '.' : ''}</p>`);
   },
   valeurs() {
@@ -507,7 +523,7 @@ const FEN = {
   },
   mesParties() {
     const M = { seul: 'Contre l’ordinateur', amis: 'Entre amis', rapide: 'Partie rapide' }, h = etat.hist;
-    ouvrir('Mes parties', (h.length ? `<table class="compte"><thead><tr><th>Partie</th><th>Nous</th><th>Eux</th></tr></thead><tbody>${h.map(x => `<tr><td><b>${x.s[0] > x.s[1] ? 'Gagnée' : 'Perdue'}</b> · ${M[x.m] || ''}<br><span class="soft petit">${quand(x.t)} · avec ${esc(x.avec)}</span></td><td>${nb(x.s[0])}</td><td>${nb(x.s[1])}</td></tr>`).join('')}</tbody></table>` : '<p>Aucune partie terminée pour le moment.</p>')
+    ouvrir('Mes parties', (h.length ? `<table class="compte"><thead><tr><th>Partie</th><th>Nous</th><th>Eux</th></tr></thead><tbody>${h.map(x => `<tr><td><b>${x.s[0] > x.s[1] ? 'Gagnée' : 'Perdue'}</b> · ${M[x.m] || ''}<br><span class="soft petit">${quand(x.t)}${x.avec ? ' · avec ' + esc(x.avec) : ' · à deux, contre ' + esc(x.contre || '')}</span></td><td>${nb(x.s[0])}</td><td>${nb(x.s[1])}</td></tr>`).join('')}</tbody></table>` : '<p>Aucune partie terminée pour le moment.</p>')
       + '<p class="soft petit">Cette liste reste sur votre appareil. « Réinitialiser » l’efface.</p>');
   },
   async classement(quoi) {
@@ -523,7 +539,12 @@ const FEN = {
       <p class="soft petit">1 point par partie finie à plusieurs, 3 de plus pour une victoire, 10 parties comptées par jour, 5 points pour le défi de la semaine. Les grades suivent les points gagnés depuis le début : Apprenti, Habitué à 20 points, As du tapis à 60, Roi de la belote à 150. Les parties contre l’ordinateur ne comptent pas. Les pseudos sont masqués. Ce classement est à part de celui des parties jouées au bar.</p>`);
   },
   /* La salle : quatre tables ouvertes, comme au bar. On voit les places prises, on s'assoit sans code. */
-  robots() { ouvrir('Jouer avec les robots', '<p>Une partie courte ou une partie longue ?</p><div class="pile"><button type="button" class="b or" data-o="robotsEn" data-x="501">Table en 501 points</button><button type="button" class="b or" data-o="robotsEn" data-x="1001">Table en 1 001 points</button></div>'); },
+  robots() { ouvrir('Jouer avec les robots', '<h3>À 4, deux contre deux</h3><div class="pile"><button type="button" class="b or" data-o="robotsEn" data-x="501">Table en 501 points</button><button type="button" class="b or" data-o="robotsEn" data-x="1001">Table en 1 001 points</button></div><h3>À 2, face à face</h3><p class="soft petit">Sans partenaire : 8 cartes en main et 4 petits tas devant chacun.</p><div class="pile"><button type="button" class="b or" data-o="robotsEn" data-x="501" data-d="1">1 contre 1 en 501 points</button><button type="button" class="b or" data-o="robotsEn" data-x="1001" data-d="1">1 contre 1 en 1 001 points</button></div><button type="button" class="raz" data-m="reglesDeux">Les règles de la belote à deux</button>'); },
+  reglesDeux() { ouvrir('La belote à deux', `<p><b>Le but.</b> Face à face, sans partenaire. Le premier à 501 ou 1 001 points gagne.</p>
+    <p><b>La donne.</b> Chacun reçoit 5 cartes, puis une carte est retournée. On parle comme à 4, en deux tours : celui qui prend ramasse la retourne. Chacun finit avec 8 cartes en main et 4 petits tas devant lui : une carte visible posée sur une carte cachée.</p>
+    <p><b>Le jeu.</b> Comme à 4 : on fournit, on coupe, on monte à l’atout. On joue d’abord les cartes de sa main. Quand elle est vide, on joue les cartes visibles de ses tas : une carte jouée découvre celle du dessous. Il y a 16 plis.</p>
+    <p><b>Le compte.</b> Comme à 4 : 162 points par donne, 10 de der, belote et rebelote 20. Le preneur doit faire plus de points que l’autre, sinon il est dedans. Le capot, ce sont les 16 plis : 252 points.</p>
+    <p class="soft petit">Il n’existe pas de règlement officiel de la belote à deux : c’est la forme la plus proche du jeu à 4.</p>`); },
   async salle(vite) {
     if (!dlg.open || !$('#salle')) ouvrir('La salle', '<p class="soft">Un instant…</p>'); let d = vite === true ? FEN.salleD : null;
     if (!d) try { const r = await fetch(HTTP + '/tables?id=' + monId()); d = await r.json(); if (!r.ok || !d.salle) throw 0; } catch (x) { ouvrir('La salle', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
@@ -573,10 +594,10 @@ function conseil() {
   if (!aideOk()) return;
   const e = cur(); if (!attente || !e) return;
   if (attente.t === 'carte') {
-    const c = B.choisir(e, 0, rng, { mondes: 60, ms: 350 }); zMain.querySelectorAll('.conseil').forEach(x => x.classList.remove('conseil'));
-    const b = zMain.querySelector(`[data-c="${c}"]`); if (b) b.classList.add('conseil'); toast('Conseil : ' + B.nomCarte(c).toLowerCase());
+    const c = X(e) ? D2.choisir(e, 0) : B.choisir(e, 0, rng, { mondes: 60, ms: 350 }); document.querySelectorAll('#main .conseil,#actions .conseil').forEach(x => x.classList.remove('conseil'));
+    const b = document.querySelector(`#main [data-c="${c}"],#actions [data-c="${c}"]`); if (b) b.classList.add('conseil'); toast('Conseil : ' + B.nomCarte(c).toLowerCase());
   } else if (attente.t === 'enchere') {
-    const a = B.parler(e, 0, rng, K(e) ? { mondes: 40 } : { mondes: 60, ms: 350 });
+    const a = X(e) ? D2.parler(e, 0) : B.parler(e, 0, rng, K(e) ? { mondes: 40 } : { mondes: 60, ms: 350 });
     if (K(e)) toast(a === 'passe' ? 'Conseil : passez.' : a === 'contre' ? 'Conseil : contrez, leur contrat paraît trop haut.' : 'Conseil : annoncez ' + motC(a).replace(' !', '') + '.');
     else toast(a === 'passe' ? 'Conseil : passez, la main est trop juste.' : 'Conseil : prenez à ' + B.NOMS[a] + '.');
   }
@@ -868,7 +889,7 @@ const GESTES = {
   asseoir(d) { const n = nomSaisi(); if (!n) { toast('Écrivez d’abord votre prénom.'); const c = $('#nom'); if (c) c.focus(); return; } envoyer({ a: 'asseoir', s: +d.s, nom: n }); if (dlg.open) dlg.close(); },
   lancer() { envoyer({ a: 'lancer' }); },
   regarder(d) { regarder(d.x); },
-  robotsEn(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) dlg.close(); lancer(base()); },
+  robotsEn(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) dlg.close(); lancer(base(), false, d.d === '1'); },
   salleChoisir(d) { FEN.salleN = d.x | 0; FEN.salleVa = true; FEN.salle(true); },
   salleFiltre(d) { FEN.salleF[d.k === 'p' ? 'p' : 'q'] = +d.x; FEN.salleN = 0; FEN.salle(true); },
   async salleAsseoir(d) {
@@ -949,10 +970,10 @@ document.addEventListener('click', ev => {
     else if (d.v === 'belle') { etat.serie.fin = true; lancer(etat.e && etat.e.cible === 501 ? 1001 : 1501, true); }
     return;
   }
-  if (d.c && t.closest('#main')) {
+  if (d.c && t.closest('#main,#actions')) {
     const e = cur(); if (!e || e.phase !== 'jeu') return;
     if (!attente || attente.t !== 'carte') { return; } /* on ne choisit une carte qu'à son tour : plus de carte choisie d'avance, ni de carte qui part seule (demande du 1er janv. 2027, ça allait trop vite) */
-    const r = B.pourquoi(e.mains[0], e.pli, e.atout, d.c, K(e)); if (r) { toast(r); return; }
+    const r = X(e) ? D2.pourquoi(e, 0, d.c) : B.pourquoi(e.mains[0], e.pli, e.atout, d.c, K(e)); if (r) { toast(r); return; }
     attente.ok(d.c);
   }
 });
