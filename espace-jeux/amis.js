@@ -75,6 +75,8 @@
   const maSalle = () => (!TAROT && J.L && J.L.d && J.L.d.assis && J.L.d.salle ? J.L.d.salle : 0);
   function action(x) {
     if (x.la === false) return '';
+    /* Mon propre pseudo chez un autre : c'est moi sur un autre appareil, pas encore relié. */
+    if (!J.AM && J.etat.pseudo && x.n === J.etat.pseudo) return bt('amiSecret', '', 'C’est moi', 1);
     const t = x.table || '';
     if (t && t !== maTable()) return bt('amiTable', t, 'Rejoindre', 1);
     if (x.salle && x.salle !== maSalle()) { if (x.jeu) return x.oeil ? bt('gensVoir', x.oeil, 'Regarder') : ''; if (!x.plein) return bt('gensSalle', x.salle, 'Rejoindre', 1); }
