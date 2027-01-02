@@ -424,3 +424,4 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 .tapis.duo{--cw:clamp(44px,min(calc(var(--L)*.168),10.4dvh),104px)}.tapis.duo .centre{min-height:calc(var(--ct)*2.5)}
 .tapis.duo .dos{display:none}
 .tapis.duo .centre .c.p-n{--x:calc(var(--ct)*-.56);--y:calc(var(--ct)*-.14)}.tapis.duo .centre .c.p-s{--x:calc(var(--ct)*.56);--y:calc(var(--ct)*.14)}
+.ligneT{grid-template-columns:minmax(0,1fr) 132px 52px}
