@@ -6,6 +6,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import B from '../espace-jeux/belote-moteur.js';
 import D2 from '../espace-jeux/belote-deux.js';
+/* Le tarot a ses propres tables et sa propre salle (table-tarot.js) ; l'espace joueur et les amis restent communs, dans le Salon ci-dessous. */
+import { TableTarot, SalonTarot, routeTarot } from './table-tarot.js';
+export { TableTarot, SalonTarot };
 /* Une table « 1 contre 1 » joue la belote à deux : deux places seulement (0 et 1, celles du moteur), le reste du serveur est le même. */
 const M = t => (t.duo ? D2 : B), nbPl = t => (t.duo ? 2 : 4), libre = t => t.sieges.slice(0, nbPl(t)).indexOf(null);
 
@@ -304,7 +307,7 @@ export class Salon extends DurableObject {
     if (nom && nom !== moi.n && d.op === 'entrer') { const pris = await S.get('ap:' + norme(nom)); if ((pris && pris !== h) || norme(nom).length < 2) note = 'pris'; else { if ((await S.get('ap:' + norme(moi.n))) === h) await S.delete('ap:' + norme(moi.n)); moi.n = nom; } }
     { const np = 'ap:' + norme(moi.n), t = await S.get(np); if (!t) await S.put(np, h); moi.dbl = !!(t && t !== h); } /* un espace d'avant les pseudos uniques prend son pseudo s'il est libre */
     if (!moi.s) moi.s = secret();
-    moi.vu = ici; moi.table = /^[A-Z2-9]{6}$/.test(d.table || '') ? d.table : '';
+    moi.vu = ici; moi.table = /^((T-)?[A-Z2-9]{6}|T-S\d{1,2})$/.test(d.table || '') ? d.table : '';
     const k = /^[A-Z2-9]{6}$/.test(d.code || '') ? await S.get('ac:' + d.code) : d.pseudo ? (await S.get('ap:' + norme(d.pseudo))) || null : null, o = k && k !== h ? await S.get('a:' + k) : null;
     const lier = () => { moi.dem = sans(moi.dem, k); moi.env = sans(moi.env, k); o.dem = sans(o.dem, h); o.env = sans(o.env, h); if (!moi.amis.includes(k)) moi.amis.push(k); if (!o.amis.includes(h)) o.amis.push(h); };
     if (d.op === 'demander') {
@@ -328,6 +331,10 @@ export class Salon extends DurableObject {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : d.op === 'fiche' ? await this.fiche(d) : await this.amis(d)); }
+    /* Pour le tarot : à qui sont ces appareils (empreinte de l'espace), et qui sont leurs amis. Route interne, jamais ouverte au public. */
+    if (url.pathname === '/qui') { const R = []; for (const i of (await req.json()).ids) { if (!i) { R.push(null); continue; } const h = await this.compte(await empreinte(i)), a = await this.ctx.storage.get('a:' + h); R.push({ h, n: a ? a.n : '', amis: a ? a.amis : [], app: a && a.app ? a.app : [] }); } return Response.json(R); }
+    /* Pour le tarot encore : les codes amis de ces joueurs (pour ouvrir leur fiche), ou le joueur d'un code. Route interne elle aussi. */
+    if (url.pathname === '/codes') { const d = await req.json(); if (d.c) return Response.json({ h: (await this.ctx.storage.get('ac:' + d.c)) || '' }); const K = [...new Set(d.hs.filter(Boolean))].slice(0, 128), E = K.length ? await this.ctx.storage.get(K.map(x => 'a:' + x)) : new Map(); return Response.json(d.hs.map(x => { const o = x ? E.get('a:' + x) : null; return o && o.c ? o.c : ''; })); }
     if (url.pathname === '/classement') return Response.json(await this.classement(url.searchParams.get('id') || ''));
     if (url.pathname === '/suivi') {
       const d = await req.json(), T = (await this.ctx.storage.get('tables')) || {};
@@ -382,6 +389,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: Object.assign({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }, h) });
     if (!permis) return json({ erreur: 'origine' }, 403);
     try {
+      if (url.pathname.startsWith('/tarot/')) return await routeTarot(req, env, url, json);
       const sa = /^\/salle\/(\d{1,2})$/.exec(url.pathname);
       if (req.method === 'POST' && (url.pathname === '/creer' || url.pathname === '/hasard' || sa)) {
         if (env.LIMITE && !(await env.LIMITE.limit({ key: req.headers.get('CF-Connecting-IP') || '' })).success) return json({ erreur: 'trop' }, 429);

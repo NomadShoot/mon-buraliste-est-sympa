@@ -3,13 +3,14 @@
    Les chiffres demandent la clé du gérant ; le serveur n'en connaît que l'empreinte (secret EMPREINTE). */
 import PAGE from './page.html';
 const ORIGINES = ['https://monburalisteestsympa.fr', 'https://www.monburalisteestsympa.fr'];
-const PAGES = { '/': 'Accueil', '/boutique.html': 'Boutique', '/tirages/': 'Résultats des tirages', '/espace-jeux/': 'Espace jeux', '/espace-jeux/poker.html': 'Poker', '/espace-jeux/belote.html': 'Belote en ligne', '/confidentialite.html': 'Confidentialité', '/mentions-legales.html': 'Mentions légales' };
+const PAGES = { '/': 'Accueil', '/boutique.html': 'Boutique', '/tirages/': 'Résultats des tirages', '/espace-jeux/': 'Espace jeux', '/espace-jeux/poker.html': 'Poker', '/espace-jeux/belote.html': 'Belote en ligne', '/espace-jeux/tarot.html': 'Tarot en ligne', '/confidentialite.html': 'Confidentialité', '/mentions-legales.html': 'Mentions légales' };
 /* Les jeux montrés au gérant. codes : ce que les pages envoient, avec le détail à afficher. page : compter ses vues comme des ouvertures. */
 const JEUX = [
   { nom: 'Belote en ligne', page: '/espace-jeux/belote.html', codes: { 'belote-ordi': 'contre l’ordinateur', 'belote-amis': 'entre amis', 'belote-hasard': 'au hasard' } },
   { nom: 'Coinche en ligne', codes: { 'coinche-ordi': 'contre l’ordinateur', 'coinche-amis': 'entre amis' } },
+  { nom: 'Tarot en ligne', page: '/espace-jeux/tarot.html', codes: { 'tarot-ordi': 'contre l’ordinateur', 'tarot-amis': 'entre amis', 'tarot-salle': 'dans la salle' } },
   { nom: 'Poker', page: '/espace-jeux/poker.html', codes: { poker: '' } },
-  ...Object.entries({ petanque: 'Pétanque', belote: 'Belote, feuille de scores', coinche: 'Coinche, feuille de scores', flechettes: 'Fléchettes', tarot: 'Tarot', babyfoot: 'Baby-foot', billard: 'Billard', quiz: 'Quiz', libre: 'Autre jeu' }).map(([c, nom]) => ({ nom, codes: { [c]: '' } }))
+  ...Object.entries({ petanque: 'Pétanque', belote: 'Belote, feuille de scores', coinche: 'Coinche, feuille de scores', flechettes: 'Fléchettes', tarot: 'Tarot, feuille de scores', babyfoot: 'Baby-foot', billard: 'Billard', quiz: 'Quiz', libre: 'Autre jeu' }).map(([c, nom]) => ({ nom, codes: { [c]: '' } }))
 ];
 const CODES = new Set(JEUX.flatMap(j => Object.keys(j.codes))), QUOI = ['ouvert', 'partie', 'concours'];
 const ROBOTS = /bot|crawl|spider|slurp|headless|preview|lighthouse|facebookexternalhit|python|curl/i;
@@ -54,7 +55,7 @@ async function chiffres(db) {
   const pages = (await db.prepare("SELECT page, SUM(vues) AS vues FROM vues WHERE jour > date(?, '-30 days') GROUP BY page ORDER BY vues DESC").bind(jour).all()).results;
   const total = (await db.prepare('SELECT COALESCE(SUM(visites), 0) AS n FROM vues').first()).n;
   const lignes = (await db.prepare("SELECT jour, jeu, quoi, n FROM jeux WHERE jour > date(?, '-30 days')").bind(jour).all()).results, debutJeux = (await db.prepare('SELECT MIN(jour) AS d FROM jeux').first()).d;
-  const vues = (await db.prepare("SELECT jour, page, vues FROM vues WHERE jour > date(?, '-30 days') AND page IN ('/espace-jeux/belote.html', '/espace-jeux/poker.html')").bind(jour).all()).results;
+  const vues = (await db.prepare("SELECT jour, page, vues FROM vues WHERE jour > date(?, '-30 days') AND page IN ('/espace-jeux/belote.html', '/espace-jeux/tarot.html', '/espace-jeux/poker.html')").bind(jour).all()).results;
   return { jeux: parJeu(lignes, vues), debutJeux, jour, debut, total, jours, pages: pages.map(p => ({ nom: PAGES[p.page], vues: p.vues })) };
 }
 export default {
