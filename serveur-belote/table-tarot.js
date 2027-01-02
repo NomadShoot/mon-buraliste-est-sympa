@@ -211,6 +211,12 @@ export class SalonTarot extends DurableObject {
   }
   async fetch(req) {
     const url = new URL(req.url), S = this.ctx.storage, lireSalle = async () => { const X = (await S.get('salle')) || {}; for (const k in X) if (perime(X[k])) delete X[k]; return X; };
+    /* Entretien (voir Salon.admin de worker.js) : les lignes du classement du tarot à ce pseudo exact ou à ces espaces ; « supprimer » en garde une copie puis les retire. */
+    if (url.pathname === '/admin') { const d = await req.json(), nom = String(d.pseudo || ''), hs = new Set(d.hs || []), R = {}; if (!nom) return Response.json({ erreur: 'pseudo' });
+      for (const p of ['cl:', 'defi:']) for (const [k, C] of await S.list({ prefix: p })) for (const h in C || {}) if (hs.has(h) || (p === 'cl:' && C[h] && C[h].n === nom)) (R[k] = R[k] || {})[h] = C[h];
+      if (d.op !== 'supprimer') return Response.json({ classements: R });
+      await S.put('sauv:' + new Date().toISOString(), R); for (const k in R) { const C = await S.get(k); if (C) { for (const h in R[k]) delete C[h]; await S.put(k, C); } }
+      return Response.json({ classements: R, fait: true }); }
     if (url.pathname === '/classement') return Response.json(await this.classement(url.searchParams.get('id') || ''));
     if (url.pathname === '/fiche') return Response.json(await this.fiche(url.searchParams.get('c')));
     if (url.pathname === '/suivi') {

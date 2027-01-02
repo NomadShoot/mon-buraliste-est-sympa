@@ -2,7 +2,7 @@
    Chargé après belote.js ou tarot.js : il se sert de leurs outils (etat, sauver, ouvrir, toast, FEN, GESTES, AM, amisAppel…), qui portent le même nom dans les deux.
    - À l'arrivée : les demandes d'amis, qui est là (tous les joueurs qui ont choisi d'être visibles), un bouton par personne.
    - Amis en un geste : un lien d'invitation (#inv=…) qui rend amis d'un toucher, un QR code, « + Ami » sur un joueur en ligne.
-   - L'espace joueur se crée tout seul au premier geste en ligne. Relier un appareil : un QR code ou un lien (#moi=…). */
+   - L'espace joueur se crée tout seul au premier geste en ligne. Relier ses appareils : un code à copier ici et à coller là-bas, un lien (#moi=…) ou un QR code. */
 (() => {
   'use strict';
   const J = window.MonJeu; if (!J) return;
@@ -75,6 +75,8 @@
   const maSalle = () => (!TAROT && J.L && J.L.d && J.L.d.assis && J.L.d.salle ? J.L.d.salle : 0);
   function action(x) {
     if (x.la === false) return '';
+    /* Mon propre pseudo chez un autre : c'est moi sur un autre appareil, pas encore relié. */
+    if (!J.AM && J.etat.pseudo && x.n === J.etat.pseudo) return bt('amiSecret', '', 'C’est moi', 1);
     const t = x.table || '';
     if (t && t !== maTable()) return bt('amiTable', t, 'Rejoindre', 1);
     if (x.salle && x.salle !== maSalle()) { if (x.jeu) return x.oeil ? bt('gensVoir', x.oeil, 'Regarder') : ''; if (!x.plein) return bt('gensSalle', x.salle, 'Rejoindre', 1); }
@@ -95,7 +97,7 @@
   /* ---------- l'écran d'arrivée ---------- */
   function arrivee() {
     const f = voile.querySelector('.fiche'), cj = f && f.querySelector('.carteJ'); if (!cj || $('#arrA')) return;
-    const ba = cj.querySelector('#bAmis'); if (ba) ba.remove();
+    const ba = cj.querySelector('#bAmis'); if (ba) { ba.removeAttribute('id'); ba.dataset.m = 'relier'; ba.textContent = 'Mes appareils'; ba.parentNode.appendChild(ba); }
     const g = cj.querySelector('#accGrade'); if (g && !J.etat.ami) g.textContent = '';
     cj.querySelector('.qui').insertAdjacentHTML('beforeend', '<button type="button" class="vis" id="visL" data-m="visible" hidden></button>');
     const pile = f.querySelector('.pile');
@@ -157,6 +159,22 @@
     ouvrir('Qui me voit ?', `<p>${J.etat.vis ? 'Vous apparaissez dans « Qui est là ? » : les joueurs en ligne voient votre pseudo, votre image et la table où vous jouez.' : 'Vous êtes invisible : seuls vos amis vous voient en ligne.'}</p><div class="pile">${J.etat.vis ? '<button type="button" class="b" data-o="visNon">Me rendre invisible</button>' : '<button type="button" class="b or" data-o="visOui">Apparaître en ligne</button>'}<button type="button" class="b" data-m="fermer">Fermer</button></div><p class="soft petit">Vos amis vous voient toujours. La voix reste entre amis.</p>`);
   };
 
+  /* Relier ses appareils. Sur un même téléphone, Safari, Snapchat et l'icône de l'écran d'accueil ont chacun leur mémoire : un code à copier ici, à coller là-bas. */
+  const lireCode = t => { const m = /([A-Za-z2-9]{6})-([A-Za-z0-9]{6,12})/.exec(String(t || '')); return m ? { c: m[1].toUpperCase(), s: m[2].toUpperCase() } : null; };
+  function relierDemande(k) {
+    if (!J.etat.ami) { GESTES.relierOui(k); return; }
+    if (J.AM && J.AM.code === k.c) { toast('C’est le code de cet appareil : collez-le dans l’autre navigateur.', 5000); return; }
+    ouvrir('Relier cet appareil', `<p>Retrouver ici votre autre espace joueur, avec ses amis, ses points et ses trophées ?</p><p class="soft petit">L’espace ouvert ici (${esc(J.etat.nom || '')}) est remplacé : ses points rejoignent l’autre, sa liste d’amis est effacée.</p><div class="pile"><button type="button" class="b or" data-o="relierOui" data-c="${k.c}" data-s="${k.s}">Oui, relier cet appareil</button><button type="button" class="b" data-m="relier">Non</button></div>`);
+  }
+  FEN.relier = async function () {
+    let code = '';
+    if (J.etat.ami) { ouvrir('Mes appareils', '<p class="soft">Un instant…</p>'); const d = await J.amisAppel('secret'); if (d && d.secret && d.code) code = d.code + '-' + d.secret; if (!dlg.open) return; }
+    const donner = code ? `<div class="relierA"><h3>Emporter cet espace ailleurs</h3><p>Vos points et vos amis sont ici ? Copiez ce code, puis collez-le dans l’autre navigateur.</p><p class="codeL">${code}</p><button type="button" class="b or" data-o="relierCopier" data-x="${code}">Copier mon code</button><div class="rang3"><button type="button" class="raz" data-o="relierLien" data-x="${code}">Envoyer le lien</button><button type="button" class="raz" data-o="relierQR" data-x="${code}">QR code pour un autre téléphone</button></div></div>` : '';
+    const prendre = `<div class="relierA"><h3>Retrouver ici mon espace</h3><p>Vos points sont dans un autre navigateur ? Là-bas, touchez « Mes appareils » puis « Copier mon code ». Revenez ici et collez-le.</p><form class="pile" id="fRelier"><div class="colle"><input type="text" id="codeR" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Mon code" aria-label="Mon code"><button type="button" class="b" data-o="relierColler">Coller</button></div><button class="b${code ? '' : ' or'}">Relier cet appareil</button></form></div>`;
+    ouvrir('Mes appareils', `<p class="soft">Sur un même téléphone, Safari, Snapchat et l’icône de l’écran d’accueil ont chacun leur mémoire. Reliez-les pour avoir partout le même espace joueur.</p>${code ? donner + prendre : prendre}<p class="soft petit">Gardez votre code pour vous : il donne accès à votre espace. ${J.AM && J.AM.app > 1 ? J.AM.app + ' appareils sont reliés.' : ''}</p>`);
+  };
+  FEN.reprendre = FEN.relier;
+
   /* ---------- les gestes ---------- */
   const partager = (titre, texte, url, copie) => { if (navigator.share) navigator.share({ title: titre, text: texte, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(texte + ' ' + url).then(() => toast(copie), () => toast(url, 6000)); else toast(url, 6000); };
   const lienAmi = () => location.origin + location.pathname + '#inv=' + J.AM.lien;
@@ -192,22 +210,20 @@
       if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); else if (r && J.AM) FEN.amis(true);
     },
     invSans(d) { if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); },
-    /* Relier un appareil : un QR code ou un lien, plus besoin de taper le pseudo et le code secret. */
-    async amiSecret() {
-      const d = await J.amisAppel('secret'); if (!d || !d.secret) { toast('Le serveur de jeu ne répond pas.'); return; }
-      const u = location.origin + location.pathname + '#moi=' + encodeURIComponent(d.nom) + '~' + d.secret, s = await qr(u);
-      ouvrir('Relier un appareil', `<p>Pour retrouver vos amis, vos points et vos trophées sur un autre téléphone ou un ordinateur : visez ce QR code avec son appareil photo.</p><div class="qrA">${s}</div>
-        <p class="soft petit">Sur le même téléphone (Safari, l’icône de l’écran d’J.accueil, Snapchat), chacun garde sa mémoire : ouvrez-y le jeu, « Mon espace joueur », « J’ai déjà un espace joueur », puis tapez votre pseudo et ce code secret.</p>
-        <div class="moncode"><span>Code secret<b>${esc(d.secret)}</b></span></div>
-        <p class="soft petit">Gardez ce code et ce QR code pour vous : ils donnent accès à votre espace. ${J.AM && J.AM.app > 1 ? J.AM.app + ' appareils sont reliés.' : ''}</p><button type="button" class="b" data-m="copains">Retour</button>`);
-    },
+    /* Relier ses appareils : un code à copier d'un côté, à coller de l'autre. */
+    amiSecret() { FEN.relier(); },
+    relierCopier(d) { const fin = () => toast('Code copié. Ouvrez le jeu dans l’autre navigateur, touchez « Mes appareils », puis « Coller ».', 7000); if (navigator.clipboard) navigator.clipboard.writeText(d.x).then(fin, () => toast('Appuyez longuement sur le code pour le copier.', 5000)); else toast('Appuyez longuement sur le code pour le copier.', 5000); },
+    relierLien(d) { partager('Mon espace joueur', 'Mon espace joueur du bar, à ouvrir sur mon autre appareil (à garder pour moi) :', location.origin + location.pathname + '#moi=' + d.x, 'Lien copié : ouvrez-le sur l’autre appareil.'); },
+    async relierQR(d) { const s = await qr(location.origin + location.pathname + '#moi=' + d.x); ouvrir('Relier un autre téléphone', `<p>Visez ce QR code avec l’appareil photo de l’autre téléphone ou de la tablette.</p><div class="qrA">${s}</div><p class="soft petit">Gardez-le pour vous : il donne accès à votre espace.</p><button type="button" class="b or" data-m="relier">Retour</button>`); },
+    async relierColler() { const c = $('#codeR'); try { const t = await navigator.clipboard.readText(); if (c && t) c.value = t.trim().slice(0, 200); } catch (e) { toast('Appuyez longuement dans la case, puis « Coller ».', 5000); if (c) c.focus(); } },
     async relierOui(d) {
-      const r = await brut('reprendre', { pseudo: d.p, secret: d.s });
-      if (!r || r.erreur || r.absent) { toast(r && r.erreur === 'trop' ? 'Trop d’essais. Réessayez dans une minute.' : r && r.erreur === 'plein' ? ERR.plein : 'Ce lien ne marche plus. Rouvrez « Relier un appareil » sur l’autre appareil.', 5000); return; }
-      J.AM = r; J.etat.ami = true; J.etat.nom = r.nom; J.etat.nomAuto = 0; if (r.img !== undefined) J.etat.img = imgOk(r.img | 0); if (r.vis !== undefined) J.etat.vis = r.vis ? 1 : 0; sauver(); amisVeille(); if (dlg.open) dlg.close(); J.accueil(); toast('Bon retour, ' + r.nom + ' !');
+      const r = await brut('reprendre', d.c ? { code: d.c, secret: d.s } : { pseudo: d.p, secret: d.s });
+      if (!r || r.erreur || r.absent) { toast(r && r.erreur === 'trop' ? 'Trop d’essais. Réessayez dans une minute.' : r && r.erreur === 'plein' ? ERR.plein : 'Ce code ne marche pas. Recopiez-le depuis « Mes appareils », là où vous avez vos points.', 6000); return; }
+      J.AM = r; J.etat.ami = true; J.etat.nom = r.nom; J.etat.nomAuto = 0; if (r.img !== undefined) J.etat.img = imgOk(r.img | 0); if (r.vis !== undefined) J.etat.vis = r.vis ? 1 : 0; sauver(); amisVeille(); if (dlg.open) dlg.close(); J.accueil(); toast('Bon retour, ' + r.nom + ' ! Vos amis et vos points sont ici aussi.', 5000);
     },
   });
   document.addEventListener('submit', ev => {
+    if (ev.target.id === 'fRelier') { ev.preventDefault(); const k = lireCode($('#codeR').value); if (!k) { toast('Ce n’est pas un code : il ressemble à ABC234-XYZ2345678.', 5000); return; } relierDemande(k); return; }
     if (ev.target.id !== 'fAmi2') return; ev.preventDefault();
     const c = $('#pseudoAmi2').value.trim(); if (c.length < 2) { toast('Écrivez le pseudo de votre ami.'); return; }
     assurer().then(ok => { if (ok) J.amisAppel('demander', { pseudo: c }).then(() => FEN.amis(true)); });
@@ -223,13 +239,9 @@
       <div class="pile"><button type="button" class="b or" data-o="invAmi" data-x="${esc(jeton)}" data-t="${esc(table || '')}">${table ? 'Devenir amis et rejoindre sa table' : 'Devenir amis'}</button><button type="button" class="b" data-o="invSans" data-t="${esc(table || '')}">${table ? 'Rejoindre sans devenir amis' : 'Non merci'}</button></div>
       ${J.etat.ami ? '' : '<button type="button" class="raz" data-m="reprendre">J’ai déjà un espace joueur sur un autre appareil</button>'}`);
   }
-  const H = location.hash, inv = /^#(?:t=([A-Za-z0-9]{6})&)?inv=([A-Za-z0-9]{12})$/.exec(H), moi = /^#moi=([^~]{2,60})~([A-Za-z0-9]{6,12})$/.exec(H);
+  const H = location.hash, inv = /^#(?:t=([A-Za-z0-9]{6})&)?inv=([A-Za-z0-9]{12})$/.exec(H), moi = /^#moi=/.test(H) ? lireCode(H.slice(5)) : null;
   if (inv || moi) history.replaceState(null, '', location.pathname);
   if ($('.carteJ')) arrivee();
   if (inv) invitation(inv[2].toUpperCase(), inv[1] ? inv[1].toUpperCase() : '');
-  else if (moi) {
-    let p = ''; try { p = decodeURIComponent(moi[1]); } catch (e) {}
-    if (J.etat.ami && J.etat.nom === p) toast('Cet appareil est déjà relié à ' + p + '.');
-    else if (p) ouvrir('Relier cet appareil', `<p>Retrouver ici l’espace joueur de <b>${esc(p)}</b> : ses amis, ses points et ses trophées ?</p>${J.etat.ami ? `<p class="soft petit">L’espace ouvert sur cet appareil (${esc(J.etat.nom || '')}) est remplacé : ses points rejoignent ceux de ${esc(p)}, sa liste d’amis est effacée.</p>` : ''}<div class="pile"><button type="button" class="b or" data-o="relierOui" data-p="${esc(p)}" data-s="${esc(moi[2].toUpperCase())}">Oui, relier cet appareil</button><button type="button" class="b" data-m="fermer">Non</button></div>`);
-  }
+  else if (moi) { if (J.etat.ami) relierDemande(moi); else ouvrir('Relier cet appareil', `<p>Retrouver ici votre espace joueur, avec vos amis, vos points et vos trophées ?</p><div class="pile"><button type="button" class="b or" data-o="relierOui" data-c="${moi.c}" data-s="${moi.s}">Oui, relier cet appareil</button><button type="button" class="b" data-m="fermer">Non</button></div>`); }
 })();
