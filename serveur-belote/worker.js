@@ -293,7 +293,7 @@ export class Salon extends DurableObject {
   /* Espace joueur : un pseudo ne va qu'à une personne (« ap:<pseudo sans accent ni majuscule> »). Un code secret, choisi par le serveur, sert à reprendre son espace sur un autre appareil. */
   async compte(h) { return (await this.ctx.storage.get('ad:' + h)) || h; } /* un appareil relié renvoie à l'espace de son joueur */
   async reprendre(d) {
-    const S = this.ctx.storage, h2 = await empreinte(d.id), H = await S.get('ap:' + norme(d.pseudo)), o = H ? await S.get('a:' + H) : null;
+    const S = this.ctx.storage, h2 = await empreinte(d.id), H = /^[A-Z2-9]{6}$/.test(d.code || '') ? await S.get('ac:' + d.code) : await S.get('ap:' + norme(d.pseudo)) /* par le code de liaison (code ami + code secret), ou à l'ancienne par le pseudo */, o = H ? await S.get('a:' + H) : null;
     if (!o || !o.s || o.s !== String(d.secret || '').toUpperCase()) return { erreur: 'faux' };
     if ((await this.compte(h2)) !== H) {
       if ((o.app || []).length >= 8) return { erreur: 'plein' };
@@ -375,8 +375,28 @@ export class Salon extends DurableObject {
       R.push({ c: a.c, n: a.n, i: a.i, ami, env: !!moi && moi.env.includes(x), dem: !!moi && moi.dem.includes(x), table: ami || pub ? a.table : '', prive: !ami && !pub && !!a.table, tarot: /^T-/.test(a.table || ''), salle: w ? w.n : 0, jeu: w ? w.jeu : false, plein: w ? w.plein : false, oeil: w ? w.oeil : '' }); }
     return { n: K.length, occ, l: R.sort((a, b) => b.ami - a.ami || a.n.localeCompare(b.n)) };
   }
+  /* Entretien (route /admin, secret du propriétaire) : les espaces joueur dont le pseudo est exactement celui demandé, et les lignes de classement à ce nom ou à ces espaces.
+     « supprimer » en garde d'abord une copie entière sous la clé « sauv:<date> », puis les retire comme le ferait « Tout effacer ». */
+  async admin(d) {
+    const S = this.ctx.storage, nom = String(d.pseudo || ''), R = { espaces: {}, classements: {} }, sans = (A, x) => (A || []).filter(y => y !== x); if (!nom) return { erreur: 'pseudo' };
+    for (const [k, o] of await S.list({ prefix: 'a:' })) if (o && o.n === nom) R.espaces[k.slice(2)] = o;
+    for (const p of ['cl:', 'defi:']) for (const [k, C] of await S.list({ prefix: p })) for (const h in C || {}) if (R.espaces[h] || (p === 'cl:' && C[h] && C[h].n === nom)) (R.classements[k] = R.classements[k] || {})[h] = C[h];
+    R.pseudo = (await S.get('ap:' + norme(nom))) || '';
+    if (d.op !== 'supprimer') return R;
+    await S.put('sauv:' + new Date().toISOString(), R);
+    for (const h in R.espaces) { const o = R.espaces[h];
+      for (const x of o.app || []) await S.delete('ad:' + x);
+      for (const k of new Set([].concat(o.amis || [], o.dem || [], o.env || []))) { const f = await S.get('a:' + k); if (f) { f.amis = sans(f.amis, h); f.dem = sans(f.dem, h); f.env = sans(f.env, h); await S.put('a:' + k, f); } }
+      if ((await S.get('ap:' + norme(o.n))) === h) await S.delete('ap:' + norme(o.n));
+      await S.delete(['a:' + h, 'ac:' + o.c].concat(o.li ? ['al:' + o.li] : []));
+    }
+    const LA = (await S.get('la')) || {}; let ch = false; for (const h in R.espaces) if (LA[h]) { delete LA[h]; ch = true; } if (ch) await S.put('la', LA);
+    for (const k in R.classements) { const C = await S.get(k); if (C) { for (const h in R.classements[k]) delete C[h]; await S.put(k, C); } }
+    return Object.assign(R, { fait: true, libre: !(await S.get('ap:' + norme(nom))) });
+  }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/admin') return Response.json(await this.admin(await req.json()));
     if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : d.op === 'fiche' ? await this.fiche(d) : d.op === 'chez' ? await this.chez(d) : await this.amis(d)); }
     /* Pour le tarot : à qui sont ces appareils (empreinte de l'espace), et qui sont leurs amis. Route interne, jamais ouverte au public. */
     if (url.pathname === '/qui') { const R = []; for (const i of (await req.json()).ids) { if (!i) { R.push(null); continue; } const h = await this.compte(await empreinte(i)), a = await this.ctx.storage.get('a:' + h); R.push({ h, n: a ? a.n : '', amis: a ? a.amis : [], app: a && a.app ? a.app : [] }); } return Response.json(R); }
@@ -436,6 +456,14 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: Object.assign({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }, h) });
     if (!permis) return json({ erreur: 'origine' }, 403);
     try {
+      /* Entretien, réservé au propriétaire du site : il faut le secret ADMIN du Worker (jamais dans le dépôt). Sans secret posé, l'adresse n'existe pas. */
+      if (url.pathname === '/admin') {
+        const cle = req.headers.get('X-Admin') || ''; if (req.method !== 'POST' || !env.ADMIN || env.ADMIN.length < 30 || cle !== env.ADMIN) return json({ erreur: 'introuvable' }, 404);
+        const d = await req.json(), q = { pseudo: String(d.pseudo || ''), op: d.op === 'supprimer' ? 'supprimer' : 'voir' };
+        const b = await (await env.SALON.get(env.SALON.idFromName('salon')).fetch('https://salon/admin', { method: 'POST', body: JSON.stringify(q) })).json();
+        const t = await (await env.SALON_TAROT.get(env.SALON_TAROT.idFromName('salon')).fetch('https://salon/admin', { method: 'POST', body: JSON.stringify(Object.assign({ hs: Object.keys(b.espaces || {}) }, q)) })).json();
+        return json({ belote: b, tarot: t });
+      }
       if (url.pathname.startsWith('/tarot/')) return await routeTarot(req, env, url, json);
       const sa = /^\/salle\/(\d{1,2})$/.exec(url.pathname);
       if (req.method === 'POST' && (url.pathname === '/creer' || url.pathname === '/hasard' || sa)) {

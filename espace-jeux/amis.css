@@ -1,6 +1,5 @@
 /* L'écran d'arrivée connecté et les amis : commun à la belote, à la coinche et au tarot (amis.js). */
 body.arrivee #score{visibility:hidden}
-.carteJ .racc{grid-template-columns:repeat(2,minmax(0,1fr))}
 .carteJ .vis{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#14553a;font-weight:600}
 .carteJ .vis i{width:9px;height:9px;border-radius:50%;background:#25a866;box-shadow:0 0 0 3px rgba(37,168,102,.22)}
 .carteJ .vis.non{color:var(--soft)}.carteJ .vis.non i{background:#c9beb2;box-shadow:none}
@@ -36,7 +35,7 @@ body.arrivee #score{visibility:hidden}
 .pile.jouer3 .b.or{display:grid;gap:4px;justify-items:center;align-content:center;min-height:92px;padding:8px 4px;border-radius:16px;font-size:13.5px;line-height:1.15;white-space:normal}
 .pile.jouer3 .b.or svg{width:30px;height:30px;fill:none;stroke:#7a0104;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pile.jouer3 .b.or small{font-weight:500;font-size:11.5px;line-height:1.2;color:#6b4a12;text-shadow:none}
-.carteJ .racc button{min-height:38px}
+.carteJ .racc button{min-height:38px;font-size:13.5px;padding:0 2px}
 .carteJ button.vis{justify-self:start;padding:0;border:0;background:none;font-family:inherit;cursor:pointer}
 #arrA{width:100%;display:grid;gap:12px}
 #arrA:empty{display:none}
@@ -57,3 +56,10 @@ body.arrivee #score{visibility:hidden}
 .invA{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left}
 .invA .av{width:56px;height:56px;margin:0;opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 4.5px #f0c465}
 .invA p{margin:0;font-size:16px;line-height:1.35}
+.relierA{display:grid;gap:9px;text-align:left;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.relierA h3{margin:0;font:600 16px/1.2 var(--tit);color:var(--bd2)}
+.relierA p{margin:0;font-size:13.5px;line-height:1.4}
+.relierA .codeL{margin:0;padding:9px 6px;border-radius:12px;background:#fff8e2;box-shadow:inset 0 0 0 1.5px #e3c77c;text-align:center;font:700 17px/1.2 "Barlow Condensed","Work Sans",sans-serif;letter-spacing:.08em;color:var(--bd2);-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}
+.relierA .colle{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.relierA .colle input{min-width:0;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px #d9cabb;font:600 16px/1 inherit;font-family:inherit;text-transform:uppercase}
+.relierA .colle input::placeholder{text-transform:none;font-weight:400}
