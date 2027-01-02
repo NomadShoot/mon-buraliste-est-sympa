@@ -21,17 +21,19 @@
   };
 
   /* ---------- le serveur ---------- */
+  let COURRIER = false; /* le serveur sait-il envoyer un e-mail pour un mot de passe oublié ? */
   async function brut(op, x) {
     try {
       const r = await fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify(Object.assign({ id: monId(), op: op || '', nom: J.etat.nom || '', table: maTable() }, reglages(), x)) });
       if (r.status === 429) return { erreur: 'trop' };
-      return await r.json();
+      const R = await r.json(); if (R && R.courrier !== undefined) COURRIER = !!R.courrier; return R;
     } catch (e) { return null; }
   }
   /* Chaque passage dit aussi si le joueur veut être visible, et son image ; au retour, on redessine ce qui est affiché. */
   const appel0 = J.amisAppel;
   J.amisAppel = async function (op, x) {
     const d = await appel0(op, Object.assign(reglages(), x));
+    if (d && d.courrier !== undefined) COURRIER = !!d.courrier;
     if (d && d.absent && d.gens) SEULS = d.gens;
     if (d && !d.absent && J.etat.vis === undefined && d.vis !== undefined) { J.etat.vis = d.vis ? 1 : 0; sauver(); } /* réglage déjà choisi sur un autre appareil */
     if (d && d.neuf && d.neuf.length) toast(d.neuf.join(', ') + (d.neuf.length > 1 ? ' ont accepté : vous êtes amis.' : ' a accepté : vous êtes amis.'), 5000);
@@ -190,20 +192,23 @@
     const v = garde(); if (v) invitation(v.j, v.t, v.c);
   }
   FEN.inscription = function () {
-    if (J.etat.ami && !J.etat.nomAuto) { ouvrir('Ajouter un mot de passe', `<p>Avec un mot de passe, vous retrouvez vos points et vos amis sur tous vos appareils : même pseudo, même mot de passe.</p><form class="pile" id="fCompteC"><label class="champ"><span>Mon pseudo</span><input type="text" id="cNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(J.etat.nom || '')}"></label>${cMdp('cMdp', 'Mon mot de passe (6 caractères au moins)', 'new-password')}${VOIR}<button class="b or">Enregistrer</button></form><p class="soft petit">Notez-le : sans adresse e-mail, un mot de passe oublié ne se retrouve pas tout seul.</p>`); return; }
-    ouvrir('Créer mon compte', `<p>Un pseudo et un mot de passe, les mêmes sur votre téléphone, votre ordinateur et dans Snap. Vos points et vos amis vous suivent partout.</p><form class="pile" id="fCompteC"><label class="champ"><span>Mon pseudo</span><input type="text" id="cNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(nomMoi())}"></label>${cMdp('cMdp', 'Mon mot de passe (6 caractères au moins)', 'new-password')}${VOIR}<button class="b or">Créer mon compte</button></form><button type="button" class="raz" data-m="connexion">J’ai déjà un compte : me connecter</button><p class="soft petit">Pas d’adresse e-mail à donner. Notez votre mot de passe : oublié, il ne se retrouve pas tout seul.</p>`);
+    if (J.etat.ami && !J.etat.nomAuto) { ouvrir('Ajouter un mot de passe', `<p>Avec un mot de passe, vous retrouvez vos points et vos amis sur tous vos appareils : même pseudo, même mot de passe.</p><form class="pile" id="fCompteC"><label class="champ"><span>Mon pseudo</span><input type="text" id="cNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(J.etat.nom || '')}"></label>${cMdp('cMdp', 'Mon mot de passe (6 caractères au moins)', 'new-password')}${VOIR}${COURRIER ? '<label class="champ"><span>Mon adresse e-mail (facultatif)</span><input type="email" id="cMel" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none"></label><p class="soft petit">Elle sert seulement à retrouver un mot de passe oublié.</p>' : ''}<button class="b or">Enregistrer</button></form>${COURRIER ? '' : '<p class="soft petit">Notez-le : un mot de passe oublié ne se retrouve pas tout seul.</p>'}`); return; }
+    ouvrir('Créer mon compte', `<p>Un pseudo et un mot de passe, les mêmes sur votre téléphone, votre ordinateur et dans Snap. Vos points et vos amis vous suivent partout.</p><form class="pile" id="fCompteC"><label class="champ"><span>Mon pseudo</span><input type="text" id="cNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(nomMoi())}"></label>${cMdp('cMdp', 'Mon mot de passe (6 caractères au moins)', 'new-password')}${VOIR}${COURRIER ? '<label class="champ"><span>Mon adresse e-mail (facultatif)</span><input type="email" id="cMel" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none"></label><p class="soft petit">Elle sert seulement à retrouver un mot de passe oublié.</p>' : ''}<button class="b or">Créer mon compte</button></form><button type="button" class="raz" data-m="connexion">J’ai déjà un compte : me connecter</button>${COURRIER ? '' : '<p class="soft petit">Pas d’adresse e-mail à donner. Notez votre mot de passe : oublié, il ne se retrouve pas tout seul.</p>'}`);
   };
   FEN.connexion = function () {
-    ouvrir('Se connecter', `<p>Entrez le pseudo et le mot de passe de votre compte : vos points et vos amis arrivent ici.</p>${J.etat.ami ? `<p class="soft petit">Ce qui est ouvert ici (${esc(J.etat.nom || '')}) est remplacé : ses points rejoignent votre compte, sa liste d’amis est effacée.</p>` : ''}<form class="pile" id="fCompteE"><label class="champ"><span>Mon pseudo</span><input type="text" id="eNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(nomMoi())}"></label>${cMdp('eMdp', 'Mon mot de passe', 'current-password')}${VOIR}<button class="b or">Se connecter</button></form>${J.etat.ami && !J.etat.nomAuto ? '' : '<button type="button" class="raz" data-m="inscription">Pas encore de compte : en créer un</button>'}`);
+    ouvrir('Se connecter', `<p>Entrez le pseudo et le mot de passe de votre compte : vos points et vos amis arrivent ici.</p>${J.etat.ami ? `<p class="soft petit">Ce qui est ouvert ici (${esc(J.etat.nom || '')}) est remplacé : ses points rejoignent votre compte, sa liste d’amis est effacée.</p>` : ''}<form class="pile" id="fCompteE"><label class="champ"><span>Mon pseudo</span><input type="text" id="eNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(nomMoi())}"></label>${cMdp('eMdp', 'Mon mot de passe', 'current-password')}${VOIR}<button class="b or">Se connecter</button></form>${COURRIER ? '<button type="button" class="raz" data-m="oubli">Mot de passe oublié ?</button>' : ''}${J.etat.ami && !J.etat.nomAuto ? '' : '<button type="button" class="raz" data-m="inscription">Pas encore de compte : en créer un</button>'}`);
   };
   FEN.compte = async function () {
     if (!J.etat.ami) { FEN.inscription(); return; }
     if (!J.AM) { ouvrir('Mon compte', '<p class="soft">Un instant…</p>'); await J.amisAppel(); if (!dlg.open) return; }
     if (!J.AM) { ouvrir('Mon compte', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
     if (!J.AM.mdp) { FEN.inscription(); return; }
-    ouvrir('Mon compte', `<p>Vous êtes connecté : <b>${esc(J.AM.nom)}</b>.</p><p class="soft">Sur un autre appareil ou dans un autre navigateur, touchez « Se connecter » et entrez le même pseudo et le même mot de passe.</p><div class="pile"><button type="button" class="b" data-m="mdpChanger">Changer mon mot de passe</button><button type="button" class="b" data-o="compteQuitter">Me déconnecter de cet appareil</button></div>`);
+    ouvrir('Mon compte', `<p>Vous êtes connecté : <b>${esc(J.AM.nom)}</b>.</p><p class="soft">Sur un autre appareil ou dans un autre navigateur, touchez « Se connecter » et entrez le même pseudo et le même mot de passe.</p>${COURRIER ? `<p class="soft">Adresse e-mail pour un mot de passe oublié : <b>${J.AM.mel ? esc(J.AM.mel) : 'aucune'}</b>.</p>` : ''}<div class="pile"><button type="button" class="b" data-m="mdpChanger">Changer mon mot de passe</button>${COURRIER ? `<button type="button" class="b" data-m="melChanger">${J.AM.mel ? 'Changer mon adresse e-mail' : 'Ajouter une adresse e-mail'}</button>` : ''}<button type="button" class="b" data-o="compteQuitter">Me déconnecter de cet appareil</button></div>`);
   };
   FEN.mdpChanger = function () { ouvrir('Changer mon mot de passe', `<form class="pile" id="fMdp"><input type="text" autocomplete="username" value="${esc(J.etat.nom || '')}" hidden>${cMdp('aMdp', 'Mon mot de passe actuel', 'current-password')}${cMdp('nMdp', 'Le nouveau (6 caractères au moins)', 'new-password')}${VOIR}<button class="b or">Changer</button></form>`); };
+  FEN.melChanger = function () { ouvrir('Mon adresse e-mail', `<p>Elle sert seulement à vous envoyer un lien si vous oubliez votre mot de passe. Laissez la case vide pour la retirer.</p><form class="pile" id="fMel"><input type="text" autocomplete="username" value="${esc(J.etat.nom || '')}" hidden><label class="champ"><span>Mon adresse e-mail</span><input type="email" id="mMel" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none"></label>${cMdp('mMdp', 'Mon mot de passe, pour confirmer', 'current-password')}<button class="b or">Enregistrer</button></form>`); };
+  FEN.oubli = function () { ouvrir('Mot de passe oublié', `<p>Écrivez votre pseudo. Si votre compte a une adresse e-mail, nous y envoyons un lien pour choisir un nouveau mot de passe.</p><form class="pile" id="fOubli"><label class="champ"><span>Mon pseudo</span><input type="text" id="oNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(nomMoi())}"></label><button class="b or">Recevoir le lien</button></form><p class="soft petit">Pas d’adresse sur votre compte ? Passez au bar ou écrivez-nous : contact@monburalisteestsympa.fr.</p>`); };
+  const nouveauMdp = j => ouvrir('Nouveau mot de passe', `<p>Choisissez votre nouveau mot de passe. Vous serez connecté ici tout de suite après.</p><form class="pile" id="fNouv" data-j="${esc(j)}">${cMdp('vMdp', 'Mon nouveau mot de passe (6 caractères au moins)', 'new-password')}${VOIR}<button class="b or">Enregistrer</button></form>`);
   FEN.relier = FEN.compte; FEN.reprendre = FEN.connexion;
   document.addEventListener('change', ev => { if (ev.target.id === 'voirM') document.querySelectorAll('input.mdpC').forEach(i => { i.type = ev.target.checked ? 'text' : 'password'; }); });
 
@@ -262,17 +267,29 @@
   });
   document.addEventListener('submit', async ev => {
     const id = ev.target.id;
-    if (id === 'fCompteC' || id === 'fCompteE' || id === 'fMdp') {
+    if (id === 'fCompteC' || id === 'fCompteE' || id === 'fMdp' || id === 'fMel' || id === 'fOubli' || id === 'fNouv') {
       ev.preventDefault(); const bt = ev.target.querySelector('button.b'); if (bt.disabled) return; bt.disabled = true;
       try {
         if (id === 'fCompteC') {
           const nom = $('#cNom').value.trim(), mdp = $('#cMdp').value; if (nom.length < 2) { toast('Écrivez un pseudo.'); return; } if (mdp.length < 6) { dire({ erreur: 'mdpCourt' }); return; }
-          const avait = J.etat.ami, r = await brut('inscrire', { nom, mdp }); if (!r || r.erreur || r.absent) { dire(r); return; }
+          const avait = J.etat.ami; const mel = $('#cMel') ? $('#cMel').value.trim() : ''; if (mel && !/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mel)) { toast('Cette adresse e-mail n’a pas l’air complète.', 5000); return; }
+          const r = await brut('inscrire', mel ? { nom, mdp, mel } : { nom, mdp }); if (!r || r.erreur || r.absent) { dire(r); return; }
           ouvert(r, avait && !J.etat.nomAuto ? 'Mot de passe enregistré. Connectez-vous avec sur vos autres appareils.' : 'Bienvenue, ' + r.nom + ' ! Votre compte est créé.');
         } else if (id === 'fCompteE') {
           const pseudo = $('#eNom').value.trim(), mdp = $('#eMdp').value; if (!pseudo || !mdp) { toast('Écrivez votre pseudo et votre mot de passe.'); return; }
           const r = await brut('connecter', { pseudo, mdp }); if (!r || r.erreur || r.absent) { dire(r); return; }
           ouvert(r, 'Bon retour, ' + r.nom + ' ! Vos amis et vos points sont ici aussi.');
+        } else if (id === 'fMel') {
+          const r = await brut('mel', { mel: $('#mMel').value.trim(), mdp: $('#mMdp').value }); if (!r || r.erreur || r.absent) { toast(r && r.erreur === 'faux' ? 'Le mot de passe n’est pas le bon.' : r && r.erreur === 'mel' ? 'Cette adresse e-mail n’a pas l’air complète.' : ERRC[r && r.erreur] || 'Le serveur de jeu ne répond pas. Réessayez dans un instant.', 5000); return; }
+          J.AM = r; FEN.compte(); toast(r.mel ? 'Adresse e-mail enregistrée.' : 'Adresse e-mail retirée.', 4500);
+        } else if (id === 'fOubli') {
+          const pseudo = $('#oNom').value.trim(); if (!pseudo) { toast('Écrivez votre pseudo.'); return; }
+          const r = await brut('oubli', { pseudo }); if (!r || r.erreur) { dire(r); return; }
+          ouvrir('Regardez vos e-mails', '<p>Si ce compte a une adresse e-mail, un message vient de partir. Ouvrez le lien qu’il contient dans les 30 minutes.</p><p class="soft petit">Rien reçu ? Regardez dans les courriers indésirables. Sans adresse sur le compte, passez au bar ou écrivez-nous : contact@monburalisteestsympa.fr.</p><div class="pile"><button type="button" class="b" data-m="fermer">D’accord</button></div>');
+        } else if (id === 'fNouv') {
+          const mdp = $('#vMdp').value; if (mdp.length < 6) { dire({ erreur: 'mdpCourt' }); return; }
+          const r = await brut('renouveler', { jeton: ev.target.dataset.j, mdp }); if (!r || r.erreur || r.absent) { toast(r && r.erreur === 'perime' ? 'Ce lien ne marche plus. Redemandez-en un depuis « Mot de passe oublié ? ».' : ERRC[r && r.erreur] || 'Le serveur de jeu ne répond pas. Réessayez dans un instant.', 6000); return; }
+          ouvert(r, 'Mot de passe changé. Bon retour, ' + r.nom + ' !');
         } else {
           const r = await brut('changer', { ancien: $('#aMdp').value, mdp: $('#nMdp').value }); if (!r || r.erreur || r.absent) { dire(r && r.erreur === 'faux' ? { erreur: '' } : r); if (r && r.erreur === 'faux') toast('Le mot de passe actuel n’est pas le bon.', 5000); return; }
           J.AM = r; if (dlg.open) dlg.close(); toast('Mot de passe changé.', 4500);
@@ -297,10 +314,11 @@
       ${J.etat.ami ? '' : '<button type="button" class="raz" data-m="connexion">J’ai déjà un compte : me connecter</button>'}`);
     sessionStorage.setItem(INV, JSON.stringify({ j: jeton || '', t: table || '', c: code || '' })); /* gardée le temps de se connecter ou de créer son compte */
   }
-  const H = location.hash, inv = /^#(?:t=([A-Za-z0-9]{6})&)?inv=([A-Za-z0-9]{12})$/.exec(H), moi = /^#moi=/.test(H) ? lireCode(H.slice(5)) : null;
-  if (inv || moi) history.replaceState(null, '', location.pathname);
+  const H = location.hash, inv = /^#(?:t=([A-Za-z0-9]{6})&)?inv=([A-Za-z0-9]{12})$/.exec(H), moi = /^#moi=/.test(H) ? lireCode(H.slice(5)) : null, oub = /^#mdp=([a-f0-9]{40})$/.exec(H);
+  if (inv || moi || oub) history.replaceState(null, '', location.pathname);
   if ($('.carteJ')) arrivee();
   if (inv) invitation(inv[2].toUpperCase(), inv[1] ? inv[1].toUpperCase() : '');
   else if (window.AMI_LIEN) invitation('', '', window.AMI_LIEN);
+  else if (oub) nouveauMdp(oub[1]);
   else if (moi) { if (J.etat.ami) relierDemande(moi); else ouvrir('Relier cet appareil', `<p>Retrouver ici votre espace joueur, avec vos amis, vos points et vos trophées ?</p><div class="pile"><button type="button" class="b or" data-o="relierOui" data-c="${moi.c}" data-s="${moi.s}">Oui, relier cet appareil</button><button type="button" class="b" data-m="fermer">Non</button></div>`); }
 })();

@@ -30,6 +30,13 @@ const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), 
 const IA = { mondes: 14 };
 /* Dans toute liste publique, un pseudo ne montre que sa première et sa dernière lettre. */
 const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join(''), dehex = t => new Uint8Array((String(t).match(/../g) || []).map(x => parseInt(x, 16)));
+const melOk = m => typeof m === 'string' && m.length <= 120 && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(m);
+/* Le message du mot de passe oublié, envoyé par le service d'e-mails (clé dans le secret BREVO du Worker, jamais dans le dépôt). */
+async function courriel(env, v) {
+  const lien = 'https://monburalisteestsympa.fr/espace-jeux/belote.html#mdp=' + v.jeton;
+  try { await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sender: { name: 'Bar Tabac PMU Monjaux', email: 'contact@monburalisteestsympa.fr' }, to: [{ email: v.a }], subject: 'Votre mot de passe des jeux du bar',
+    textContent: 'Bonjour ' + v.nom + ',\n\nPour choisir un nouveau mot de passe, ouvrez ce lien dans les 30 minutes :\n' + lien + '\n\nVous n’avez rien demandé ? Ne faites rien : votre mot de passe reste le même.\n\nBar Tabac PMU Monjaux, Brienon-sur-Armançon' }) }); } catch (e) {}
+}
 const masque = n => { const a = Array.from(String(n || '')); return a.length ? a[0] + '****' + (a.length > 1 ? a[a.length - 1] : '') : '****'; };
 
 export class Table extends DurableObject {
@@ -346,7 +353,7 @@ export class Salon extends DurableObject {
       if (moi && moi.mp) return { erreur: 'deja' };
       if (!moi) { const r = await this.amis({ id: d.id, op: 'entrer', nom: d.nom, vis: d.vis, img: d.img }); if (r.absent || r.erreur) return r; moi = await S.get('a:' + h); }
       else if (propre(d.nom) && propre(d.nom) !== moi.n) { const r = await this.amis({ id: d.id, op: 'entrer', nom: d.nom }); if (r.note === 'pris' || r.note === 'tot') return { erreur: r.note }; moi = await S.get('a:' + h); } /* le pseudo tiré au hasard laisse la place à celui du compte */
-      await this.poserMdp(moi, mdp); await S.put('a:' + h, moi);
+      await this.poserMdp(moi, mdp); if (melOk(d.mel)) moi.mel = d.mel; await S.put('a:' + h, moi);
       return this.amis({ id: d.id, op: '' });
     }
     if (d.op === 'changer') {
@@ -354,6 +361,27 @@ export class Salon extends DurableObject {
       if (moi.mpe && moi.mpe.n >= 5 && ici - moi.mpe.t < 900000) return { erreur: 'bloque' };
       if (!(await this.bonMdp(moi, d.ancien))) { moi.mpe = { n: (moi.mpe && ici - moi.mpe.t < 900000 ? moi.mpe.n : 0) + 1, t: ici }; await S.put('a:' + h, moi); return { erreur: 'faux' }; }
       await this.poserMdp(moi, mdp); await S.put('a:' + h, moi);
+      return this.amis({ id: d.id, op: '' });
+    }
+    if (d.op === 'mel') { /* ajouter, changer ou retirer son adresse e-mail : le mot de passe est redemandé */
+      if (!moi || !moi.mp) return { erreur: 'espace' }; if (!(await this.bonMdp(moi, mdp))) return { erreur: 'faux' };
+      if (!d.mel) delete moi.mel; else if (!melOk(d.mel)) return { erreur: 'mel' }; else moi.mel = d.mel; await S.put('a:' + h, moi);
+      return this.amis({ id: d.id, op: '' });
+    }
+    /* Mot de passe oublié : un lien à usage unique, valable 30 minutes, part à l'adresse du compte s'il en a une. La réponse est la même dans tous les cas, pour ne pas dire quels pseudos ont un compte. */
+    if (d.op === 'oubli') {
+      const H = await S.get('ap:' + norme(d.pseudo)), o = H ? await S.get('a:' + H) : null;
+      if (!o || !o.mp || !o.mel || (o.ob && ici - o.ob.t < 300000)) return { ok: true };
+      const j = hex(crypto.getRandomValues(new Uint8Array(20))), e = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('oubli:' + j))));
+      if (o.ob) await S.delete('ro:' + o.ob.h); o.ob = { h: e, t: ici }; await S.put('a:' + H, o); await S.put('ro:' + e, H);
+      return { ok: true, envoi: { a: o.mel, nom: o.n, jeton: j } }; /* « envoi » ne sort pas du serveur : la porte d'entrée envoie le message et le retire de la réponse */
+    }
+    if (d.op === 'renouveler') {
+      if (!ok) return { erreur: 'mdpCourt' };
+      const e = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('oubli:' + String(d.jeton || ''))))), H = await S.get('ro:' + e), o = H ? await S.get('a:' + H) : null;
+      if (!o || !o.ob || o.ob.h !== e || ici - o.ob.t > 1800000) return { erreur: 'perime' };
+      await this.poserMdp(o, mdp); delete o.ob; await S.put('a:' + H, o); await S.delete('ro:' + e);
+      await this.rattacher(d, h2, H, o, true);
       return this.amis({ id: d.id, op: '' });
     }
     return { erreur: 'op' };
@@ -413,7 +441,7 @@ export class Salon extends DurableObject {
     const fiche = async x => { const f = await S.get('a:' + x); if (!f) return null; const la = ici - f.vu < 100000, w = la ? ou(x) : null; return { c: f.c, n: f.n, i: f.img | 0, la, table: la ? f.table : '', salle: w ? w.n : 0, jeu: w ? w.jeu : false, plein: w ? w.plein : false, oeil: w ? w.oeil : '' }; };
     const amis = (await Promise.all(moi.amis.map(fiche))).filter(Boolean).sort((a, b) => b.la - a.la || a.n.localeCompare(b.n));
     const gens = await this.gens(h, moi, ici, ou);
-    return { mdp: !!moi.mp, lien: moi.li, vis: moi.vis, img: moi.img | 0, neuf: nv.length ? nv : undefined, gens, code: moi.c, nom: moi.n, attente: note === 'tot' ? 86400000 - (ici - moi.nl) : undefined, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, inv: inv || undefined, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n, i: x.i })), env: moi.env.length };
+    return { mdp: !!moi.mp, mel: moi.mel ? moi.mel.replace(/^(.).*(@.*)$/, '$1***$2') : '', lien: moi.li, vis: moi.vis, img: moi.img | 0, neuf: nv.length ? nv : undefined, gens, code: moi.c, nom: moi.n, attente: note === 'tot' ? 86400000 - (ici - moi.nl) : undefined, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, inv: inv || undefined, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n, i: x.i })), env: moi.env.length };
   }
   /* Qui est là : les joueurs en ligne qui ont choisi d'être visibles, avec leur pseudo entier, leur image et la table où ils sont. Tenu dans « la », mis à jour à chaque passage (toutes les 20 secondes), oublié après 100 secondes. */
   async gens(h, moi, ici, ou) {
@@ -451,7 +479,7 @@ export class Salon extends DurableObject {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/admin') return Response.json(await this.admin(await req.json()));
-    if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : d.op === 'inscrire' || d.op === 'connecter' || d.op === 'changer' ? await this.acces(d) : d.op === 'fiche' ? await this.fiche(d) : d.op === 'chez' ? await this.chez(d) : await this.amis(d)); }
+    if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : ['inscrire', 'connecter', 'changer', 'mel', 'oubli', 'renouveler'].includes(d.op) ? await this.acces(d) : d.op === 'fiche' ? await this.fiche(d) : d.op === 'chez' ? await this.chez(d) : await this.amis(d)); }
     /* Pour le tarot : à qui sont ces appareils (empreinte de l'espace), et qui sont leurs amis. Route interne, jamais ouverte au public. */
     if (url.pathname === '/qui') { const R = []; for (const i of (await req.json()).ids) { if (!i) { R.push(null); continue; } const h = await this.compte(await empreinte(i)), a = await this.ctx.storage.get('a:' + h); R.push({ h, n: a ? a.n : '', amis: a ? a.amis : [], app: a && a.app ? a.app : [] }); } return Response.json(R); }
     /* Pour le tarot encore : les codes amis de ces joueurs (pour ouvrir leur fiche), ou le joueur d'un code. Route interne elle aussi. */
@@ -534,8 +562,11 @@ export default {
       if (req.method === 'POST' && url.pathname === '/amis') {
         if (+(req.headers.get('Content-Length') || 0) > 400) return json({ erreur: 'long' }, 413);
         const d = await req.json().catch(() => null); if (!d || typeof d !== 'object' || !/^[a-z0-9]{16,40}$/.test(d.id || '')) return json({ erreur: 'id' }, 400);
-        if ((d.op === 'demander' || d.op === 'reprendre' || d.op === 'inscrire' || d.op === 'connecter' || d.op === 'changer' || d.op === 'inviter' || d.op === 'chez' || d.op === 'lier' || d.op === 'lienNeuf') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
-        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), lien: String(d.lien || '').toUpperCase().slice(0, 12), vis: d.vis === undefined ? undefined : !!d.vis, img: d.img === undefined ? undefined : d.img | 0, pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), mdp: String(d.mdp || '').slice(0, 80), ancien: String(d.ancien || '').slice(0, 80), table: d.table, salle: d.salle | 0, jeu: d.jeu === 'tarot' ? 'tarot' : '', ok: !!d.ok }) }); return json(await r.json(), r.status);
+        if ((d.op === 'demander' || d.op === 'reprendre' || d.op === 'inscrire' || d.op === 'connecter' || d.op === 'changer' || d.op === 'mel' || d.op === 'oubli' || d.op === 'renouveler' || d.op === 'inviter' || d.op === 'chez' || d.op === 'lier' || d.op === 'lienNeuf') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
+        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), lien: String(d.lien || '').toUpperCase().slice(0, 12), vis: d.vis === undefined ? undefined : !!d.vis, img: d.img === undefined ? undefined : d.img | 0, pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), mdp: String(d.mdp || '').slice(0, 80), ancien: String(d.ancien || '').slice(0, 80), mel: String(d.mel || '').trim().toLowerCase().slice(0, 120), jeton: String(d.jeton || '').slice(0, 40), table: d.table, salle: d.salle | 0, jeu: d.jeu === 'tarot' ? 'tarot' : '', ok: !!d.ok }) });
+        const R = await r.json(), courrier = !!(env.BREVO || env.DEV); if (R && typeof R === 'object') R.courrier = courrier;
+        if (R && R.envoi) { const v = R.envoi; delete R.envoi; if (env.BREVO) await courriel(env, v); else if (env.DEV) R.dev = v.jeton; }
+        return json(R, r.status);
       }
       if (req.method === 'GET' && url.pathname === '/tables') { const id = url.searchParams.get('id') || '', r = await salon.fetch('https://salon/liste?id=' + (/^[a-z0-9]{16,40}$/.test(id) ? id : '')); return json(await r.json(), r.status); }
       /* Regarder une table de la liste : on y entre par son « œil », jamais par son code, et sans pouvoir s'asseoir. */
