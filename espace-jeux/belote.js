@@ -776,7 +776,7 @@ Object.assign(FEN, {
     }
     /* La liste affichée peut dater : on la relit en l'ouvrant. */
     if (frais !== true) { const v = JSON.stringify(AM); amisAppel().then(() => { if (dlg.open && $('#amis') && AM && JSON.stringify(AM) !== v && !($('#pseudoAmi') && $('#pseudoAmi').value && document.activeElement === $('#pseudoAmi'))) FEN.copains(true); }); }
-    const a = AM, etatDe = x => (x.table ? 'À une table entre amis' : x.salle ? 'À la ' + FEN.nomT(x.salle).replace('Table', 'table') + (x.jeu ? ', en pleine partie' : '') : x.la ? 'En ligne' : 'Absent'), ici = maTable() || (L && L.d && L.d.assis && L.d.salle ? L.d.salle : 0);
+    const a = AM, etatDe = x => (/^T-/.test(x.table || '') ? 'À une table de tarot' : x.table ? 'À une table entre amis' : x.salle ? 'À la ' + FEN.nomT(x.salle).replace('Table', 'table') + (x.jeu ? ', en pleine partie' : '') : x.la ? 'En ligne' : 'Absent'), ici = maTable() || (L && L.d && L.d.assis && L.d.salle ? L.d.salle : 0);
     ouvrir(T, `<div id="amis" class="pile">
       <div class="moncode"><span>Mon pseudo<b>${esc(a.nom)}</b></span><span id="monGrade" class="soft petit"></span></div>
       ${a.unique === false ? '<p class="alerte">Un autre joueur porte déjà ce pseudo. Changez le vôtre ci-dessous pour que vos amis vous trouvent.</p>' : ''}
@@ -905,7 +905,7 @@ const GESTES = {
   async amiOui(d) { await amisAppel('repondre', { code: d.x, ok: true }); FEN.copains(true); }, async amiNon(d) { await amisAppel('repondre', { code: d.x, ok: false }); FEN.copains(true); },
   amiRetirerDemande(d) { ouvrir('Retirer cet ami ?', `<p><b>${esc(d.n || 'Cet ami')}</b> ne sera plus dans votre liste, et vous ne serez plus dans la sienne. Pour redevenir amis, il faudra refaire une demande.</p><div class="pile"><button type="button" class="b pri" data-o="amiRetirer" data-x="${esc(d.x)}">Oui, retirer</button><button type="button" class="b" data-m="copains">Non, je le garde</button></div>`); },
   async amiRetirer(d) { await amisAppel('retirer', { code: d.x }); FEN.copains(true); toast('Retiré de vos amis.'); },
-  amiTable(d) { dlg.close(); rejoindre(d.x); },
+  amiTable(d) { if (/^T-/.test(d.x)) { location.href = 'tarot.html#t=' + encodeURIComponent(d.x.slice(2)); return; } /* un ami à une table de tarot : c'est l'écran du tarot qui l'ouvre */ dlg.close(); rejoindre(d.x); },
   fiche(d) { FEN.fiche(d.x); },
   async ficheAmi(d) { await amisAppel('demander', { code: d.x }); FEN.fiche(d.x); },
   async amiInviter(d) { const t = maTable(), n = L && L.d && L.d.salle ? L.d.salle : 0; if (!t && !n) { toast('Asseyez-vous d’abord à une table.'); return; } await amisAppel('inviter', { code: d.x, salle: n }); },
