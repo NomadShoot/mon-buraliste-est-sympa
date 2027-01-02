@@ -4,7 +4,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import T from '../espace-jeux/tarot-moteur.js';
 
-const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', NB_PHRASES = 11, MIN = 60000, ATTENTE = 30000, OUBLI = 30 * MIN;
+const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', NB_PHRASES = 12, MIN = 60000, ATTENTE = 30000, OUBLI = 30 * MIN;
 const PRENOMS = ['Marcel', 'Ginette', 'Lucien', 'Le Pélican', 'Simone', 'Raymond', 'Josiane', 'Gérard', 'Monique', 'Dédé', 'Paulette', 'Jeannot', 'Colette', 'Roger', 'Mireille', 'Fernand', 'Nicole', 'Gaston', 'Yvette', 'Bébert', 'Odette', 'Mimile', 'Huguette', 'Jojo', 'Lulu', 'Nénette', 'Riton', 'Mado', 'Tonton Pierrot', 'La Josette'];
 const rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const tirerNoms = n => { const a = PRENOMS.slice(), r = []; while (r.length < n) r.push(a.splice(Math.floor(rng() * a.length), 1)[0]); return r; };
@@ -227,8 +227,8 @@ export class SalonTarot extends DurableObject {
       const L = (await S.get('tables')) || {}; for (const k in L) if (Date.now() - L[k].t > 40 * MIN) delete L[k];
       if (url.pathname === '/oeil') { const k = Object.keys(L).find(x => L[x].oeil === url.searchParams.get('o')); return k ? Response.json({ code: k }) : Response.json({ erreur: 'introuvable' }, { status: 404 }); }
       const X = await lireSalle(), id = url.searchParams.get('id') || '', q = id ? (await this.qui([id]))[0] : { h: '', amis: [] }, clair = new Set([q.h].concat(q.amis)), salle = [];
-      const HS = []; for (const k in X) HS.push(...X[k].hs); const cs = HS.some(Boolean) ? await this.codes({ hs: HS }) : [], CD = {}; HS.forEach((h, i) => { if (h && cs[i]) CD[h] = cs[i]; });
-      for (let n = 1; n <= TABLES; n++) { const x = X[n], b = { n, nj: nbS(n), q: pleinS(n) }; salle.push(Object.assign(b, x ? { noms: x.noms.map((v, k) => (v ? (x.hs[k] && clair.has(x.hs[k]) ? v : masque(v)) : '')), moi: q.h ? x.hs.indexOf(q.h) : -1, cs: x.hs.map(h => CD[h] || ''), am: x.hs.map(h => !!h && h !== q.h && clair.has(h)), jeu: x.jeu, donne: x.donne, nd: x.nd, oeil: x.jeu ? x.oeil : '' } : { noms: Array(nbS(n)).fill(''), moi: -1, jeu: false })); }
+      const HS = []; for (const k in X) HS.push(...X[k].hs); const cs = HS.some(Boolean) ? await this.codes({ hs: HS }) : [], CD = {}; HS.forEach((h, i) => { if (h && cs[i]) CD[h] = cs[i]; }); const vv = HS.some(Boolean) ? await this.codes({ hs: HS, vis: 1 }) : [], VS = new Set(HS.filter((h, i) => h && vv[i])); /* les joueurs qui s'affichent en ligne montrent leur pseudo à tous */
+      for (let n = 1; n <= TABLES; n++) { const x = X[n], b = { n, nj: nbS(n), q: pleinS(n) }; salle.push(Object.assign(b, x ? { noms: x.noms.map((v, k) => (v ? (x.hs[k] && (clair.has(x.hs[k]) || VS.has(x.hs[k])) ? v : masque(v)) : '')), moi: q.h ? x.hs.indexOf(q.h) : -1, cs: x.hs.map(h => CD[h] || ''), am: x.hs.map(h => !!h && h !== q.h && clair.has(h)), jeu: x.jeu, donne: x.donne, nd: x.nd, oeil: x.jeu ? x.oeil : '' } : { noms: Array(nbS(n)).fill(''), moi: -1, jeu: false })); }
       return Response.json({ salle, cours: Object.values(L).sort((a, b) => b.t - a.t).slice(0, 30), faites: (await S.get('faites')) || [] });
     }
     /* S'asseoir : à une table précise, ou « au hasard » (celle où quelqu'un attend déjà, sinon la première table libre avec robots). */
