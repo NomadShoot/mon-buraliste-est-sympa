@@ -313,9 +313,10 @@ export class Salon extends DurableObject {
   async chez(d) {
     const S = this.ctx.storage, h = await this.compte(await empreinte(d.id)), moi = await S.get('a:' + h); if (!moi) return { erreur: 'espace' };
     let k = h, o = moi; if (/^[A-Z2-9]{6}$/.test(d.code || '') && d.code !== moi.c) { k = await S.get('ac:' + d.code); o = k ? await S.get('a:' + k) : null; if (!o || !moi.amis.includes(k)) return { erreur: 'ami' }; }
-    const ouvrir = async code => (await this.env.TABLE.get(this.env.TABLE.idFromName(code)).fetch('https://table/init', { method: 'POST', body: JSON.stringify({ code, pub: false, chez: o.n }) })).status;
-    if (o.chez) { await ouvrir(o.chez); return { chez: o.chez, nom: o.n, moi: k === h }; } /* 409 : elle est déjà ouverte, c'est bien la sienne */
-    for (let i = 0; i < 6; i++) { const code = nouveauCode(); if ((await ouvrir(code)) === 200) { o.chez = code; await S.put('a:' + k, o); return { chez: code, nom: o.n, moi: k === h }; } }
+    const cle = d.jeu === 'tarot' ? 'chezT' : 'chez', DO = d.jeu === 'tarot' ? this.env.TABLE_TAROT : this.env.TABLE; /* une table à soi par jeu : belote et coinche, ou tarot */
+    const ouvrir = async code => (await DO.get(DO.idFromName(code)).fetch('https://table/init', { method: 'POST', body: JSON.stringify({ code, pub: false, chez: o.n }) })).status;
+    if (o[cle]) { await ouvrir(o[cle]); return { chez: o[cle], nom: o.n, moi: k === h }; } /* 409 : elle est déjà ouverte, c'est bien la sienne */
+    for (let i = 0; i < 6; i++) { const code = nouveauCode(); if ((await ouvrir(code)) === 200) { o[cle] = code; await S.put('a:' + k, o); return { chez: code, nom: o.n, moi: k === h }; } }
     return { erreur: 'plein' };
   }
   async amis(d) {
@@ -428,7 +429,7 @@ export default {
         if (+(req.headers.get('Content-Length') || 0) > 400) return json({ erreur: 'long' }, 413);
         const d = await req.json().catch(() => null); if (!d || typeof d !== 'object' || !/^[a-z0-9]{16,40}$/.test(d.id || '')) return json({ erreur: 'id' }, 400);
         if ((d.op === 'demander' || d.op === 'reprendre' || d.op === 'inviter' || d.op === 'chez') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
-        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), table: d.table, salle: d.salle | 0, ok: !!d.ok }) }); return json(await r.json(), r.status);
+        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), table: d.table, salle: d.salle | 0, jeu: d.jeu === 'tarot' ? 'tarot' : '', ok: !!d.ok }) }); return json(await r.json(), r.status);
       }
       if (req.method === 'GET' && url.pathname === '/tables') { const id = url.searchParams.get('id') || '', r = await salon.fetch('https://salon/liste?id=' + (/^[a-z0-9]{16,40}$/.test(id) ? id : '')); return json(await r.json(), r.status); }
       /* Regarder une table de la liste : on y entre par son « œil », jamais par son code, et sans pouvoir s'asseoir. */

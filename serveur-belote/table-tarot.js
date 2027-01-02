@@ -47,7 +47,7 @@ export class TableTarot extends DurableObject {
     const url = new URL(req.url); let t = await this.lire();
     if (url.pathname === '/init') {
       if (t) return new Response('pris', { status: 409 }); const d = await req.json(), salle = d.salle | 0;
-      t = this.t = { code: d.code, ordis: tirerNoms(5), pub: !!salle, salle, n: salle ? nbS(salle) : [3, 4, 5].includes(d.n) ? d.n : 4, tours: 1, hote: '', sieges: [null, null, null, null, null], phase: 'salon', e: null, v: [0, 0, 0, 0, 0], vu: Date.now(), oeil: nouveauCode() + nouveauCode().slice(0, 2), vis: false, debut: salle ? Date.now() + ATTENTE : 0 };
+      t = this.t = { code: d.code, ordis: tirerNoms(5), pub: !!salle, chez: salle ? '' : propre(d.chez), salle, n: salle ? nbS(salle) : [3, 4, 5].includes(d.n) ? d.n : 4, tours: 1, hote: '', sieges: [null, null, null, null, null], phase: 'salon', e: null, v: [0, 0, 0, 0, 0], vu: Date.now(), oeil: nouveauCode() + nouveauCode().slice(0, 2), vis: false, debut: salle ? Date.now() + ATTENTE : 0 };
       await this.ecrire(); await this.ctx.storage.setAlarm(salle ? t.debut : Date.now() + OUBLI); return new Response('ok');
     }
     if (!t) return Response.json({ erreur: 'introuvable' }, { status: 404 });
@@ -55,6 +55,8 @@ export class TableTarot extends DurableObject {
     const id = url.searchParams.get('id') || ''; if (!/^[a-z0-9]{16,40}$/.test(id)) return new Response('id', { status: 400 });
     if (this.ctx.getWebSockets().length >= 14) return new Response('plein', { status: 429 });
     const paire = new WebSocketPair(), spec = url.searchParams.get('spec') === '1', img = Math.min(9, Math.max(0, url.searchParams.get('img') | 0)), nom = propre(url.searchParams.get('nom')); this.ctx.acceptWebSocket(paire[1]); paire[1].serializeAttachment({ id, dit: 0, spec, img, nom });
+    /* Un spectateur que l'hôte a retiré ne revient pas regarder cette table. */
+    if (t.hors && t.hors.includes(id) && this.siege(id) < 0) { try { paire[1].send(JSON.stringify({ t: 'dehors' })); paire[1].close(4003, 'dehors'); } catch (x) {} return new Response(null, { status: 101, webSocket: paire[0] }); }
     if (spec) { this.diffuser([]); return new Response(null, { status: 101, webSocket: paire[0] }); }
     t.vu = Date.now();
     if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = this.libre(); if (s >= 0) t.sieges[s] = { id, img, nom: nom || 'Joueur ' + (s + 1) }; if (pleinS(t.salle) && this.libre() < 0) t.debut = Date.now() + 5000; }
@@ -69,7 +71,7 @@ export class TableTarot extends DurableObject {
     const t = this.t, e = t.e, n = t.n, d = v < 0 ? 0 : v, r = j => (j < 0 || j === undefined ? -1 : (j - d + n) % n), tour = A => Array.from({ length: n }, (_, k) => A[(k + d) % n]), cacher = t.pub && v < 0;
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c })), res = x => x && Object.assign({}, x, { x: tour(x.x) });
     const nomDe = (s, k) => (s ? (cacher ? masque(s.nom) : s.nom) : t.ordis[k]), sait = e && (e.su || (v >= 0 && v === e.assoc));
-    const m = { t: 'etat', code: t.code, pub: t.pub, phase: t.phase, n, tours: t.tours, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, regards: this.regards().map(x => (x && cacher ? masque(x) : x)), hote: !!t.hote && v >= 0 && t.sieges[v].id === t.hote, salle: t.salle, plein: !!t.salle && pleinS(t.salle), v: tour(t.v),
+    const m = { t: 'etat', chez: t.chez || '', code: t.code, pub: t.pub, phase: t.phase, n, tours: t.tours, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, regards: this.regards().map(x => (x && cacher ? masque(x) : x)), hote: !!t.hote && v >= 0 && t.sieges[v].id === t.hote, salle: t.salle, plein: !!t.salle && pleinS(t.salle), v: tour(t.v),
       places: t.sieges.slice(0, n).map((s, k) => (s ? { nom: nomDe(s, k), moi: k === v, la: presents.has(s.id) } : null)),
       noms: tour(t.sieges.slice(0, n).map((s, k) => (s ? { nom: nomDe(s, k), la: presents.has(s.id), img: s.img | 0 } : { nom: nomDe(null, k), ordi: true }))),
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
@@ -132,9 +134,16 @@ export class TableTarot extends DurableObject {
     /* Avant de lancer, celui qui a créé la table choisit le nombre de joueurs et la longueur de la partie. */
     if (m.a === 'reg') { if (!hote || !salon) return; if ([3, 4, 5].includes(m.n) && m.n !== t.n) { const S = t.sieges.filter(Boolean); if (S.length > m.n) { try { ws.send(JSON.stringify({ t: 'refus', r: 'trop' })); } catch (x) {} return; } t.n = m.n; if (t.sieges.slice(t.n).some(Boolean)) t.sieges = S.concat([null, null, null, null, null]).slice(0, 5); t.v = [0, 0, 0, 0, 0]; } if ([1, 2, 3].includes(m.tours)) t.tours = m.tours; await this.ecrire(); this.diffuser([]); return; }
     if (m.a === 'vis') { if (!hote) return; t.vis = !!m.x; await this.ecrire(); this.diffuser([]); await this.signaler(); return; }
+    if (m.a === 'dehors') { /* l'hôte retire un spectateur : x = son rang dans la liste de regards() */
+      if (t.pub || t.hote !== id) return; const vus = []; let cible = '';
+      for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (!a || a.parti || this.place(a) >= 0 || vus.includes(a.id)) continue; vus.push(a.id); }
+      cible = vus[m.x | 0] || ''; if (!cible || (m.x | 0) < 0) return; t.hors = (t.hors || []).concat(cible).slice(-20);
+      for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (a && a.id === cible && this.place(a) < 0) { try { w.send(JSON.stringify({ t: 'dehors' })); w.close(4003, 'dehors'); } catch (x) {} a.parti = 1; w.serializeAttachment(a); } }
+      await this.ecrire(); this.diffuser([]); await this.signaler(); return;
+    }
     if (m.a === 'voix') {
       if (t.pub) return; const x = [0, 1, 2].includes(m.x) ? m.x : 0;
-      if (v < 0) { if (att.spec) return; if (x && !(att.ps >= JOUEUR)) { if (salon) return; const pris = this.voix(), k = [5, 6, 7, 8].find(i => !pris[i]); if (!k) { try { ws.send(JSON.stringify({ t: 'voixPleine' })); } catch (y) {} return; } att.ps = k; } if (!x) delete att.ps; }
+      if (v < 0) { if (att.spec) return; if (x && !(att.ps >= JOUEUR)) { const pris = this.voix(), k = [5, 6, 7, 8].find(i => !pris[i]); if (!k) { try { ws.send(JSON.stringify({ t: 'voixPleine' })); } catch (y) {} return; } att.ps = k; } if (!x) delete att.ps; }
       att.voix = x; ws.serializeAttachment(att); this.diffuser([]); return;
     }
     if (m.a === 'rtc') {
