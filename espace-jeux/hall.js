@@ -16,9 +16,9 @@
   ];
   /* Les nouveautés du jeu, la plus récente en premier. Le numéro sert à la pastille « non lu ». */
   const NOUV = [
+    [9, '2 janv.', 'Un compte, tout simplement', 'Un pseudo et un mot de passe : les mêmes sur le téléphone, l’ordinateur et dans Snap. Vos points et vos amis vous suivent. Dans « Moi », puis « Mon compte ».'],
     [8, '2 janv.', 'Vos statistiques et la coupe du mois', 'Dans « Moi », vos parties et vos victoires par jeu. Dans « Classement », la coupe du mois et le tableau entre amis.'],
     [7, '2 janv.', 'Un seul hall pour les trois jeux', 'Jouer, Amis, Classement, Nouvelles et Moi : tout est rangé dans la barre du bas.'],
-    [6, '2 janv.', 'Relier ses appareils', 'Téléphone, ordinateur, Safari ou Snap : un code à copier et à coller, et vous retrouvez vos points et vos amis. Dans « Moi », puis « Mes appareils ».'],
     [5, '2 janv.', 'On se voit entre joueurs', '« Qui est là ? » montre les joueurs en ligne. Un lien ou un QR code, et vous êtes amis.'],
     [4, '2 janv.', 'Le tarot est arrivé', 'À 3, 4 ou 5, avec les robots, dans la salle ou entre amis.'],
     [3, '2 janv.', 'La coinche dans la salle', 'Huit tables de coinche en 2 000 points, avec ou sans robots.'],
@@ -148,7 +148,7 @@
     const page = (B, T) => { const m = (TAROT ? T : B) && (TAROT ? T : B).moi; return `<div class="hPage">
       <div class="hMoi"><button type="button" class="avB" data-m="image" aria-label="Changer mon image">${av(e.img)}</button><div><b>${esc(e.nom || 'Joueur')}</b>${m && m.seuils ? `<span class="grade g${m.gr}">${GR[m.gr]}</span> <small>${pl(m.p, 'point')} ${TAROT ? 'au tarot' : 'à la belote'}</small>` : '<small>Jouez une partie à plusieurs pour gagner vos premiers points.</small>'}</div></div>
       <div id="hStatsZ">${B || T ? statsHtml(B, T) : '<p class="soft">Un instant…</p>'}</div>
-      <div class="hLs">${L('trophees', 'Mes trophées', 'Par paliers : parties, victoires, capots…')}${L('image', 'Mon image', 'Dix animaux au choix')}${L('pseudoM', 'Mon pseudo', 'Un changement par 24 heures')}${L('relier', 'Mes appareils', 'Retrouver mes points sur un autre téléphone')}${L('visible', 'Apparaître en ligne', e.vis ? 'Oui : les joueurs me voient' : 'Non : je suis invisible')}${L('menu', 'Réglages du jeu', 'Bruitages, vitesse, tapis, règles')}</div></div>`; };
+      <div class="hLs">${L('trophees', 'Mes trophées', 'Par paliers : parties, victoires, capots…')}${L('image', 'Mon image', 'Dix animaux au choix')}${L('pseudoM', 'Mon pseudo', 'Un changement par 24 heures')}${L('compte', 'Mon compte', 'Pseudo et mot de passe, les mêmes partout')}${L('visible', 'Apparaître en ligne', e.vis ? 'Oui : les joueurs me voient' : 'Non : je suis invisible')}${L('menu', 'Réglages du jeu', 'Bruitages, vitesse, tapis, règles')}</div></div>`; };
     if (garde !== true) ouvrir('Moi', page(CL.b && CL.b.d, CL.t && CL.t.d));
     const [B, T] = await Promise.all([cl('b'), cl('t')]); FEN.moi.d = [B, T];
     const z = $('#hStatsZ'); if (z && dlg.open) z.innerHTML = B || T ? statsHtml(B, T) : '<p class="soft">Les statistiques ne répondent pas pour l’instant.</p>';
