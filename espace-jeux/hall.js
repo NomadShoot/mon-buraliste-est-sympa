@@ -16,8 +16,8 @@
   ];
   /* Les nouveautés du jeu, la plus récente en premier. Le numéro sert à la pastille « non lu ». */
   const NOUV = [
+    [9, '2 janv.', 'Un compte, tout simplement', 'Un pseudo et un mot de passe : les mêmes sur le téléphone, l’ordinateur et dans Snap. Vos points et vos amis vous suivent. Dans « Moi », puis « Mon compte ».'],
     [7, '2 janv.', 'Un seul hall pour les trois jeux', 'Jouer, Amis, Classement, Nouvelles et Moi : tout est rangé dans la barre du bas.'],
-    [6, '2 janv.', 'Relier ses appareils', 'Téléphone, ordinateur, Safari ou Snap : un code à copier et à coller, et vous retrouvez vos points et vos amis. Dans « Moi », puis « Mes appareils ».'],
     [5, '2 janv.', 'On se voit entre joueurs', '« Qui est là ? » montre les joueurs en ligne. Un lien ou un QR code, et vous êtes amis.'],
     [4, '2 janv.', 'Le tarot est arrivé', 'À 3, 4 ou 5, avec les robots, dans la salle ou entre amis.'],
     [3, '2 janv.', 'La coinche dans la salle', 'Huit tables de coinche en 2 000 points, avec ou sans robots.'],
@@ -109,7 +109,7 @@
     const e = J.etat, m = J.accueil.moi, L = (k, t, s) => `<button type="button" class="hLi" data-m="${k}"><span><b>${t}</b><small>${s}</small></span><i aria-hidden="true">›</i></button>`;
     ouvrir('Moi', `<div class="hPage">
       <div class="hMoi"><button type="button" class="avB" data-m="image" aria-label="Changer mon image">${av(e.img)}</button><div><b>${esc(e.nom || 'Joueur')}</b>${m ? `<span class="grade g${m.gr}">${GR[m.gr]}</span> <small>${m.p} point${m.p > 1 ? 's' : ''}</small>` : '<small>Jouez une partie à plusieurs pour gagner vos premiers points.</small>'}</div></div>
-      <div class="hLs">${L('trophees', 'Mes trophées et mes chiffres', 'Parties, victoires, capots, grade')}${L('image', 'Mon image', 'Dix animaux au choix')}${L('pseudoM', 'Mon pseudo', 'Un changement par 24 heures')}${L('relier', 'Mes appareils', 'Retrouver mes points sur un autre téléphone')}${L('visible', 'Apparaître en ligne', e.vis ? 'Oui : les joueurs me voient' : 'Non : je suis invisible')}${L('menu', 'Réglages du jeu', 'Bruitages, vitesse, tapis, règles')}</div></div>`);
+      <div class="hLs">${L('trophees', 'Mes trophées et mes chiffres', 'Parties, victoires, capots, grade')}${L('image', 'Mon image', 'Dix animaux au choix')}${L('pseudoM', 'Mon pseudo', 'Un changement par 24 heures')}${L('compte', 'Mon compte', 'Pseudo et mot de passe, les mêmes partout')}${L('visible', 'Apparaître en ligne', e.vis ? 'Oui : les joueurs me voient' : 'Non : je suis invisible')}${L('menu', 'Réglages du jeu', 'Bruitages, vitesse, tapis, règles')}</div></div>`);
   };
 
   if (voile.querySelector('.carteJ')) hall();

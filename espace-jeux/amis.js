@@ -53,7 +53,7 @@
       if (!d) { toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return false; }
       if (d.erreur === 'pris' || d.erreur === 'court') {
         if (J.etat.nomAuto || d.erreur === 'court') { J.etat.nom = hasard(); J.etat.nomAuto = 1; continue; }
-        ouvrir('Ce pseudo est déjà pris', `<p>Le pseudo <b>${esc(J.etat.nom)}</b> existe déjà. C’est vous, sur un autre appareil ou dans un autre navigateur ?</p><div class="pile"><button type="button" class="b or" data-m="reprendre">Oui, relier cet appareil</button><button type="button" class="b" data-m="pseudoM">Non, choisir un autre pseudo</button></div>`);
+        ouvrir('Ce pseudo est déjà pris', `<p>Le pseudo <b>${esc(J.etat.nom)}</b> existe déjà. C’est vous, sur un autre appareil ou dans un autre navigateur ?</p><div class="pile"><button type="button" class="b or" data-m="connexion">Oui, me connecter</button><button type="button" class="b" data-m="pseudoM">Non, choisir un autre pseudo</button></div>`);
         return false;
       }
       if (d.erreur || d.absent) { toast(d.erreur === 'trop' ? 'Trop de demandes d’un coup. Réessayez dans une minute.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return false; }
@@ -97,7 +97,7 @@
   /* ---------- l'écran d'arrivée ---------- */
   function arrivee() {
     const f = voile.querySelector('.fiche'), cj = f && f.querySelector('.carteJ'); if (!cj || $('#arrA')) return;
-    const ba = cj.querySelector('#bAmis'); if (ba) { ba.removeAttribute('id'); ba.dataset.m = 'relier'; ba.textContent = 'Mes appareils'; ba.parentNode.appendChild(ba); }
+    const ba = cj.querySelector('#bAmis'); if (ba) { ba.removeAttribute('id'); ba.dataset.m = 'compte'; ba.textContent = 'Mon compte'; ba.parentNode.appendChild(ba); }
     const g = cj.querySelector('#accGrade'); if (g && !J.etat.ami) g.textContent = '';
     cj.querySelector('.qui').insertAdjacentHTML('beforeend', '<button type="button" class="vis" id="visL" data-m="visible" hidden></button>');
     const pile = f.querySelector('.pile');
@@ -120,6 +120,10 @@
     let h = '';
     if (DANS && !sessionStorage.getItem('monjaux-dans')) h += `<div class="noteA"><p><b>Vous êtes dans ${DANS}.</b> Ici, le jeu ne retrouvera ni vos amis ni vos points la prochaine fois. ${IOS ? 'Ouvrez-le plutôt dans Safari.' : 'Ouvrez plutôt ce lien dans votre navigateur habituel.'}</p><div class="deuxB">${IOS ? '<button type="button" class="oui" data-o="dansSafari">Ouvrir dans Safari</button>' : '<button type="button" class="oui" data-o="dansCopier">Copier le lien</button>'}<button type="button" class="non" data-o="dansIci">Continuer ici</button></div></div>`;
     if (J.etat.vis === undefined) h += `<div class="noteA"><p><b>Nouveau : on se voit entre joueurs.</b> Les joueurs en ligne voient votre pseudo, votre image et la table où vous jouez, pour vous rejoindre ou vous ajouter en ami.</p><div class="deuxB"><button type="button" class="oui" data-o="visOui">Apparaître en ligne</button><button type="button" class="non" data-o="visNon">Rester invisible</button></div></div>`;
+    if (J.etat.vis !== undefined && !sessionStorage.getItem('monjaux-cpt')) {
+      if (!J.etat.ami || (J.etat.nomAuto && J.AM && J.AM.mdp === false)) h += '<div class="noteA"><p><b>Gardez vos points et vos amis.</b> Avec un compte, vous les retrouvez sur tous vos appareils. Sans compte, vous jouez quand même.</p><div class="deuxB"><button type="button" class="oui" data-m="inscription">Créer mon compte</button><button type="button" class="non" data-m="connexion">Se connecter</button></div></div>';
+      else if (J.AM && J.AM.mdp === false) h += '<div class="noteA"><p><b>Ajoutez un mot de passe.</b> Vous retrouverez vos points et vos amis sur tous vos appareils, avec le même pseudo.</p><div class="deuxB"><button type="button" class="oui" data-m="inscription">Ajouter un mot de passe</button><button type="button" class="non" data-o="cptPlusTard">Plus tard</button></div></div>';
+    }
     h += demandes();
     h += `<div class="quiLa"><h3>Qui est là ?${P.length ? `<small><i></i>${P.length} en ligne</small>` : ''}</h3>${P.length ? `<ul class="gens">${P.slice(0, 6).map(ligne).join('')}</ul>` : '<p class="vide">Personne d’autre en ligne pour l’instant. Invitez vos amis : un lien, et ils arrivent ici.</p>'}
       <div class="bas"><button type="button" class="inv" data-o="amiLien">Inviter un ami</button><button type="button" data-m="amis">${P.length > 6 ? 'Voir tout le monde' : nAmis ? 'Mes amis (' + nAmis + ')' : 'Mes amis'}</button></div></div>`;
@@ -173,7 +177,35 @@
     const prendre = `<div class="relierA"><h3>Retrouver ici mon espace</h3><p>Vos points sont dans un autre navigateur ? Là-bas, touchez « Mes appareils » puis « Copier mon code ». Revenez ici et collez-le.</p><form class="pile" id="fRelier"><div class="colle"><input type="text" id="codeR" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Mon code" aria-label="Mon code"><button type="button" class="b" data-o="relierColler">Coller</button></div><button class="b${code ? '' : ' or'}">Relier cet appareil</button></form></div>`;
     ouvrir('Mes appareils', `<p class="soft">Sur un même téléphone, Safari, Snapchat et l’icône de l’écran d’accueil ont chacun leur mémoire. Reliez-les pour avoir partout le même espace joueur.</p>${code ? donner + prendre : prendre}<p class="soft petit">Gardez votre code pour vous : il donne accès à votre espace. ${J.AM && J.AM.app > 1 ? J.AM.app + ' appareils sont reliés.' : ''}</p>`);
   };
-  FEN.reprendre = FEN.relier;
+  /* ---------- le compte : un pseudo et un mot de passe, les mêmes partout ---------- */
+  const INV = 'monjaux-inv', garde = () => { try { return JSON.parse(sessionStorage.getItem(INV) || 'null'); } catch (e) { return null; } };
+  const ERRC = { tot: 'Vous avez déjà changé de pseudo aujourd’hui. Gardez celui-ci, ou réessayez demain.', faux: 'Pseudo ou mot de passe incorrect.', bloque: 'Trop d’essais. Réessayez dans un quart d’heure.', trop: 'Trop d’essais. Réessayez dans une minute.', mdpCourt: 'Le mot de passe doit faire au moins 6 caractères.', pris: 'Ce pseudo est déjà pris. Si c’est le vôtre, touchez « Se connecter ».', court: 'Ce pseudo est trop court.', sansMdp: 'Ce pseudo n’a pas encore de mot de passe. Ouvrez le jeu là où vous avez vos points, puis « Mon compte », pour en ajouter un.', deja: 'Ce compte a déjà un mot de passe.' };
+  const dire = r => toast(r ? ERRC[r.erreur] || 'Le serveur de jeu ne répond pas. Réessayez dans un instant.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.', 6000);
+  const cMdp = (id, t, ac) => `<label class="champ"><span>${t}</span><input type="password" id="${id}" class="mdpC" maxlength="72" autocomplete="${ac}" autocapitalize="none" spellcheck="false"></label>`;
+  const VOIR = '<label class="voirM"><input type="checkbox" id="voirM"> Afficher le mot de passe</label>';
+  const nomMoi = () => (J.etat.nomAuto ? '' : J.etat.nom || '');
+  /* Le compte est ouvert ici : on range tout, et l'invitation d'un ami restée en attente revient. */
+  function ouvert(r, mot) {
+    J.AM = r; J.etat.ami = true; J.etat.nom = r.nom; J.etat.nomAuto = 0; if (r.img !== undefined) J.etat.img = imgOk(r.img | 0); if (r.vis !== undefined) J.etat.vis = r.vis ? 1 : 0; sauver(); amisVeille(); if (dlg.open) dlg.close(); J.accueil(); toast(mot, 5000);
+    const v = garde(); if (v) invitation(v.j, v.t, v.c);
+  }
+  FEN.inscription = function () {
+    if (J.etat.ami && !J.etat.nomAuto) { ouvrir('Ajouter un mot de passe', `<p>Avec un mot de passe, vous retrouvez vos points et vos amis sur tous vos appareils : même pseudo, même mot de passe.</p><form class="pile" id="fCompteC"><label class="champ"><span>Mon pseudo</span><input type="text" id="cNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(J.etat.nom || '')}"></label>${cMdp('cMdp', 'Mon mot de passe (6 caractères au moins)', 'new-password')}${VOIR}<button class="b or">Enregistrer</button></form><p class="soft petit">Notez-le : sans adresse e-mail, un mot de passe oublié ne se retrouve pas tout seul.</p>`); return; }
+    ouvrir('Créer mon compte', `<p>Un pseudo et un mot de passe, les mêmes sur votre téléphone, votre ordinateur et dans Snap. Vos points et vos amis vous suivent partout.</p><form class="pile" id="fCompteC"><label class="champ"><span>Mon pseudo</span><input type="text" id="cNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(nomMoi())}"></label>${cMdp('cMdp', 'Mon mot de passe (6 caractères au moins)', 'new-password')}${VOIR}<button class="b or">Créer mon compte</button></form><button type="button" class="raz" data-m="connexion">J’ai déjà un compte : me connecter</button><p class="soft petit">Pas d’adresse e-mail à donner. Notez votre mot de passe : oublié, il ne se retrouve pas tout seul.</p>`);
+  };
+  FEN.connexion = function () {
+    ouvrir('Se connecter', `<p>Entrez le pseudo et le mot de passe de votre compte : vos points et vos amis arrivent ici.</p>${J.etat.ami ? `<p class="soft petit">Ce qui est ouvert ici (${esc(J.etat.nom || '')}) est remplacé : ses points rejoignent votre compte, sa liste d’amis est effacée.</p>` : ''}<form class="pile" id="fCompteE"><label class="champ"><span>Mon pseudo</span><input type="text" id="eNom" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(nomMoi())}"></label>${cMdp('eMdp', 'Mon mot de passe', 'current-password')}${VOIR}<button class="b or">Se connecter</button></form>${J.etat.ami && !J.etat.nomAuto ? '' : '<button type="button" class="raz" data-m="inscription">Pas encore de compte : en créer un</button>'}`);
+  };
+  FEN.compte = async function () {
+    if (!J.etat.ami) { FEN.inscription(); return; }
+    if (!J.AM) { ouvrir('Mon compte', '<p class="soft">Un instant…</p>'); await J.amisAppel(); if (!dlg.open) return; }
+    if (!J.AM) { ouvrir('Mon compte', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
+    if (!J.AM.mdp) { FEN.inscription(); return; }
+    ouvrir('Mon compte', `<p>Vous êtes connecté : <b>${esc(J.AM.nom)}</b>.</p><p class="soft">Sur un autre appareil ou dans un autre navigateur, touchez « Se connecter » et entrez le même pseudo et le même mot de passe.</p><div class="pile"><button type="button" class="b" data-m="mdpChanger">Changer mon mot de passe</button><button type="button" class="b" data-o="compteQuitter">Me déconnecter de cet appareil</button></div>`);
+  };
+  FEN.mdpChanger = function () { ouvrir('Changer mon mot de passe', `<form class="pile" id="fMdp"><input type="text" autocomplete="username" value="${esc(J.etat.nom || '')}" hidden>${cMdp('aMdp', 'Mon mot de passe actuel', 'current-password')}${cMdp('nMdp', 'Le nouveau (6 caractères au moins)', 'new-password')}${VOIR}<button class="b or">Changer</button></form>`); };
+  FEN.relier = FEN.compte; FEN.reprendre = FEN.connexion;
+  document.addEventListener('change', ev => { if (ev.target.id === 'voirM') document.querySelectorAll('input.mdpC').forEach(i => { i.type = ev.target.checked ? 'text' : 'password'; }); });
 
   /* ---------- les gestes ---------- */
   const partager = (titre, texte, url, copie) => { if (navigator.share) navigator.share({ title: titre, text: texte, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(texte + ' ' + url).then(() => toast(copie), () => toast(url, 6000)); else toast(url, 6000); };
@@ -206,14 +238,18 @@
     async amiRetirer(d) { await J.amisAppel('retirer', { code: d.x }); FEN.amis(true); toast('Retiré de vos amis.'); },
     /* Venu par le lien d'un joueur : un toucher, et on est amis. */
     async invAmi(d) {
+      sessionStorage.removeItem(INV);
       if (!(await assurer())) return;
       if (d.c) { const q = await J.amisAppel('demander', { code: d.c }); if (dlg.open) dlg.close(); FEN.amis(true); if (q && !q.erreur) toast(q.note === 'amis' || q.note === 'deja' ? 'Vous êtes amis avec ' + d.n + '.' : 'Demande envoyée à ' + d.n + '. Dès qu’il l’accepte, vous êtes amis.', 6000); return; }
       const r = await J.amisAppel('lier', { lien: d.x }); await J.amisAppel(); /* la liste à jour, même si un passage plus ancien est revenu entre-temps */
       if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); else if (r && J.AM) FEN.amis(true);
     },
-    invSans(d) { if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); },
+    invSans(d) { sessionStorage.removeItem(INV); if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); },
     /* Relier ses appareils : un code à copier d'un côté, à coller de l'autre. */
-    amiSecret() { FEN.relier(); },
+    amiSecret() { FEN.connexion(); },
+    cptPlusTard() { sessionStorage.setItem('monjaux-cpt', '1'); dessiner(); },
+    compteQuitter() { ouvrir('Me déconnecter ?', `<p>Cet appareil oublie votre compte. Vos points et vos amis restent gardés : vous les retrouvez en vous reconnectant avec votre pseudo et votre mot de passe.</p><div class="pile"><button type="button" class="b pri" data-o="compteQuitterOui">Oui, me déconnecter</button><button type="button" class="b" data-m="compte">Non, rester connecté</button></div>`); },
+    compteQuitterOui() { J.etat.id = ''; J.etat.ami = false; J.etat.nom = hasard(); J.etat.nomAuto = 1; J.AM = null; sauver(); if (dlg.open) dlg.close(); J.accueil(); toast('Vous êtes déconnecté de cet appareil.', 4500); },
     relierCopier(d) { const fin = () => toast('Code copié. Ouvrez le jeu dans l’autre navigateur, touchez « Mes appareils », puis « Coller ».', 7000); if (navigator.clipboard) navigator.clipboard.writeText(d.x).then(fin, () => toast('Appuyez longuement sur le code pour le copier.', 5000)); else toast('Appuyez longuement sur le code pour le copier.', 5000); },
     relierLien(d) { partager('Mon espace joueur', 'Mon espace joueur du bar, à ouvrir sur mon autre appareil (à garder pour moi) :', location.origin + location.pathname + '#moi=' + d.x, 'Lien copié : ouvrez-le sur l’autre appareil.'); },
     async relierQR(d) { const s = await qr(location.origin + location.pathname + '#moi=' + d.x); ouvrir('Relier un autre téléphone', `<p>Visez ce QR code avec l’appareil photo de l’autre téléphone ou de la tablette.</p><div class="qrA">${s}</div><p class="soft petit">Gardez-le pour vous : il donne accès à votre espace.</p><button type="button" class="b or" data-m="relier">Retour</button>`); },
@@ -224,7 +260,26 @@
       J.AM = r; J.etat.ami = true; J.etat.nom = r.nom; J.etat.nomAuto = 0; if (r.img !== undefined) J.etat.img = imgOk(r.img | 0); if (r.vis !== undefined) J.etat.vis = r.vis ? 1 : 0; sauver(); amisVeille(); if (dlg.open) dlg.close(); J.accueil(); toast('Bon retour, ' + r.nom + ' ! Vos amis et vos points sont ici aussi.', 5000);
     },
   });
-  document.addEventListener('submit', ev => {
+  document.addEventListener('submit', async ev => {
+    const id = ev.target.id;
+    if (id === 'fCompteC' || id === 'fCompteE' || id === 'fMdp') {
+      ev.preventDefault(); const bt = ev.target.querySelector('button.b'); if (bt.disabled) return; bt.disabled = true;
+      try {
+        if (id === 'fCompteC') {
+          const nom = $('#cNom').value.trim(), mdp = $('#cMdp').value; if (nom.length < 2) { toast('Écrivez un pseudo.'); return; } if (mdp.length < 6) { dire({ erreur: 'mdpCourt' }); return; }
+          const avait = J.etat.ami, r = await brut('inscrire', { nom, mdp }); if (!r || r.erreur || r.absent) { dire(r); return; }
+          ouvert(r, avait && !J.etat.nomAuto ? 'Mot de passe enregistré. Connectez-vous avec sur vos autres appareils.' : 'Bienvenue, ' + r.nom + ' ! Votre compte est créé.');
+        } else if (id === 'fCompteE') {
+          const pseudo = $('#eNom').value.trim(), mdp = $('#eMdp').value; if (!pseudo || !mdp) { toast('Écrivez votre pseudo et votre mot de passe.'); return; }
+          const r = await brut('connecter', { pseudo, mdp }); if (!r || r.erreur || r.absent) { dire(r); return; }
+          ouvert(r, 'Bon retour, ' + r.nom + ' ! Vos amis et vos points sont ici aussi.');
+        } else {
+          const r = await brut('changer', { ancien: $('#aMdp').value, mdp: $('#nMdp').value }); if (!r || r.erreur || r.absent) { dire(r && r.erreur === 'faux' ? { erreur: '' } : r); if (r && r.erreur === 'faux') toast('Le mot de passe actuel n’est pas le bon.', 5000); return; }
+          J.AM = r; if (dlg.open) dlg.close(); toast('Mot de passe changé.', 4500);
+        }
+      } finally { bt.disabled = false; }
+      return;
+    }
     if (ev.target.id === 'fRelier') { ev.preventDefault(); const k = lireCode($('#codeR').value); if (!k) { toast('Ce n’est pas un code : il ressemble à ABC234-XYZ2345678.', 5000); return; } relierDemande(k); return; }
     if (ev.target.id !== 'fAmi2') return; ev.preventDefault();
     const c = $('#pseudoAmi2').value.trim(); if (c.length < 2) { toast('Écrivez le pseudo de votre ami.'); return; }
@@ -239,7 +294,8 @@
     ouvrir('Invitation', `<div class="invA">${av(m.i)}<p><b>${esc(m.n)}</b> vous invite à jouer ${NOM_JEU}${table ? ', à sa table' : ''}.</p></div>
       <p class="soft">En devenant amis, vous vous voyez en ligne et vous vous rejoignez d’un toucher. ${J.etat.ami ? '' : 'Votre pseudo ici : <b>' + esc(J.etat.nom || '') + '</b>, vous pourrez le changer.'}</p>
       <div class="pile"><button type="button" class="b or" data-o="invAmi" data-x="${esc(jeton || '')}" data-c="${esc(code || '')}" data-n="${esc(m.n)}" data-t="${esc(table || '')}">${table ? 'Devenir amis et rejoindre sa table' : 'Devenir amis'}</button><button type="button" class="b" data-o="invSans" data-t="${esc(table || '')}">${table ? 'Rejoindre sans devenir amis' : 'Non merci'}</button></div>
-      ${J.etat.ami ? '' : '<button type="button" class="raz" data-m="reprendre">J’ai déjà un espace joueur sur un autre appareil</button>'}`);
+      ${J.etat.ami ? '' : '<button type="button" class="raz" data-m="connexion">J’ai déjà un compte : me connecter</button>'}`);
+    sessionStorage.setItem(INV, JSON.stringify({ j: jeton || '', t: table || '', c: code || '' })); /* gardée le temps de se connecter ou de créer son compte */
   }
   const H = location.hash, inv = /^#(?:t=([A-Za-z0-9]{6})&)?inv=([A-Za-z0-9]{12})$/.exec(H), moi = /^#moi=/.test(H) ? lireCode(H.slice(5)) : null;
   if (inv || moi) history.replaceState(null, '', location.pathname);
