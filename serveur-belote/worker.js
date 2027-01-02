@@ -327,7 +327,7 @@ export class Salon extends DurableObject {
     }
     const nom = propre(d.nom);
     if (!moi) { if (!nom || d.op !== 'entrer') return { absent: true }; const pris = await S.get('ap:' + norme(nom)); if (pris && pris !== h) return { absent: true, erreur: 'pris' }; if (norme(nom).length < 2) return { absent: true, erreur: 'court' }; let c = ''; for (let i = 0; i < 8 && !c; i++) { const x = nouveauCode(); if (!(await S.get('ac:' + x))) c = x; } if (!c) return { erreur: 'plein' }; moi = { n: nom, c, amis: [], dem: [], env: [], vu: ici, table: '' }; await S.put('ac:' + c, h); }
-    if (nom && nom !== moi.n && d.op === 'entrer') { const pris = await S.get('ap:' + norme(nom)); if ((pris && pris !== h) || norme(nom).length < 2) note = 'pris'; else { if ((await S.get('ap:' + norme(moi.n))) === h) await S.delete('ap:' + norme(moi.n)); moi.n = nom; } }
+    if (nom && nom !== moi.n && d.op === 'entrer') { const pris = await S.get('ap:' + norme(nom)); if (moi.nl && ici - moi.nl < 86400000) note = 'tot'; /* un seul changement de pseudo par 24 heures ; le premier, après la création, est libre */ else if ((pris && pris !== h) || norme(nom).length < 2) note = 'pris'; else { if ((await S.get('ap:' + norme(moi.n))) === h) await S.delete('ap:' + norme(moi.n)); moi.n = nom; moi.nl = ici; } }
     { const np = 'ap:' + norme(moi.n), t = await S.get(np); if (!t) await S.put(np, h); moi.dbl = !!(t && t !== h); } /* un espace d'avant les pseudos uniques prend son pseudo s'il est libre */
     if (!moi.s) moi.s = secret();
     moi.vu = ici; moi.table = /^((T-)?[A-Z2-9]{6}|T-S\d{1,2})$/.test(d.table || '') ? d.table : '';
@@ -349,7 +349,7 @@ export class Salon extends DurableObject {
     const SA = moi.amis.length ? (await S.get('salle')) || {} : {}, ou = x => { for (const n in SA) if (!perime(SA[n]) && SA[n].hs.includes(x)) return { n: +n, jeu: !!SA[n].jeu, plein: SA[n].noms.filter(Boolean).length >= (duo(+n) ? 2 : 4), oeil: SA[n].jeu ? SA[n].oeil : '' }; return null; };
     const fiche = async x => { const f = await S.get('a:' + x); if (!f) return null; const la = ici - f.vu < 100000, w = la ? ou(x) : null; return { c: f.c, n: f.n, la, table: la ? f.table : '', salle: w ? w.n : 0, jeu: w ? w.jeu : false, plein: w ? w.plein : false, oeil: w ? w.oeil : '' }; };
     const amis = (await Promise.all(moi.amis.map(fiche))).filter(Boolean).sort((a, b) => b.la - a.la || a.n.localeCompare(b.n));
-    return { code: moi.c, nom: moi.n, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, inv: inv || undefined, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n })), env: moi.env.length };
+    return { code: moi.c, nom: moi.n, attente: note === 'tot' ? 86400000 - (ici - moi.nl) : undefined, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, inv: inv || undefined, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n })), env: moi.env.length };
   }
   async fetch(req) {
     const url = new URL(req.url);

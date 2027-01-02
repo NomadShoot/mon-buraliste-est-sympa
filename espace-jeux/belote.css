@@ -463,3 +463,6 @@ button.inter[aria-checked=true] i{background:#2e8b57}button.inter[aria-checked=t
 
 .idT{border:0;margin:0 auto;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.32);color:#fde9ac;font:600 .72rem/1 inherit;font-family:inherit;letter-spacing:.06em;white-space:nowrap;opacity:.85;align-self:flex-start}
 .idT[hidden]{display:none}
+
+.carteJ .modP{justify-self:start;padding:0;border:0;background:none;font:500 .78rem/1.2 inherit;font-family:inherit;color:var(--soft);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.avertP{margin:0;padding:9px 12px;border-radius:10px;background:#fff3d6;box-shadow:inset 0 0 0 1.5px #e3c77c;font-size:.88rem;line-height:1.35}
