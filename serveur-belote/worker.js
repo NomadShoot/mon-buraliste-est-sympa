@@ -265,6 +265,8 @@ export class Salon extends DurableObject {
       const C = (await this.ctx.storage.get(cle)) || {}, T = Object.keys(C).sort((a, b) => C[b].p - C[a].p || C[b].g - C[a].g || C[a].j - C[b].j), i = T.indexOf(h);
       r[k] = T.slice(0, LISTE).map((x, n) => ({ r: n + 1, n: vu(x, C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h }));
       if (i >= LISTE) r[k].push({ r: i + 1, n: vu(h, C[h].n), p: C[h].p, j: C[h].j, g: C[h].g, gr: gr(h), moi: true });
+      /* le code ami de chaque joueur classé qui a un espace : il sert à ouvrir sa fiche, rien d'autre */
+      const E = T.length ? await this.ctx.storage.get(T.slice(0, LISTE).map(x => 'a:' + x)) : new Map(); r[k].forEach((l, n) => { const o = n < LISTE ? E.get('a:' + T[n]) : null; if (o && o.c) l.c = o.c; });
     }
     return r;
   }
@@ -283,6 +285,12 @@ export class Salon extends DurableObject {
       await S.put('ad:' + h2, H); o.app = (o.app || []).concat(h2); await S.put('a:' + H, o);
     }
     return this.amis({ id: d.id, op: '' });
+  }
+  /* La fiche d'un joueur, ouverte en touchant son pseudo : grade, statistiques, de quoi le demander en ami. Son pseudo reste masqué pour qui n'est pas son ami. Pas de message privé. */
+  async fiche(d) {
+    const S = this.ctx.storage, h = await this.compte(await empreinte(d.id)), k = /^[A-Z2-9]{6}$/.test(d.code || '') ? await S.get('ac:' + d.code) : null, o = k ? await S.get('a:' + k) : null; if (!o) return { erreur: 'inconnu' };
+    const moi = await S.get('a:' + h), x = ((await S.get('cl:tout')) || {})[k] || {}, ami = !!moi && moi.amis.includes(k), soi = k === h;
+    return { fiche: { c: o.c, n: ami || soi ? o.n : masque(o.n), moi: soi, ami, env: !!moi && moi.env.includes(k), dem: !!moi && moi.dem.includes(k), la: (ami || soi) && Date.now() - o.vu < 100000, gr: grade(x.p || 0), p: x.p || 0, j: x.j || 0, g: x.g || 0, cap: x.cap || 0, capc: x.capc || 0, bel: x.bel || 0, ded: x.ded || 0 } };
   }
   async amis(d) {
     const S = this.ctx.storage, h = await this.compte(await empreinte(d.id)), cle = 'a:' + h, ici = Date.now(), sans = (A, x) => A.filter(y => y !== x); let moi = await S.get(cle), note = '';
@@ -304,16 +312,21 @@ export class Salon extends DurableObject {
       else if (moi.dem.includes(k)) { lier(); note = 'amis'; }
       else { if (!o.dem.includes(h)) o.dem.push(h); if (!moi.env.includes(k)) moi.env.push(k); note = 'envoye'; }
     } else if (d.op === 'repondre' && o && moi.dem.includes(k)) { if (d.ok && moi.amis.length < 50 && o.amis.length < 50) { lier(); note = 'amis'; } else { moi.dem = sans(moi.dem, k); o.env = sans(o.env, h); } }
+    else if (d.op === 'inviter' && o && moi.amis.includes(k)) { /* inviter un ami à sa table : l'invitation s'affiche chez lui à son prochain passage, et s'efface au bout de trois minutes */
+      const sn = d.salle | 0; if (moi.table || (sn >= 1 && sn <= TABLES_SALLE)) { o.inv = { c: moi.c, n: moi.n, table: moi.table, salle: moi.table ? 0 : sn, t: ici }; note = 'invite'; } }
     else if (d.op === 'retirer' && o) { moi.amis = sans(moi.amis, k); moi.env = sans(moi.env, k); moi.dem = sans(moi.dem, k); o.amis = sans(o.amis, h); o.dem = sans(o.dem, h); o.env = sans(o.env, h); }
-    if (o && ['demander', 'repondre', 'retirer'].includes(d.op)) await S.put('a:' + k, o);
+    if (o && ['demander', 'repondre', 'retirer', 'inviter'].includes(d.op)) await S.put('a:' + k, o);
+    const inv = moi.inv && ici - moi.inv.t < 180000 ? moi.inv : null; if (moi.inv) delete moi.inv;
     await S.put(cle, moi);
-    const fiche = async x => { const f = await S.get('a:' + x); if (!f) return null; const la = ici - f.vu < 100000; return { c: f.c, n: f.n, la, table: la ? f.table : '' }; };
+    /* où sont mes amis : à une table entre amis (son code), ou à une table de la salle (son numéro) */
+    const SA = moi.amis.length ? (await S.get('salle')) || {} : {}, ou = x => { for (const n in SA) if (!perime(SA[n]) && SA[n].hs.includes(x)) return { n: +n, jeu: !!SA[n].jeu, plein: SA[n].noms.filter(Boolean).length >= (duo(+n) ? 2 : 4), oeil: SA[n].jeu ? SA[n].oeil : '' }; return null; };
+    const fiche = async x => { const f = await S.get('a:' + x); if (!f) return null; const la = ici - f.vu < 100000, w = la ? ou(x) : null; return { c: f.c, n: f.n, la, table: la ? f.table : '', salle: w ? w.n : 0, jeu: w ? w.jeu : false, plein: w ? w.plein : false, oeil: w ? w.oeil : '' }; };
     const amis = (await Promise.all(moi.amis.map(fiche))).filter(Boolean).sort((a, b) => b.la - a.la || a.n.localeCompare(b.n));
-    return { code: moi.c, nom: moi.n, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n })), env: moi.env.length };
+    return { code: moi.c, nom: moi.n, app: 1 + (moi.app || []).length, unique: !moi.dbl, secret: d.op === 'secret' ? moi.s : undefined, note, inv: inv || undefined, amis, dem: (await Promise.all(moi.dem.map(fiche))).filter(Boolean).map(x => ({ c: x.c, n: x.n })), env: moi.env.length };
   }
   async fetch(req) {
     const url = new URL(req.url);
-    if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : await this.amis(d)); }
+    if (url.pathname === '/amis') { const d = await req.json(); return Response.json(d.op === 'reprendre' ? await this.reprendre(d) : d.op === 'fiche' ? await this.fiche(d) : await this.amis(d)); }
     if (url.pathname === '/classement') return Response.json(await this.classement(url.searchParams.get('id') || ''));
     if (url.pathname === '/suivi') {
       const d = await req.json(), T = (await this.ctx.storage.get('tables')) || {};
@@ -336,7 +349,8 @@ export class Salon extends DurableObject {
       if (url.pathname === '/oeil') { const k = Object.keys(T).find(x => T[x].oeil === url.searchParams.get('o')); return k ? Response.json({ code: k }) : Response.json({ erreur: 'introuvable' }, { status: 404 }); }
       /* La salle : quatre tables ouvertes, où l'on s'assoit sans code. Les pseudos y sont masqués, sauf le sien et ceux de ses amis. */
       const S = (await this.ctx.storage.get('salle')) || {}, id = url.searchParams.get('id') || '', h = id ? await this.compte(await empreinte(id)) : '', esp = h ? await this.ctx.storage.get('a:' + h) : null, clair = new Set([h].concat(esp ? esp.amis : [])), salle = [];
-      for (let n = 1; n <= TABLES_SALLE; n++) { const x = S[n] && !perime(S[n]) ? S[n] : null; salle.push(x ? { n, noms: x.noms.map((v, k) => (v ? (x.hs[k] && clair.has(x.hs[k]) ? v : masque(v)) : '')), moi: h ? x.hs.indexOf(h) : -1, jeu: x.jeu, scores: x.scores, cible: cibleSalle(n), q: quatre(n), d: duo(n), oeil: x.jeu ? x.oeil : '' } : { n, noms: ['', '', '', ''], moi: -1, jeu: false, cible: cibleSalle(n), q: quatre(n), d: duo(n) }); }
+      const HS = []; for (let n = 1; n <= TABLES_SALLE; n++) if (S[n] && !perime(S[n])) for (const v of S[n].hs) if (v) HS.push('a:' + v); const EC = HS.length ? await this.ctx.storage.get(HS.slice(0, 128)) : new Map(), cd = v => { const o = v ? EC.get('a:' + v) : null; return o && o.c ? o.c : ''; };
+      for (let n = 1; n <= TABLES_SALLE; n++) { const x = S[n] && !perime(S[n]) ? S[n] : null; salle.push(x ? { n, noms: x.noms.map((v, k) => (v ? (x.hs[k] && clair.has(x.hs[k]) ? v : masque(v)) : '')), moi: h ? x.hs.indexOf(h) : -1, cs: x.hs.map(cd), am: x.hs.map(v => !!v && v !== h && clair.has(v)), jeu: x.jeu, scores: x.scores, cible: cibleSalle(n), q: quatre(n), d: duo(n), oeil: x.jeu ? x.oeil : '' } : { n, noms: ['', '', '', ''], moi: -1, jeu: false, cible: cibleSalle(n), q: quatre(n), d: duo(n) }); }
       return Response.json({ salle, cours: Object.values(T).sort((a, b) => b.t - a.t).slice(0, 30), faites: (await this.ctx.storage.get('faites')) || [] });
     }
     if (url.pathname === '/asseoir') {
@@ -382,8 +396,8 @@ export default {
       if (req.method === 'POST' && url.pathname === '/amis') {
         if (+(req.headers.get('Content-Length') || 0) > 400) return json({ erreur: 'long' }, 413);
         const d = await req.json().catch(() => null); if (!d || typeof d !== 'object' || !/^[a-z0-9]{16,40}$/.test(d.id || '')) return json({ erreur: 'id' }, 400);
-        if ((d.op === 'demander' || d.op === 'reprendre') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
-        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), table: d.table, ok: !!d.ok }) }); return json(await r.json(), r.status);
+        if ((d.op === 'demander' || d.op === 'reprendre' || d.op === 'inviter') && env.LIMITE && !(await env.LIMITE.limit({ key: 'ami:' + (req.headers.get('CF-Connecting-IP') || '') })).success) return json({ erreur: 'trop' }, 429);
+        const r = await salon.fetch('https://salon/amis', { method: 'POST', body: JSON.stringify({ id: d.id, op: String(d.op || ''), nom: d.nom, code: String(d.code || '').toUpperCase(), pseudo: propre(d.pseudo), secret: String(d.secret || '').slice(0, 12), table: d.table, salle: d.salle | 0, ok: !!d.ok }) }); return json(await r.json(), r.status);
       }
       if (req.method === 'GET' && url.pathname === '/tables') { const id = url.searchParams.get('id') || '', r = await salon.fetch('https://salon/liste?id=' + (/^[a-z0-9]{16,40}$/.test(id) ? id : '')); return json(await r.json(), r.status); }
       /* Regarder une table de la liste : on y entre par son « œil », jamais par son code, et sans pouvoir s'asseoir. */
