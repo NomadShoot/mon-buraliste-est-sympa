@@ -398,7 +398,7 @@ const FEN = {
   fermer() { dlg.close(); },
   menu() {
     const e = cur(), r = etat.regl;
-    ouvrir('Tarot', `<div class="pile">
+    ouvrir('Tarot', `${codeBoite()}<div class="pile">
       ${e && e.dernier && e.phase === 'jeu' ? '<button type="button" class="b" data-m="dernier">Revoir le dernier pli</button>' : ''}
       <button type="button" class="b" data-m="feuille">La feuille de marque</button><button type="button" class="b" data-m="valeurs">La valeur des cartes</button><button type="button" class="b" data-m="regles">Les règles</button>
       <button type="button" class="b" data-m="copains">Mon espace joueur</button><button type="button" class="b" data-m="mesParties">Mes parties</button><button type="button" class="b" data-m="stats">Mes statistiques</button><button type="button" class="b" data-m="decor">Le tapis et les cartes</button>${L ? '' : '<button type="button" class="b" data-m="tables">Regarder une partie, voir les parties jouées</button>'}</div>
@@ -406,7 +406,7 @@ const FEN = {
       ${L && L.d && L.d.hote && !L.d.pub ? `<div><h3>Spectateurs</h3><div class="choix2"><button type="button" data-o="vis" data-x="0" aria-pressed="${!L.d.vis}">Non</button><button type="button" data-o="vis" data-x="1" aria-pressed="${!!L.d.vis}">Oui</button></div></div>` : ''}
       ${regarde() ? '' : deuxB('Vitesse du jeu', 'vite', ['Normale', 0], ['Rapide', 1], r.vite)}${deuxB('Bruitages', 'son', ['Activés', 1], ['Coupés', 0], r.son)}
       ${L ? '' : deuxB('Niveau des joueurs ordinateur', 'fort', ['Tranquille', 0], ['Fort', 1], r.fort) + (r.fort ? '<p class="soft petit">Au niveau fort, on joue sans conseil.</p>' : deuxB('Conseils', 'aide', ['Activés', 1], ['Coupés', 0], r.aide !== false))}
-      <div class="pile">${L ? (L.d && !L.d.pub ? '<button type="button" class="b" data-o="inviter">Inviter des amis</button>' : '') + (V.etat ? '<button type="button" class="b" data-o="voixQuitter">Quitter la conversation</button>' : '') + '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<button type="button" class="b" data-m="robots">Nouvelle partie avec les robots</button><button type="button" class="b" data-o="accueil">Mes amis, la salle : revenir à l’arrivée</button>'}<a class="b" href="belote.html">La belote et la coinche</a><a class="b" href="./">Retour à l’Espace jeux</a></div>
+      <div class="pile">${L ? (V.etat ? '<button type="button" class="b" data-o="voixQuitter">Quitter la conversation</button>' : '') + '<button type="button" class="b" data-o="quitter">Quitter la table</button>' : '<button type="button" class="b" data-m="robots">Nouvelle partie avec les robots</button><button type="button" class="b" data-o="accueil">Mes amis, la salle : revenir à l’arrivée</button>'}<a class="b" href="belote.html">La belote et la coinche</a><a class="b" href="./">Retour à l’Espace jeux</a></div>
       ${(L ? L.d && L.d.hote && !L.d.pub && L.d.phase === 'jeu' : e) ? '<button type="button" class="raz" data-m="neuve">Réinitialiser</button>' : ''}
       <a class="raz" href="mailto:${COURRIEL}?subject=${encodeURIComponent('Tarot : une idée')}">Proposer une amélioration</a>`);
   },
@@ -565,7 +565,7 @@ setInterval(() => { const l = L; if (!l || l.ferme || !l.ws || l.ws.readyState !
 function quitter(silence) {
   if (!L) return; const l = L; voixQuitter(true); l.ferme = true; clearInterval(tChrono); clearTimeout(l.tRe); reseau(''); if (!silence && etat.table) { etat.table = null; sauver(); }
   try { if (!silence) l.ws.send(JSON.stringify({ a: 'lever' })); l.ws.close(); } catch (x) {}
-  L = null; attente = null; $('#bVoix').hidden = true; NOMS = SOLO.slice(); ORDI = [0, 1, 1, 1, 1]; LOIN = [0, 0, 0, 0, 0]; history.replaceState(null, '', location.pathname);
+  L = null; attente = null; $('#bVoix').hidden = true; $('#idT').hidden = true; NOMS = SOLO.slice(); ORDI = [0, 1, 1, 1, 1]; LOIN = [0, 0, 0, 0, 0]; history.replaceState(null, '', location.pathname);
 }
 function revenir() { if (dlg.open) dlg.close(); voile.hidden = true; accueil(); }
 function inviter() {
@@ -574,12 +574,16 @@ function inviter() {
   else if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast('Lien copié : collez-le dans un message.'), () => toast(u));
   else toast(u);
 }
+/* Le code de la table entre amis, toujours au même endroit : au salon et dans le menu, avec de quoi le copier ou envoyer le lien. */
+const codeBoite = () => { const c = L && L.d && !L.d.pub && !L.d.spec && (L.d.code || L.code); return c ? `<div class="codeT"><span>Code de la table</span><b>${esc(c)}</b><div class="choix2"><button type="button" data-o="copierCode">Copier le code</button><button type="button" data-o="inviter">Envoyer le lien</button></div><p class="soft petit">Vos amis tapent ce code dans « Jouer entre amis », ou ouvrent le lien.</p></div>` : ''; };
+/* Pendant la partie, une petite mention « ID : CODE » en haut du tapis : un appui ouvre de quoi le copier ou l'envoyer. */
+function idMaj() { const b = $('#idT'); if (!b) return; const d = L && L.d, c = d && !d.pub && !d.spec && d.phase === 'jeu' && (d.code || L.code); b.hidden = !c; if (c && b._c !== c) { b._c = c; b.textContent = 'ID : ' + c; b.setAttribute('aria-label', 'Code de la table : ' + c + '. Appuyer pour le partager'); } }
 /* La salle d'attente : qui est assis où, et le lien à envoyer. Dessinée une fois, puis seules les places changent (pour ne pas effacer le prénom en cours de frappe). */
 function salon() {
   const d = L.d, n = d.places.filter(Boolean).length, moi = d.places.findIndex(x => x && x.moi);
   dScore(); dSieges(); centre.innerHTML = ''; zMain.innerHTML = ''; zAct.innerHTML = ''; zAct.dataset.h = '';
   if (!$('#salon')) ouvrirVoile(`<div id="salon" class="pile"><h2>${d.pub ? FEN.nomT(d.salle) : 'Table ' + esc(d.code)}</h2><p class="soft" id="sExp"></p>
-    ${d.pub ? '' : `<button type="button" class="b or" data-o="inviter">Inviter des amis</button><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" autocapitalize="words" value="${esc(etat.nom || '')}"></label>`}
+    ${d.pub ? '' : `${codeBoite()}<label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" autocapitalize="words" value="${esc(etat.nom || '')}"></label>`}
     <div id="sPlaces"></div><div id="sBas" class="pile"></div></div>`);
   const place = k => { const x = d.places[k]; return d.pub ? `<span class="pl${x ? (x.moi ? ' moi' : '') : ' vide'}">${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') : 'Libre'}</span>` : `<button type="button" class="pl" data-o="asseoir" data-s="${k}" aria-pressed="${!!(x && x.moi)}" ${x && !x.moi ? 'disabled' : ''}>${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') + (d.voix[k] ? MIC(d.voix[k] === 2) : '') : 'S’asseoir ici'}</button>`; };
   const h1 = d.pub ? (d.plein ? 'On attend que les ' + d.n + ' places soient prises : la partie démarre aussitôt.<b id="compte" hidden></b>' : 'La partie commence dans <b id="compte"></b> secondes. Les robots prennent les places vides.') : 'Envoyez le lien à vos amis, puis choisissez chacun une place.';
@@ -688,6 +692,7 @@ Object.assign(FEN, {
       ${m.moi ? '' : m.ami ? '<p class="soft">Vous êtes amis.</p>' : m.env ? '<p class="soft">Demande d’ami envoyée : elle attend sa réponse.</p>' : !etat.ami ? '<button type="button" class="b or" data-m="copains">Créer mon espace joueur pour le demander en ami</button>' : m.dem ? `<button type="button" class="b or" data-o="amiOui" data-x="${m.c}">Accepter sa demande d’ami</button>` : `<button type="button" class="b or" data-o="ficheAmi" data-x="${m.c}">Demander en ami</button>`}
       ${m.ami || m.moi ? '' : '<p class="soft petit">Son pseudo reste masqué tant que vous n’êtes pas amis. Seules les parties de tarot à plusieurs comptent.</p>'}</div>`);
   },
+  code() { const h = codeBoite(); if (h) ouvrir('Inviter à cette table', h); },
   image() { ouvrir('Mon image', choixImg() + '<button type="button" class="b or" data-m="fermer">C’est bon</button>'); },
   trophees() { FEN.copains(); let n = 0; const t = setInterval(() => { const z = $('#trophees'); if (z && z.children.length) { z.scrollIntoView({ block: 'start' }); clearInterval(t); } else if (++n > 20) clearInterval(t); }, 200); },
   rejoindre() {
@@ -739,7 +744,7 @@ function voixSuivre() {
   if (V.flux) { const g = voixGel(), on = V.etat === 1 && !g; V.flux.getAudioTracks().forEach(t => { if (t.enabled !== on) t.enabled = on; }); if (V.etat === 1 && g !== !!V.gel) toast(g ? 'Micros coupés pendant les enchères.' : 'Micros rouverts.', 2200); V.gel = g; }
   if (V.etat && !voixPossible()) voixQuitter(true);
   if (b) { b.hidden = !voixPossible() || d.phase !== 'jeu'; b.className = 'mini rond' + (V.etat === 1 && !voixGel() ? ' on' : V.etat ? ' muet' : ''); b.innerHTML = MIC(V.etat === 2 || (V.etat === 1 && voixGel())); b.setAttribute('aria-label', V.etat === 1 ? 'Micro ouvert : couper mon micro' : V.etat === 2 ? 'Micro coupé : rouvrir mon micro' : 'Se parler : activer mon micro'); }
-  outils();
+  idMaj(); outils();
   if (!d || !V.etat) return;
   const me = moiV(d); if ((me < 0 ? 0 : d.voix[me]) !== V.etat) envoyer({ a: 'voix', x: V.etat });
   for (let k = 0; k < d.voix.length; k++) { if (k === me) continue; if (me >= 0 && d.voix[k] && !V.pcs[k] && me < k && d.voix[me]) voixLien(k, true); if (!d.voix[k] && V.pcs[k]) voixFermer(k); }
@@ -782,6 +787,7 @@ const GESTES = {
   specSon() { etat.regl.sansSpec = !etat.regl.sansSpec; sauver(); Object.keys(V.pcs).forEach(k => { if (+k >= 5) V.pcs[k].audio.muted = !!etat.regl.sansSpec; }); dYeux(); FEN.yeux(); toast(etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs.' : 'Vous entendez de nouveau les spectateurs.'); },
   micro() { if (V.etat) voixMuet(); else FEN.voix(); }, plein() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (x) {} },
   voixEntrer() { if (dlg.open) dlg.close(); voixEntrer(); }, voixMuet() { voixMuet(); if (dlg.open) FEN.menu(); }, voixQuitter() { voixQuitter(false); if (dlg.open) dlg.close(); },
+  copierCode() { const c = L && (L.d && L.d.code || L.code); if (!c) return; if (navigator.clipboard) navigator.clipboard.writeText(c).then(() => toast('Code copié : ' + c), () => toast('Le code de la table : ' + c, 6000)); else toast('Le code de la table : ' + c, 6000); },
   creer() { ouvrirTable(0); }, hasard(d) { ouvrirTable(+d.x); }, inviter() { if (L) inviter(); },
   quitter() {
     if (L && L.d && L.d.assis && L.e && L.e.phase !== 'finPartie' && L.d.phase === 'jeu') { ouvrir('Quitter la partie ?', `<p>L’ordinateur prendra votre place jusqu’à la fin. ${L.d.pub ? '' : 'Vous pourrez revenir avec le lien de la table tant que la partie dure.'}</p><div class="pile"><button type="button" class="b or" data-m="fermer">Rester à la table</button><button type="button" class="b" data-o="quitterOui">Quitter la partie</button></div>`); return; }
@@ -845,6 +851,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && et
 /* ---------- les gestes ---------- */
 document.addEventListener('click', ev => {
   const t = ev.target.closest('button,a'); if (!t) return;
+  if (t.id === 'idT') { FEN.code(); return; }
   if (t.id === 'bAide') { conseil(); return; }
   if (t.id === 'bMenu') { const z = $('#outils'); if (LARGE.matches || !z || z.hidden) { FEN.menu(); return; } z.style.top = Math.round($('.haut').getBoundingClientRect().bottom + 6) + 'px'; t.setAttribute('aria-expanded', document.body.classList.toggle('deroule')); return; }
   if (document.body.classList.contains('deroule')) { document.body.classList.remove('deroule'); $('#bMenu').setAttribute('aria-expanded', 'false'); }
