@@ -11,9 +11,21 @@ class_name = "Table"
 name = "SALON"
 class_name = "Salon"
 
+[[durable_objects.bindings]]
+name = "TABLE_TAROT"
+class_name = "TableTarot"
+
+[[durable_objects.bindings]]
+name = "SALON_TAROT"
+class_name = "SalonTarot"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Table", "Salon"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["TableTarot", "SalonTarot"]
 
 [[ratelimits]]
 name = "LIMITE"
