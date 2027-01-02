@@ -90,7 +90,7 @@ export class Table extends DurableObject {
     const res = x => x && { issue: x.issue, plis: q(x.plis), bel: q(x.bel), ann: q(x.ann || [0, 0]), tot: q(x.tot), marque: q(x.marque), capot: qe(x.capot), verse: x.verse, litige: x.litige, contrat: x.contrat, coef: x.coef };
     const pli = P => P.map(x => ({ j: r(x.j), c: x.c }));
     const an = x => x && { q: qe(x.q), pts: q(x.pts), liste: x.liste.map(a => Object.assign({}, a, { j: r(a.j) })) };
-    const m = { t: 'etat', compte: 1, duo: D, chez: t.chez || '', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: D ? 'deux' : t.jeu === 'coinche' || (t.salle && coinche(t.salle)) ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
+    const m = { t: 'etat', compte: 1, duo: D, tir: t.tir || 0, chez: t.chez || '', code: t.code, pub: t.pub, phase: t.phase, assis: v >= 0, moi: v, voix: this.voix(), vis: !!t.vis, ann: !!t.ann, jeu: D ? 'deux' : t.jeu === 'coinche' || (t.salle && coinche(t.salle)) ? 'coinche' : 'belote', yeux: this.yeux(), regards: t.pub && v < 0 ? this.regards().map(n => (n ? masque(n) : '')) : this.regards(), hote: t.hote && v >= 0 && t.sieges[v].id === t.hote, serie: q(t.serie.v), belleJouee: !!t.serie.fin,
       places: t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, moi: k === v, la: presents.has(s.id), vote: s.vote || 0 } : null)), tirage: t.tirage || null, salle: t.salle | 0, fixe: t.salle ? cibleSalle(t.salle) : 0, quatre: !!t.salle && quatre(t.salle),
       noms: (A => (D ? [A[0], { nom: '', ordi: true }, A[1], { nom: '', ordi: true }] : A))(tour(t.sieges.map((s, k) => (s ? { nom: t.pub && v < 0 ? masque(s.nom) : s.nom, la: presents.has(s.id), img: s.img | 0 } : { nom: (t.ordis || ORDIS)[k], ordi: true })))), /* à deux, l'adversaire s'affiche en face */
       reste: Math.max(0, (t.phase === 'salon' ? t.debut : t.echeance || 0) - Date.now()) };
@@ -204,6 +204,10 @@ export class Table extends DurableObject {
       const s = m.s, nom = propre(m.nom); if (![0, 1, 2, 3].includes(s) || !nom || t.sieges[s] || t.pub || (v >= 0 && t.phase !== 'salon')) return;
       if (t.phase !== 'salon' && !PERMIS.includes(t.sieges.filter(Boolean).length + 1)) { try { ws.send(JSON.stringify({ t: 'refus', r: 'trois' })); } catch (x) {} return; }
       const vote = v >= 0 ? t.sieges[v].vote || 0 : 0; if (v >= 0) t.sieges[v] = null; t.sieges[s] = { id, nom, vote, img: ((ws.deserializeAttachment() || {}).img) | 0 }; await this.planifier(0, true); this.diffuser([]);
+    } else if (m.a === 'tirage') { /* l'hôte tire les équipes au sort : ceux qui sont assis sont redistribués sur les quatre places */
+      if (t.pub || t.hote !== id || t.phase !== 'salon' || t.sieges.filter(Boolean).length < 2) return;
+      const a = t.sieges.slice(); for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      t.sieges = a; t.tir = (t.tir || 0) + 1; await this.planifier(0, true); this.diffuser([]);
     } else if (m.a === 'lever') {
       if (v < 0) return; t.sieges[v] = null; if (t.hote === id) { const a = t.sieges.find(Boolean); t.hote = a ? a.id : ''; } await this.planifier(0, true); this.diffuser([]);
     } else if (m.a === 'lancer') {
