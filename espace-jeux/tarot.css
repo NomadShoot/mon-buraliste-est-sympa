@@ -1,0 +1,89 @@
+/* La table de tarot : la feuille de la belote fait le décor (belote.css, chargée avant), celle-ci ne règle que ce qui change : cartes plus hautes, main en plusieurs rangs, 3 à 5 joueurs. */
+:root{--h:1.74;--cw:clamp(46px,min(calc(var(--L)*.158),10.6dvh),92px);--ct:clamp(40px,min(calc(var(--L)*.2),9.8dvh),92px)}
+
+/* le score : une case par joueur */
+.score{grid-template-columns:repeat(var(--nj,4),minmax(0,1fr));gap:1px 10px;padding:4px 10px}
+.score span{display:grid;justify-items:center;gap:1px;text-transform:none;letter-spacing:0;font-size:11px;min-width:34px}
+.score u{text-decoration:none;white-space:nowrap;color:#f6dfb8;font-weight:600}.score .pr u{color:var(--bd);background:var(--dore);border-radius:5px;padding:0 4px}
+.score b{font-size:19px;text-transform:none}.score b.neg{color:#ffb3a8}
+.score.cinq{gap:1px 6px;padding:4px 8px}.score.cinq span{font-size:10.5px;min-width:30px}
+@media(max-width:480px){.score.cinq b{font-size:17px}.haut{gap:5px}}
+
+/* le tapis : une ou deux places en face, une de chaque côté */
+.tapis{grid-template-columns:minmax(84px,.8fr) minmax(0,1.5fr) minmax(0,1.5fr) minmax(84px,.8fr);grid-template-areas:"t t t t" "no no ne ne" "o c c e" "s s s s" "a a a a" "m m m m"}
+.tapis[data-n="4"]{grid-template-areas:"t t t t" "n n n n" "o c c e" "s s s s" "a a a a" "m m m m"}
+.tapis[data-n="3"]{grid-template-areas:"t t t t" "no no ne ne" "c c c c" "s s s s" "a a a a" "m m m m"}
+.siege.ne{grid-area:ne}.siege.no{grid-area:no}.siege.ne .nom,.siege.no .nom{padding-top:12px}
+.tapis .siege{align-content:start}.tapis .siege.o,.tapis .siege.e{align-self:start;padding-top:2px}.tapis .siege.s{align-content:center}
+.siege.ne .bulle{left:auto;right:8px;transform:translate(0,2px) scale(.6);transform-origin:right top}.siege.ne .bulle.on{transform:translate(0,2px) scale(1)}
+.roles{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:17px;margin-top:4px}.siege.s .roles{margin:0}
+.role{display:inline-block;font:700 11px/1 "Work Sans",sans-serif;padding:4px 8px;border-radius:8px;white-space:nowrap;background:linear-gradient(#fff3c4,#f0c465);color:var(--bd);box-shadow:0 1px 0 #a8701c,0 2px 5px rgba(0,0,0,.3)}
+.role.avec{background:linear-gradient(#e3f5ea,#a9dcbf);color:#0c3a27;box-shadow:0 1px 0 #3f8f67,0 2px 5px rgba(0,0,0,.3)}.role.po{background:linear-gradient(#e6eefc,#b9cdf2);color:#173a7a;box-shadow:0 1px 0 #5c7cb8,0 2px 5px rgba(0,0,0,.3)}
+.siege .dit{margin-top:4px}
+
+/* les cartes de tarot : hautes, le chiffre dans le coin */
+.c{height:calc(var(--w)*var(--h));isolation:isolate}
+.c .f{object-fit:fill}
+.c .i{left:calc(var(--w)*.035);top:calc(var(--w)*.04);width:calc(var(--w)*.25)}.c .i.bas{right:calc(var(--w)*.035);bottom:calc(var(--w)*.04)}
+.c .i b{font-size:calc(var(--w)*.37)}.c .i .k{width:calc(var(--w)*.21);height:calc(var(--w)*.21)}
+.c .p{top:15%;bottom:15%;left:38%;right:38%}
+.c.as .p .k{width:calc(var(--w)*.42);height:calc(var(--w)*.42);margin:calc(var(--w)*-.21) 0 0 calc(var(--w)*-.21)}
+.c.at{color:#173a7a}.c.bout{color:#8a1206}
+.c.at .f{inset:auto;left:5%;width:90%;height:auto;aspect-ratio:270/310;object-fit:cover;top:50%;transform:translateY(-50%);border-radius:calc(var(--w)*.03);box-shadow:0 0 0 1px rgba(60,40,20,.35)}
+.c.ex .f{aspect-ratio:auto;height:74%;width:auto;left:50%;transform:translate(-50%,-50%);object-fit:contain;box-shadow:none}
+.c.at .i{padding:0;top:calc(var(--w)*.06)}.c.at .i b{font-size:calc(var(--w)*.3)}
+.c.at .i.dr{left:auto;right:calc(var(--w)*.035)}.c.at .i.bas{top:auto;bottom:calc(var(--w)*.06)}
+.c.ex .i b{font-size:calc(var(--w)*.28)}
+
+/* la main : un rang sur ordinateur, deux ou trois sur téléphone ; l'Excuse et les atouts d'abord */
+.main{--pas:min(calc(var(--cw)*.96),calc((min(100vw,900px) - 20px - var(--cw))/(var(--km,9) - 1)));--dec:calc(var(--cw)*.66);display:block;position:relative;padding:0;min-height:0;height:calc(var(--cw)*var(--h) + (var(--nr,1) - 1)*var(--dec) + 16px)}
+.main .c,.main .c:first-child{position:absolute;margin:0;rotate:none;translate:none;left:calc(50% + (var(--c) - (var(--k) - 1)/2)*var(--pas) - var(--cw)/2);top:calc(13px + var(--r)*var(--dec));transition:left .22s ease-out,top .22s ease-out,transform .18s cubic-bezier(.3,1.4,.5,1),filter .16s;animation-delay:calc(var(--n)*22ms)}
+.main.choix .c.ok{transform:translateY(-7px)}.main.choix .c.ok:active{transform:translateY(-14px)}.main.choix .c.non{filter:brightness(.72) saturate(.75)}
+.main .c.conseil{transform:translateY(-13px)!important;z-index:3}
+.main .c.chien .i:first-of-type::before{content:"";position:absolute;inset:-2px;border-radius:5px;box-shadow:0 0 0 2px #e39a2d}
+@media(hover:hover){.main.choix .c.ok:hover{transform:translateY(-14px)}}
+
+/* le pli : jusqu'à cinq cartes, le chiffre de chacune reste visible */
+.centre{min-height:calc(var(--ct)*2.75)}
+.centre .c.p-s{--y:calc(var(--ct)*.52)}.centre .c.p-n{--y:calc(var(--ct)*-.52)}.centre .c.p-e{--x:calc(var(--ct)*1.08)}.centre .c.p-o{--x:calc(var(--ct)*-1.08)}
+.centre .c.p-ne{--x:calc(var(--ct)*.6);--y:calc(var(--ct)*-.48);--a:3deg;--x0:calc(var(--ct)*1.4);--y0:calc(var(--ct)*-2.2)}
+.centre .c.p-no{--x:calc(var(--ct)*-.6);--y:calc(var(--ct)*-.48);--a:-3deg;--x0:calc(var(--ct)*-1.4);--y0:calc(var(--ct)*-2.2)}
+.tapis[data-n="5"] .centre .c.p-e{--x:calc(var(--ct)*1.14);--y:calc(var(--ct)*.44)}.tapis[data-n="5"] .centre .c.p-o{--x:calc(var(--ct)*-1.14);--y:calc(var(--ct)*.44)}
+.centre.vers-ne{--gx:calc(var(--ct)*1.6);--gy:calc(var(--ct)*-2.4)}.centre.vers-no{--gx:calc(var(--ct)*-1.6);--gy:calc(var(--ct)*-2.4)}
+
+/* le chien, l'écart, la poignée */
+.retourne{gap:8px}.retourne p.contrat{font-size:14px;padding:6px 14px}
+.chien{display:grid!important;grid-template-columns:repeat(3,auto);gap:6px!important;--ce:min(calc(var(--ct)*.8),15vw)}.retourne .chien .c{--w:var(--ce);animation:arrive .3s backwards}
+.chien.dosv{display:flex!important;gap:0!important}.chien.dosv .c{--w:calc(var(--ct)*.62);margin-left:calc(var(--ct)*-.36);animation:none}.chien.dosv .c:first-child{margin-left:0}
+.chien:has(>:first-child:last-child){grid-template-columns:auto}.retourne .chien:has(>:first-child:last-child) .c{--w:var(--ct)}
+.creux{width:var(--ce);height:calc(var(--ce)*var(--h));border-radius:6px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);background:rgba(0,0,0,.14)}
+.retourne .chien.ecart .c{animation:none;cursor:pointer}
+@media(max-width:899px){.chien{--ce:calc(var(--ct)*.68)}.chien:has(>:nth-child(3):last-child){--ce:calc(var(--ct)*.8)}}
+.poiV{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(8,36,24,.62);animation:fondu .2s;padding:12px}.poiV>div{display:grid;gap:8px;justify-items:center;text-align:center}.poiV h2{font:600 26px/1 var(--tit);color:var(--dore)}
+.poiC{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.poiC .c{--w:clamp(42px,12.5vw,62px)}
+.t{font-size:14.5px;text-align:center}.t.mis{background:linear-gradient(#94090d,var(--bd2));color:#fff;box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}.t:disabled{opacity:.6}
+@media(max-width:480px){.actions{gap:6px;padding:2px 8px}.t{font-size:13.5px;padding:4px 3px}}
+
+/* comptes, feuille, podium, dernier pli */
+.joueurs .role{font-size:10px;padding:3px 6px;margin-left:4px;vertical-align:1px;box-shadow:none}.joueurs tr.moi td{background:#fff3cf;font-weight:600}.compte+.compte{margin-top:2px}
+.feuilleT th,.feuilleT td{padding:6px 2px;font-size:13px}.feuilleT td.pr{font-weight:700;color:var(--bd2)}.feuilleT th{text-transform:none;letter-spacing:0;font-size:12px}
+.podium{list-style:none;margin:0;padding:0;display:grid;gap:6px}.podium li{display:grid;grid-template-columns:26px 34px minmax(0,1fr) auto;gap:9px;align-items:center;padding:6px 12px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}.podium li.moi{background:#fff3cf;box-shadow:inset 0 0 0 1.5px #e3c77c}
+.podium i{font-style:normal;font-weight:700;font-size:19px;text-align:center}.podium .av{width:34px;height:34px;box-shadow:none}.podium b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.podium em{font:700 21px/1 "Barlow Condensed","Work Sans",sans-serif;font-style:normal;font-variant-numeric:tabular-nums}
+.pli4{grid-template-columns:repeat(var(--np,4),minmax(0,1fr))}.pli4 .c{--w:min(66px,15.5vw)}
+.minipli span.a{color:#173a7a}.encart .c{--w:54px}.encart .un{width:58px}
+.bouts{display:flex;justify-content:center;gap:10px}.bouts .c{--w:64px}
+.jeux a,.jeux span{min-height:42px;border-radius:12px;display:grid;place-items:center;font-weight:600;text-decoration:none;color:var(--ink);background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb}.jeux span{background:linear-gradient(#94090d,var(--bd2));color:#fff;box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}.choix2.jeux{margin:0}
+.choix2.trois.choix4{grid-template-columns:repeat(4,minmax(0,1fr))}.choix2.trois.choix4 button{display:block;font-size:13.5px}.ligneT{grid-template-columns:minmax(0,1fr) 104px 58px}
+.tapisMini .sg{max-width:44%}.tapisMini .q-s{bottom:7px;left:50%;translate:-50% 0}.tapisMini .q-n{top:7px;left:50%;translate:-50% 0}.tapisMini .q-e{right:7px;top:50%;translate:0 -50%;max-width:32%}.tapisMini .q-o{left:7px;top:50%;translate:0 -50%;max-width:32%}.tapisMini .q-ne{top:9px;right:9%}.tapisMini .q-no{top:9px;left:9%}
+#toast{bottom:auto;top:calc(74px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-10px)}
+.apercu{align-items:center}
+
+/* téléphone : tout tient sans glisser */
+@media(max-width:899px){.centre{min-height:calc(var(--ct)*2.5)}.siege .av{width:38px;height:38px}.coins{min-height:34px}}
+@media(max-height:520px){.main{height:calc(var(--cw)*var(--h) + 14px)}.siege .av{display:none}.siege.ne .nom,.siege.no .nom,.siege.n .nom,.siege.o .nom,.siege.e .nom{padding-top:4px}}
+.tapis .siege .nom em{left:-2px;bottom:-14px}
+@media(max-width:480px){.haut:has(.score.cinq) .ret span{display:none}}
+.main .c .i.dr{display:none}
+.fiche h3{font-size:14px;font-weight:700;margin-bottom:6px}
+/* le dernier pli, sur ordinateur : en bas à droite, hors des joueurs et du pli */
+.encart{top:auto;bottom:calc(var(--cw)*var(--h) + 34px);padding:8px 9px 9px}.encart .rang{gap:5px;padding:11px 8px 7px}.encart .c{--w:44px}.encart .un{width:48px}.encart small{max-width:48px;font-size:10.5px}.encart p{margin-top:6px}
