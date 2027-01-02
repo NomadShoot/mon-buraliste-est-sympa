@@ -7,7 +7,7 @@ import { DurableObject } from 'cloudflare:workers';
 import B from '../espace-jeux/belote-moteur.js';
 import D2 from '../espace-jeux/belote-deux.js';
 /* Le tarot a ses propres tables et sa propre salle (table-tarot.js) ; l'espace joueur et les amis restent communs, dans le Salon ci-dessous. */
-import { TableTarot, SalonTarot, routeTarot } from './table-tarot.js';
+import { TableTarot, SalonTarot, routeTarot, palmares } from './table-tarot.js';
 export { TableTarot, SalonTarot };
 /* Une table « 1 contre 1 » joue la belote à deux : deux places seulement (0 et 1, celles du moteur), le reste du serveur est le même. */
 const M = t => (t.duo ? D2 : B), nbPl = t => (t.duo ? 2 : 4), libre = t => t.sieges.slice(0, nbPl(t)).indexOf(null);
@@ -51,7 +51,7 @@ export class Table extends DurableObject {
       /* Une table de la salle dit aussi qui attend assis, pour que la salle montre les places prises. */
       if (t.salle) { r.salle = t.salle; r.att = t.phase === 'salon'; r.vrais = t.sieges.map(s => (s ? s.nom : '')); r.ids = t.sieges.map(s => (s ? s.id : '')); }
       /* Classement de la belote en ligne : une partie finie compte s'il y avait au moins deux vraies personnes à la table. */
-      if (fin && e && e.phase === 'finPartie' && t.sieges.filter(Boolean).length >= 2) r.joueurs = t.sieges.map((s, k) => (s ? { id: s.id, nom: s.nom, g: (k & 1) === e.gagnant, cap: e.donnes.filter(x => x.c === (k & 1)).length, capc: e.donnes.filter(x => x.c === 1 - (k & 1)).length, bel: e.donnes.filter(x => x.b === k).length, ded: e.donnes.filter(x => x.p === k && x.i === 'chute').length, ec: e.scores[k & 1] - e.scores[1 - (k & 1)] } : null)).filter(Boolean);
+      if (fin && e && e.phase === 'finPartie' && t.sieges.filter(Boolean).length >= 2) r.joueurs = t.sieges.map((s, k) => (s ? { id: s.id, nom: s.nom, g: (k & 1) === e.gagnant, cap: e.donnes.filter(x => x.c === (k & 1)).length, capc: e.donnes.filter(x => x.c === 1 - (k & 1)).length, bel: e.donnes.filter(x => x.b === k).length, ded: e.donnes.filter(x => x.p === k && x.i === 'chute').length, ec: e.scores[k & 1] - e.scores[1 - (k & 1)], v: t.duo ? 'd' : e.jeu === 'coinche' ? 'c' : 'b' } : null)).filter(Boolean);
       await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/suivi', { method: 'POST', body: JSON.stringify(r) });
     } catch (x) {}
   }
@@ -268,7 +268,11 @@ export class Salon extends DurableObject {
         const h = j.h, x = C[h] || { n: '', p: 0, j: 0, g: 0, d: '', q: 0 };
         if (bonus[h]) { x.p += BONUS; if (!x.n) x.n = String(j.nom || '').slice(0, 14); C[h] = x; }
         if (x.d !== jour) { x.d = jour; x.q = 0; } if (x.q >= POINTS.parJour) continue;
-        x.q++; x.n = String(j.nom || '').slice(0, 14); x.j++; x.p += POINTS.partie; if (j.g) { x.g++; x.p += POINTS.victoire; } for (const c of ['cap', 'capc', 'bel', 'ded']) { const v = Math.min(50, Math.max(0, j[c] | 0)); if (v) x[c] = (x[c] || 0) + v; } C[h] = x;
+        x.q++; x.n = String(j.nom || '').slice(0, 14); x.j++; x.p += POINTS.partie; if (j.g) { x.g++; x.p += POINTS.victoire; } for (const c of ['cap', 'capc', 'bel', 'ded']) { const v = Math.min(50, Math.max(0, j[c] | 0)); if (v) x[c] = (x[c] || 0) + v; }
+        /* Par jeu (belote, coinche, à deux) : parties et victoires. La série de victoires en cours et la meilleure, depuis le début seulement. */
+        const k = j.v === 'c' || j.v === 'd' ? j.v : 'b', V = x.v || (x.v = {}), a = V[k] || (V[k] = [0, 0]); a[0]++; if (j.g) a[1]++;
+        if (cle === 'cl:tout') { x.s = j.g ? (x.s || 0) + 1 : 0; if (x.s > (x.sm || 0)) x.sm = x.s; }
+        C[h] = x;
       }
       const K = Object.keys(C); if (K.length > 1200) K.sort((a, b) => C[a].p - C[b].p).slice(0, K.length - 1000).forEach(k => delete C[k]);
       await this.ctx.storage.put(cle, C);
@@ -279,14 +283,18 @@ export class Salon extends DurableObject {
     const W = semaine(), D = DEFIS[W.n % DEFIS.length], P = ((await this.ctx.storage.get('defi:' + W.cle)) || {})[h] || { n: 0, ok: false };
     /* Les pseudos sont masqués, sauf le sien et ceux de ses amis. */
     const esp = h ? await this.ctx.storage.get('a:' + h) : null, clair = new Set([h].concat(esp ? esp.amis : [])), vu = (x, n) => (clair.has(x) ? String(n || '') : masque(n));
-    r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { p: Tt[h] ? Tt[h].p : 0, j: Tt[h] ? Tt[h].j : 0, g: Tt[h] ? Tt[h].g : 0, cap: Tt[h] ? Tt[h].cap || 0 : 0, capc: Tt[h] ? Tt[h].capc || 0 : 0, bel: Tt[h] ? Tt[h].bel || 0 : 0, ded: Tt[h] ? Tt[h].ded || 0 : 0, gr: gr(h), seuils: GRADES };
+    r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { p: Tt[h] ? Tt[h].p : 0, j: Tt[h] ? Tt[h].j : 0, g: Tt[h] ? Tt[h].g : 0, cap: Tt[h] ? Tt[h].cap || 0 : 0, capc: Tt[h] ? Tt[h].capc || 0 : 0, bel: Tt[h] ? Tt[h].bel || 0 : 0, ded: Tt[h] ? Tt[h].ded || 0 : 0, gr: gr(h), seuils: GRADES, v: (Tt[h] && Tt[h].v) || {}, s: Tt[h] ? Tt[h].s || 0 : 0, sm: Tt[h] ? Tt[h].sm || 0 : 0 };
     for (const [k, cle] of [['m', 'cl:' + mois], ['t', 'cl:tout']]) {
       const C = (await this.ctx.storage.get(cle)) || {}, T = Object.keys(C).sort((a, b) => C[b].p - C[a].p || C[b].g - C[a].g || C[a].j - C[b].j), i = T.indexOf(h);
       r[k] = T.slice(0, LISTE).map((x, n) => ({ r: n + 1, n: vu(x, C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h }));
       if (i >= LISTE) r[k].push({ r: i + 1, n: vu(h, C[h].n), p: C[h].p, j: C[h].j, g: C[h].g, gr: gr(h), moi: true });
       /* le code ami de chaque joueur classé qui a un espace : il sert à ouvrir sa fiche, rien d'autre */
       const E = T.length ? await this.ctx.storage.get(T.slice(0, LISTE).map(x => 'a:' + x)) : new Map(); r[k].forEach((l, n) => { const o = n < LISTE ? E.get('a:' + T[n]) : null; if (o && o.c) l.c = o.c; });
+      /* Entre amis : soi et ses amis, pseudos en clair, dans le même ordre. Et ses propres chiffres par jeu pour ce tableau. */
+      r['a' + k] = T.filter(x => clair.has(x)).slice(0, LISTE).map((x, n) => ({ r: n + 1, n: String(C[x].n || ''), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h }));
+      if (C[h]) r['moi' + k] = { p: C[h].p, j: C[h].j, g: C[h].g, v: C[h].v || {}, r: i + 1 };
     }
+    r.pal = await palmares(this.ctx.storage, vu, gr);
     return r;
   }
   /* Les amis, sans compte : chaque appareil a un identifiant secret (gardé ici en empreinte seulement), un pseudo et un « code ami » à donner.
@@ -306,7 +314,7 @@ export class Salon extends DurableObject {
       if ((o.app || []).length >= 8) { if (!tourne) return { erreur: 'plein' }; await S.delete('ad:' + o.app.shift()); }
       if (await S.get('a:' + h2)) await this.amis({ id: d.id, op: 'effacer' }); /* l'espace que cet appareil avait commencé de son côté */
       /* les points et les parties déjà comptés sur cet appareil rejoignent l'espace */
-      for (const cle of ['cl:' + paris(), 'cl:tout']) { const C = await S.get(cle); if (C && C[h2]) { const a = C[H] || { n: o.n, p: 0, j: 0, g: 0, d: '', q: 0 }, b = C[h2]; a.p += b.p; a.j += b.j; a.g += b.g; for (const c of ['cap', 'capc', 'bel', 'ded']) if (b[c]) a[c] = (a[c] || 0) + b[c]; C[H] = a; delete C[h2]; await S.put(cle, C); } }
+      for (const cle of ['cl:' + paris(), 'cl:tout']) { const C = await S.get(cle); if (C && C[h2]) { const a = C[H] || { n: o.n, p: 0, j: 0, g: 0, d: '', q: 0 }, b = C[h2]; a.p += b.p; a.j += b.j; a.g += b.g; for (const c of ['cap', 'capc', 'bel', 'ded']) if (b[c]) a[c] = (a[c] || 0) + b[c]; if (b.v) { a.v = a.v || {}; for (const k in b.v) { const u = a.v[k] || (a.v[k] = [0, 0]); u[0] += b.v[k][0] | 0; u[1] += b.v[k][1] | 0; } } if ((b.sm || 0) > (a.sm || 0)) a.sm = b.sm; C[H] = a; delete C[h2]; await S.put(cle, C); } }
       await S.put('ad:' + h2, H); o.app = (o.app || []).concat(h2); await S.put('a:' + H, o);
     }
     return null;
