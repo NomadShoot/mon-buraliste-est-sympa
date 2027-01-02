@@ -571,16 +571,16 @@ const FEN = {
     /* Un tableau comme dans une salle de jeu en ligne : une ligne par table ; on en choisit une, et sa table s'affiche dessous avec ceux qui y sont assis. */
     const F = FEN.salleF || (FEN.salleF = { p: 0, q: -1 }), nbj = x => x.noms.filter(Boolean).length, rang = x => (x.jeu ? 1 : nbj(x) ? 0 : 2);
     const vus = d.salle.filter(x => (!F.p || x.cible === F.p) && (F.q < 0 || +x.q === F.q)).sort((a, b) => rang(a) - rang(b) || a.n - b.n);
-    const sel = vus.find(x => x.n === FEN.salleN) || vus[0]; FEN.salleN = sel.n;
+    const sel = vus.find(x => x.n === FEN.salleN) || null; /* à l'arrivée, le tableau seul : on touche une ligne pour voir qui est assis */
     const sorte = x => (x.q ? 'à 4 joueurs' : 'avec robots');
-    const ligne = x => `<button type="button" class="ligneT" data-o="salleChoisir" data-x="${x.n}" aria-pressed="${x.n === sel.n}"><span><b>Table ${x.n}</b><small>${nbj(x) ? x.noms.filter(Boolean).map(esc).join(', ') : 'personne'}${x.jeu ? ' · en cours, ' + nb(x.scores[0]) + ' à ' + nb(x.scores[1]) : ''}</small></span><span>${nb(x.cible)}<small>${sorte(x)}</small></span><span>${nbj(x)} / 4</span></button>`;
+    const ligne = x => `<button type="button" class="ligneT" data-o="salleChoisir" data-x="${x.n}" aria-pressed="${!!sel && x.n === sel.n}"><span><b>Table ${x.n}</b>${x.jeu ? '<small>en cours, ' + nb(x.scores[0]) + ' à ' + nb(x.scores[1]) + '</small>' : ''}</span><span>${nb(x.cible)}<small>${sorte(x)}</small></span><span>${x.jeu ? 'En cours' : (4 - nbj(x)) + ' / 4<small>' + (nbj(x) === 3 ? 'libre' : 'libres') + '</small>'}</span></button>`;
     const f = (k, v, t) => `<button type="button" data-o="salleFiltre" data-k="${k}" data-x="${v}" aria-pressed="${F[k] === v}">${t}</button>`;
-    const n = nbj(sel), haut = $('#salle') ? dlg.scrollTop : 0;
-    const detail = `<div class="salleV" id="salleV"><div class="tapisMini">${[2, 1, 3, 0].map(k => place(sel, k)).join('')}<b>Table ${sel.n}<br>en ${nb(sel.cible)}<br>${sorte(sel)}</b></div>
+    const n = sel ? nbj(sel) : 0, haut = $('#salle') ? dlg.scrollTop : 0;
+    const detail = !sel ? '' : `<div class="salleV" id="salleV"><div class="tapisMini">${[2, 1, 3, 0].map(k => place(sel, k)).join('')}<b>Table ${sel.n}<br>en ${nb(sel.cible)}<br>${sorte(sel)}</b></div>
       <p class="petit soft">${sel.jeu ? 'Partie en cours, en ' + nb(sel.cible) + ' points.' : n ? (n > 1 ? n + ' joueurs attendent.' : '1 joueur attend.') : 'Personne pour l’instant : asseyez-vous le premier.'} ${sel.jeu ? '' : sel.q ? 'La partie démarre quand les 4 places sont prises.' : 'La partie démarre une demi-minute après le premier assis, à 2 ou à 4 ; les robots prennent les places vides.'}</p>
       ${sel.jeu ? `<button type="button" class="b" data-o="regarder" data-x="${esc(sel.oeil)}">Regarder la table ${sel.n}</button>` : n >= 4 ? '<button type="button" class="b" disabled>Table complète</button>' : `<button type="button" class="b or" data-o="salleAsseoir" data-x="${sel.n}">S’asseoir à la table ${sel.n}</button>`}</div>`;
     ouvrir('La salle', `<div class="choix2 trois">${f('p', 0, 'Toutes')}${f('p', 501, '501')}${f('p', 1001, '1 001')}</div><div class="choix2 trois">${f('q', -1, 'Toutes')}${f('q', 0, 'Avec robots')}${f('q', 1, 'À 4 joueurs')}</div>
-      <div class="salleT" id="salle"><div class="ligneT tete" aria-hidden="true"><span>Table</span><span>Points</span><span>Joueurs</span></div>${vus.map(x => ligne(x) + (x.n === sel.n ? detail : '')).join('')}</div>
+      <div class="salleT" id="salle"><div class="ligneT tete" aria-hidden="true"><span>Table</span><span>Points</span><span>Places</span></div>${vus.map(x => ligne(x) + (sel && x.n === sel.n ? detail : '')).join('')}</div>
       <p class="soft petit">Ici, on se parle avec les expressions toutes prêtes. Les pseudos sont masqués, sauf ceux de vos amis.</p>
       <div class="pile"><button type="button" class="b" data-o="creer">Créer ma table privée, sur invitation</button></div>`);
     dlg.scrollTop = haut;
@@ -909,7 +909,7 @@ const GESTES = {
   lancer() { envoyer({ a: 'lancer' }); },
   regarder(d) { regarder(d.x); },
   robotsEn(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) dlg.close(); lancer(base(), false, d.d === '1'); },
-  salleChoisir(d) { FEN.salleN = d.x | 0; FEN.salleVa = true; FEN.salle(true); },
+  salleChoisir(d) { FEN.salleN = FEN.salleN === (d.x | 0) ? 0 : d.x | 0; FEN.salleVa = true; FEN.salle(true); },
   salleFiltre(d) { FEN.salleF[d.k === 'p' ? 'p' : 'q'] = +d.x; FEN.salleN = 0; FEN.salle(true); },
   async salleAsseoir(d) {
     if (!etat.nom) { FEN.pseudo(); return; }
