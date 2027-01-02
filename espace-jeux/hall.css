@@ -71,3 +71,22 @@ dialog.page[open]{animation:none}
 .fiche.hall>#arrA>.quiLa{order:2}.fiche.hall>.liens{order:3}
 .fiche.hall .pile.jouer3 .b.or:focus-visible{outline:none;background:#fdf6e6}
 .fiche.hall .carteJ .avB .av{width:64px;height:64px}
+/* La coupe du mois sur l'écran Jouer, les statistiques de l'onglet Moi, le classement. */
+.hCoupe{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:54px;padding:9px 14px;border:0;border-radius:16px;background:linear-gradient(#fff8e2,#fbe9b5);box-shadow:inset 0 0 0 1.5px #e3c77c;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.hCoupe span{display:grid;gap:1px}.hCoupe b{font:600 16px/1.15 var(--tit);color:var(--bd2)}.hCoupe small{font-size:12.5px;color:#6b4a12}
+.hCoupe i{font-style:normal;font-size:22px;color:#a85d0c}
+.fiche.hall>.hCoupe{order:1}
+#hStatsZ{display:grid;gap:12px}
+.hTuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hTuiles span{display:grid;gap:2px;align-content:center;min-height:62px;padding:8px 4px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);text-align:center}
+.hTuiles b{font:600 19px/1.1 var(--tit);color:var(--bd2)}.hTuiles small{font-size:11.5px;line-height:1.2;color:var(--soft)}
+.hStats{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.hStats th,.hStats td{padding:8px 2px;text-align:center;border-bottom:1px solid #eadfd0}
+.hStats th{font-size:12.5px;font-weight:600;color:var(--soft)}
+.hStats td:first-child{text-align:left;color:var(--soft)}.hStats td b{color:var(--bd2)}
+.hPage .choix2.trois{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hPage .choix2 button{font-size:14px;padding:0 2px}
+.hTitreC{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.hTitreC small{font:500 12.5px/1 "Work Sans",sans-serif;color:var(--soft)}
+.hPal{margin:0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+.hN.bar li{padding:10px 12px;border:0;border-radius:14px;background:linear-gradient(#fff8e2,#fbe9b5);box-shadow:inset 0 0 0 1.5px #e3c77c;margin-bottom:8px}

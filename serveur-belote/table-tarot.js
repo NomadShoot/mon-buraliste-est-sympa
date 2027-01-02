@@ -178,13 +178,18 @@ const POINTS = { partie: 1, victoire: 3, parJour: 10 }, LISTE = 20, GRADES = [0,
 const DEFIS = [{ k: 'g', but: 3, t: 'Gagner 3 parties à plusieurs' }, { k: 'ga', but: 3, t: 'Réussir 3 gardes à plusieurs' }, { k: 'j', but: 5, t: 'Finir 5 parties à plusieurs' }, { k: 'pb', but: 1, t: 'Mener le Petit au bout à plusieurs' }], BONUS = 5;
 const paris = o => new Intl.DateTimeFormat('fr-CA', Object.assign({ timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }, o)).format(new Date());
 function semaine() { const [a, m, j] = paris({ day: '2-digit' }).split('-').map(Number), d = new Date(Date.UTC(a, m - 1, j)), js = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - js); const n = Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7); return { cle: d.getUTCFullYear() + '-S' + n, n }; }
+/* Le palmarès : les trois premiers du mois d'avant, s'il y en a. Même masque des pseudos que le classement. */
+export async function palmares(S, vu, gr) {
+  const [a, m] = paris().split('-').map(Number), cle = (m === 1 ? a - 1 : a) + '-' + String(m === 1 ? 12 : m - 1).padStart(2, '0'), C = await S.get('cl:' + cle); if (!C) return null;
+  const T = Object.keys(C).sort((x, y) => C[y].p - C[x].p || C[y].g - C[x].g || C[x].j - C[y].j).slice(0, 3); return T.length ? { mois: cle, l: T.map((x, n) => ({ r: n + 1, n: vu(x, C[x].n), p: C[x].p, gr: gr(x) })) } : null;
+}
 export class SalonTarot extends DurableObject {
   async qui(ids) { const r = await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/qui', { method: 'POST', body: JSON.stringify({ ids }) }); return r.json(); }
   async codes(q) { const r = await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/codes', { method: 'POST', body: JSON.stringify(q) }); return r.json(); }
   /* La fiche d'un joueur : ses compteurs du tarot. Son pseudo et l'amitié viennent de l'espace joueur commun (POST /amis, op « fiche »). */
   async fiche(c) { const { h } = await this.codes({ c }), t = (h && ((await this.ctx.storage.get('cl:tout')) || {})[h]) || {}, r = { gr: grade(t.p || 0) }; for (const k of ['p', 'j', 'g'].concat(COMPTES)) r[k] = t[k] || 0; return r; }
   /* Un appareil relié après coup : ce qu'il avait gagné de son côté rejoint l'espace de son joueur. */
-  reunir(C, q) { let change = false; for (const x of q.app) if (C[x] && x !== q.h) { const b = C[x], a = C[q.h] || (C[q.h] = { n: q.n || b.n, p: 0, j: 0, g: 0, d: '', q: 0 }); for (const k of ['p', 'j', 'g'].concat(COMPTES)) if (b[k]) a[k] = (a[k] || 0) + b[k]; delete C[x]; change = true; } return change; }
+  reunir(C, q) { let change = false; for (const x of q.app) if (C[x] && x !== q.h) { const b = C[x], a = C[q.h] || (C[q.h] = { n: q.n || b.n, p: 0, j: 0, g: 0, d: '', q: 0 }); for (const k of ['p', 'j', 'g'].concat(COMPTES)) if (b[k]) a[k] = (a[k] || 0) + b[k]; if ((b.sm || 0) > (a.sm || 0)) a.sm = b.sm; delete C[x]; change = true; } return change; }
   async compter(J) {
     const S = this.ctx.storage, mois = paris(), jour = paris({ day: '2-digit' }), Q = await this.qui(J.map(j => j.id)), W = semaine(), D = DEFIS[W.n % DEFIS.length], P = (await S.get('defi:' + W.cle)) || {}, bonus = {};
     J.forEach((j, i) => { const h = Q[i].h, x = P[h] || { n: 0, ok: false }; if (x.ok) return; x.n += D.k === 'j' ? 1 : D.k === 'g' ? +!!j.g : j[D.k] | 0; if (x.n >= D.but) { x.ok = true; bonus[h] = true; } P[h] = x; });
@@ -195,6 +200,7 @@ export class SalonTarot extends DurableObject {
         const q = Q[i], h = q.h; this.reunir(C, q); const x = C[h] || { n: '', p: 0, j: 0, g: 0, d: '', q: 0 }; C[h] = x; x.n = String(j.nom || '').slice(0, 14); if (bonus[h]) x.p += BONUS;
         if (x.d !== jour) { x.d = jour; x.q = 0; } if (x.q >= POINTS.parJour) return;
         x.q++; x.j++; x.p += POINTS.partie; if (j.g) { x.g++; x.p += POINTS.victoire; } for (const k of COMPTES) { const v = Math.min(50, Math.max(0, j[k] | 0)); if (v) x[k] = (x[k] || 0) + v; }
+        if (cle === 'cl:tout') { x.s = j.g ? (x.s || 0) + 1 : 0; if (x.s > (x.sm || 0)) x.sm = x.s; } /* série de victoires en cours, et la meilleure */
       });
       const K = Object.keys(C); if (K.length > 1200) K.sort((a, b) => C[a].p - C[b].p).slice(0, K.length - 1000).forEach(k => delete C[k]); await S.put(cle, C);
     }
@@ -202,11 +208,15 @@ export class SalonTarot extends DurableObject {
   async classement(id) {
     const S = this.ctx.storage, mois = paris(), q = id ? (await this.qui([id]))[0] : { h: '', amis: [], app: [] }, h = q.h, clair = new Set([h].concat(q.amis)), r = { mois }, W = semaine(), D = DEFIS[W.n % DEFIS.length], P = ((await S.get('defi:' + W.cle)) || {})[h] || { n: 0, ok: false };
     const lire = async cle => { const C = (await S.get(cle)) || {}; if (h && this.reunir(C, q)) await S.put(cle, C); return C; }, Tt = await lire('cl:tout'), Cm = await lire('cl:' + mois), gr = x => grade(Tt[x] ? Tt[x].p : 0), t = Tt[h] || {};
-    r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { gr: gr(h), seuils: GRADES }; for (const k of ['p', 'j', 'g'].concat(COMPTES)) r.moi[k] = t[k] || 0;
+    r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { gr: gr(h), seuils: GRADES, s: t.s || 0, sm: t.sm || 0 }; for (const k of ['p', 'j', 'g'].concat(COMPTES)) r.moi[k] = t[k] || 0;
     for (const [k, C] of [['m', Cm], ['t', Tt]]) {
       const L = Object.keys(C).sort((a, b) => C[b].p - C[a].p || C[b].g - C[a].g || C[a].j - C[b].j), i = L.indexOf(h), ligne = (x, n) => ({ r: n + 1, n: clair.has(x) ? C[x].n : masque(C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h });
       const cs = await this.codes({ hs: L.slice(0, LISTE) }); r[k] = L.slice(0, LISTE).map(ligne); r[k].forEach((l, n) => { if (cs[n]) l.c = cs[n]; }); if (i >= LISTE) r[k].push(ligne(h, i));
+      /* Entre amis : soi et ses amis, pseudos en clair. Et ses propres chiffres pour ce tableau. */
+      r['a' + k] = L.filter(x => clair.has(x)).slice(0, LISTE).map((x, n) => ({ r: n + 1, n: String(C[x].n || ''), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h }));
+      if (C[h]) r['moi' + k] = { p: C[h].p, j: C[h].j, g: C[h].g, r: i + 1 };
     }
+    r.pal = await palmares(S, (x, n) => (clair.has(x) ? String(n || '') : masque(n)), gr);
     return r;
   }
   async fetch(req) {
