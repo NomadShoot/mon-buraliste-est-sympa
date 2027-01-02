@@ -188,9 +188,9 @@ export class Table extends DurableObject {
     }
     if (m.a === 'voix') {
       if (t.pub) return; const x = [0, 1, 2].includes(m.x) ? m.x : 0;
-      if (v < 0) { /* un spectateur : il lui faut une des quatre places de parole, et la partie doit être lancée. Venu par la liste des tables, c'est un inconnu : il regarde sans parler. */
+      if (v < 0) { /* pas assis : il lui faut une des quatre places de parole, au salon de la table comme pendant la partie. Venu par la liste des tables, c'est un inconnu : il regarde sans parler. */
         if (att.spec) return;
-        if (x && !(att.ps >= 4)) { if (t.phase !== 'jeu') return; const pris = this.voix(), k = [4, 5, 6, 7].find(i => !pris[i]); if (!k) { try { ws.send(JSON.stringify({ t: 'voixPleine' })); } catch (y) {} return; } att.ps = k; }
+        if (x && !(att.ps >= 4)) { const pris = this.voix(), k = [4, 5, 6, 7].find(i => !pris[i]); if (!k) { try { ws.send(JSON.stringify({ t: 'voixPleine' })); } catch (y) {} return; } att.ps = k; }
         if (!x) delete att.ps;
       }
       att.voix = x; ws.serializeAttachment(att); this.diffuser([]); return;
