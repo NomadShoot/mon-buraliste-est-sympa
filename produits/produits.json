@@ -1,9 +1,9 @@
 {
   "maj": "2027-01",
   "categories": [
-    {"nom": "CBD", "icone": "pot", "produits": ["Résines de CBD"], "mention": "Vente interdite aux moins de 18 ans, une pièce d’identité peut vous être demandée. Le CBD n’est pas un médicament. Il peut rendre positif un test salivaire au volant."},
+    {"nom": "CBD", "icone": "pot", "produits": ["Fleurs de CBD", "Résines de CBD"], "mention": "Vente interdite aux moins de 18 ans, une pièce d’identité peut vous être demandée. Le CBD n’est pas un médicament. Il peut rendre positif un test salivaire au volant."},
     {"nom": "Confiserie et chips", "icone": "bonbon", "produits": ["Barres chocolatées", "Bonbons en sachet", "Chips en petite boîte"]},
     {"nom": "Boissons sans alcool", "icone": "canette", "produits": ["Sodas et limonades", "Jus de fruits", "Eaux plates et gazeuses", "Thés glacés", "Boissons énergisantes"]},
-    {"nom": "Cartes à collectionner", "icone": "cartes", "produits": ["Cartes Pokémon"]}
+    {"nom": "Cartes et petits jouets", "icone": "cartes", "produits": ["Cartes Pokémon à collectionner", "Squishies, jouets mous à presser"]}
   ]
 }
