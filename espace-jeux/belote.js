@@ -141,8 +141,12 @@ function dSieges() {
     const n = e && e.mains ? e.mains[je].length : 0, jeu = e && (e.phase === 'encheres' || e.phase === 'jeu');
     const html = AV(IM[j]) + `<span class="nom">${jeu && e.donneur === je ? '<em title="Donneur" aria-label="Donneur">D</em>' : ''}<b>${j === 0 && NOMS[0] === 'Vous' && etat.nom ? esc(etat.nom) : nom(j)}</b>${L && L.d && L.d.voix && L.d.moi >= 0 && j && L.d.voix[(j + L.d.moi) % 4] ? MIC(L.d.voix[(j + L.d.moi) % 4] === 2) : ''}${jeu && e.preneur === je ? `<i title="A pris">${sym(e.atout)}</i>` : ''}</span>`
       + (j ? `<span class="dos" aria-label="${n} cartes">${'<u></u>'.repeat(n)}</span>${d2 && e.phase === 'jeu' ? `<span class="nbMain">${n ? n + ' en main' : 'main vide'}</span>` + tasHtml(e, 1) : ''}<span class="dit">${paroles[j] || (ORDI[j] ? 'ordinateur' : LOIN[j] ? 'absent' : '')}</span>` : `<span class="etat" id="etatj"></span>`);
-    [...z.children].forEach(x => { if (x !== b) x.remove(); });
-    z.insertAdjacentHTML('afterbegin', html);
+    /* Ne redessiner que ce qui change : une image reposée clignote le temps d'être décodée (vu sur iPhone, l'animal disparaissait un instant à chaque carte jouée). L'image du joueur reste donc en place tant qu'elle est la même. */
+    if (z._h !== html) {
+      const av = z.querySelector('.av'), garde = av && z._im === IM[j] ? av : null; z._h = html; z._im = IM[j];
+      [...z.children].forEach(x => { if (x !== b && x !== garde) x.remove(); });
+      if (garde) garde.insertAdjacentHTML('afterend', html.slice(html.indexOf('</span>') + 7)); else z.insertAdjacentHTML('afterbegin', html);
+    }
     if (!b) z.insertAdjacentHTML('beforeend', '<span class="bulle" aria-live="polite"></span>');
   }
   const a = $('#atout');
@@ -283,6 +287,20 @@ LARGE.addEventListener('change', () => document.body.classList.remove('deroule')
 
 /* ---------- le déroulement ---------- */
 function demander(t) { return new Promise(ok => { attente = { t, ok }; if (t === 'carte') dMain(); dActions(); }); }
+/* Quand quelqu'un prend : la retourne part chez lui, puis la fin de la distribution arrive chez chacun, dans l'ordre du jeu, avec le bruit des cartes. */
+async function suiteDonne(p, d, places) {
+  const r = centre.querySelector('.retourne'), cs = r ? r.querySelectorAll('.c') : []; if (cs.length < 2 || !cs[0].animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const bo = centre.getBoundingClientRect(), V = { s: [0, bo.height * .62], n: [0, -bo.height * .62], e: [bo.width * .46, 0], o: [-bo.width * .46, 0] }, ms = etat.regl.vite ? 230 : 400, att = t => new Promise(z => setTimeout(z, t));
+  const vol = (el, k) => el.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${V[k][0]}px,${V[k][1]}px) scale(.55)`, opacity: .15 }], { duration: ms, easing: 'ease-in', fill: 'forwards' }).finished.then(() => { el.style.visibility = 'hidden'; }, () => {});
+  const dos = cs[0], txt = r.querySelector('p'); if (txt) txt.style.visibility = 'hidden';
+  son.carte(); await vol(cs[1], POS[p]);
+  dos.style.animation = 'none'; dos.parentNode.style.position = 'relative';
+  for (let i = 1; i <= places.length; i++) {
+    const c = dos.cloneNode(true); c.style.position = 'absolute'; c.style.left = dos.offsetLeft + 'px'; c.style.top = dos.offsetTop + 'px'; dos.parentNode.appendChild(c);
+    son.carte(); vol(c, POS[places[(Math.max(0, places.indexOf(d)) + i) % places.length]]); await att(ms * .6);
+  }
+  dos.style.visibility = 'hidden'; await att(ms * .5);
+}
 async function tourner() {
   const moi = ++jeton, vif = () => moi === jeton, e = etat.e;
   attente = null; voile.hidden = true; toutDessiner();
@@ -297,7 +315,7 @@ async function tourner() {
       M(e).encherir(e, a); sauver();
       if (K(e)) { if (j) { dire(j, motC(a), a === 'passe' ? 1100 : 1800); if (a !== 'passe') son.annonce(); } dCentre(); }
       else if (j) dire(sg(j), a === 'passe' ? (tour === 1 ? 'Je passe' : 'Deux') : tour === 1 ? 'Je prends !' : maj(B.NOMS[a]) + ' !', a === 'passe' ? 1100 : 1700);
-      if (e.phase === 'jeu') { dSieges(); dActions(); await pause(1100); if (!vif()) return; neuve = !K(e); toutDessiner(); neuve = false; await pause(500); if (e.an) mesAnnonces(e.an.j[0]); }
+      if (e.phase === 'jeu') { dSieges(); dActions(); await pause(K(e) ? 1100 : 700); if (!vif()) return; if (!K(e)) { await suiteDonne(sg(e.preneur), sg(e.donneur), X(e) ? [0, 2] : [0, 1, 2, 3]); if (!vif()) return; son.donne(); } neuve = !K(e); toutDessiner(); neuve = false; await pause(500); if (e.an) mesAnnonces(e.an.j[0]); }
       else if (e.tour !== tour) { dSieges(); dActions(); await pause(700); if (!vif()) return; dCentre(); }
     } else if (e.phase === 'jeu') {
       const j = e.aQui; dSieges(); dMain(); dActions(); let c;
@@ -722,6 +740,7 @@ async function traiter(l, d) {
     l.pose = ''; const x = ev.find(y => y.t === 'passe' || y.t === 'prise'), xc = K(e) && ev.find(y => y.t === 'passe' || y.t === 'enchere' || y.t === 'contre' || y.t === 'surcontre');
     if (xc) { if (xc.j !== 0 && avant && avant.mains) { dire(xc.j, motC(xc.t === 'enchere' ? (xc.v === 250 ? 'capot' : xc.v) + ':' + xc.atout : xc.t), xc.t === 'passe' ? 1100 : 1800); if (xc.t !== 'passe') son.annonce(); } }
     else if (x && x.j !== 0 && avant && avant.mains) { dire(x.j, x.t === 'passe' ? (x.tour === 1 ? 'Je passe' : 'Deux') : x.tour === 1 ? 'Je prends !' : maj(B.NOMS[x.atout]) + ' !', x.t === 'passe' ? 1100 : 1700); if (x.t === 'prise') { await pause(1000); if (!vif()) return; } }
+    const pr = !K(e) && ev.find(y => y.t === 'prise'); if (pr) { await suiteDonne(pr.j, e.donneur, [0, 1, 2, 3]); if (!vif()) return; son.donne(); }
     l.e = e; if (ev.some(y => y.t === 'donne')) son.donne(); neuve = ev.some(y => y.t === 'donne' || (y.t === 'prise' && !K(e))); toutDessiner(); neuve = false; if (ev.some(y => y.t === 'prise')) mesAnnonces(e.anMoi);
   }
   armer(l);
