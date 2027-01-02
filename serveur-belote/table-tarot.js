@@ -4,7 +4,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import T from '../espace-jeux/tarot-moteur.js';
 
-const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', NB_PHRASES = 10, MIN = 60000, ATTENTE = 30000, OUBLI = 30 * MIN;
+const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', NB_PHRASES = 11, MIN = 60000, ATTENTE = 30000, OUBLI = 30 * MIN;
 const PRENOMS = ['Marcel', 'Ginette', 'Lucien', 'Le Pélican', 'Simone', 'Raymond', 'Josiane', 'Gérard', 'Monique', 'Dédé', 'Paulette', 'Jeannot', 'Colette', 'Roger', 'Mireille', 'Fernand', 'Nicole', 'Gaston', 'Yvette', 'Bébert', 'Odette', 'Mimile', 'Huguette', 'Jojo', 'Lulu', 'Nénette', 'Riton', 'Mado', 'Tonton Pierrot', 'La Josette'];
 const rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const tirerNoms = n => { const a = PRENOMS.slice(), r = []; while (r.length < n) r.push(a.splice(Math.floor(rng() * a.length), 1)[0]); return r; };

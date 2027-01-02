@@ -510,7 +510,7 @@ function conseil() {
 /* ---------- à plusieurs : une table sur le serveur, rejointe par un lien, un code ou dans la salle ---------- */
 const LOCAL = location.hostname === 'localhost', HOTE = LOCAL ? 'localhost:8787' : 'belote-monjaux.clyra-nomads.workers.dev', HTTP = (LOCAL ? 'http://' : 'https://') + HOTE, HTTPT = HTTP + '/tarot', WSS = (LOCAL ? 'ws://' : 'wss://') + HOTE + '/tarot';
 /* Cinq expressions et cinq émoticônes, rien d'autre : pas de discussion libre. Une toutes les 12 secondes au plus (le serveur refuse le reste). */
-const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢']; let tDit = 0;
+const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢', 'Ça ragoune !']; let tDit = 0;
 const monId = () => { if (!etat.id) { etat.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); sauver(); } return etat.id; };
 const lien = code => location.origin + location.pathname + '#t=' + code;
 const envoyer = o => { try { L.ws.send(JSON.stringify(o)); } catch (x) {} };
@@ -597,7 +597,7 @@ function salon() {
 /* Un message du serveur : on montre ce qui vient de se passer, puis l'état d'arrivée. */
 async function traiter(l, d) {
   if (L !== l) return;
-  if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); const b = $('#s' + d.j + ' .bulle'); if (b) b.classList.toggle('emo', d.n >= 5); return; }
+  if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); const b = $('#s' + d.j + ' .bulle'); if (b) b.classList.toggle('emo', d.n >= 5 && d.n < 10); return; }
   if (d.t === 'refus') { toast('Il y a déjà plus de joueurs assis que de places à cette table.'); return; }
   if (d.t === 'rtc') { voixRecu(d); return; }
   if (d.t === 'voixPleine') { voixQuitter(true); voixSuivre(); toast('Quatre spectateurs parlent déjà : attendez qu’une place se libère.'); return; }
@@ -696,7 +696,7 @@ Object.assign(FEN, {
   },
   yeux() { if (!L || !L.d) return; const R = qui(L.d); ouvrir('Qui regarde ?', R.length ? `<ul class="tables">${R.map(n => `<li><b>${n ? esc(n) : 'Un visiteur sans pseudo'}</b></li>`).join('')}</ul><p class="soft petit">Un spectateur voit les cartes jouées, jamais les mains. Il ne peut pas jouer.${L.d.vocal && !L.d.pub && L.d.voix.length > 5 ? ' À cette table entre amis, ceux qui sont venus par le lien de la table peuvent parler s’ils ouvrent leur micro.' : ''}</p>${L.d.vocal && !L.d.pub && L.d.voix.length > 5 ? `<button type="button" class="b" data-o="specSon">${etat.regl.sansSpec ? 'Réentendre les spectateurs' : 'Couper la voix des spectateurs'}</button><p class="soft petit">${etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs. Les autres joueurs les entendent encore.' : 'Ce réglage ne vaut que pour vous.'}</p>` : ''}` : '<p class="soft">Personne ne regarde pour le moment.</p>'); },
   pseudo(nj) { FEN.nj = nj; ouvrir('Votre pseudo', `<p class="soft">Les autres joueurs le verront. Un prénom ou un surnom suffit.</p><form class="pile" id="fPseudo"><label class="champ"><span>Pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(etat.nom || '')}"></label><button class="b or">M’asseoir</button></form>`); },
-  dire() { const sec = Math.ceil((tDit + 12000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${PHRASES.slice(0, 5).map(bt).join('')}</div><div class="emos">${PHRASES.slice(5).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 12 secondes.</p>' : ''}`); },
+  dire() { const sec = Math.ceil((tDit + 12000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${[0, 1, 2, 3, 4, 10].map(i => bt(PHRASES[i], i)).join('')}</div><div class="emos">${PHRASES.slice(5, 10).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 12 secondes.</p>' : ''}`); },
   places() {
     const d = L && L.d; if (!d) return;
     ouvrir('La partie a commencé', `<div id="prendre" class="pile"><p>Vous pouvez regarder, ou prendre la place d’un robot.</p><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" value="${esc(etat.nom || '')}"></label>

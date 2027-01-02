@@ -87,3 +87,6 @@
 .fiche h3{font-size:14px;font-weight:700;margin-bottom:6px}
 /* le dernier pli, sur ordinateur : en bas à droite, hors des joueurs et du pli */
 .encart{top:auto;bottom:calc(var(--cw)*var(--h) + 34px);padding:8px 9px 9px}.encart .rang{gap:5px;padding:11px 8px 7px}.encart .c{--w:44px}.encart .un{width:48px}.encart small{max-width:48px;font-size:10.5px}.encart p{margin-top:6px}
+
+/* six expressions, deux par ligne */
+.dits button:first-child{grid-column:auto}
