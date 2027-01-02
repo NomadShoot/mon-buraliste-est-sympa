@@ -1,0 +1,73 @@
+/* Le hall commun aux trois jeux (hall.js) : l'écran Jouer en lignes et la barre du bas à cinq onglets. */
+.hBar{display:none}
+body.arrivee>.hBar,dialog.page>.hBar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(4px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:linear-gradient(var(--bd2),#620103);box-shadow:0 -1.5px 0 #c99a3e,0 -4px 14px rgba(0,0,0,.35)}
+.hBar button{display:grid;gap:2px;justify-items:center;min-height:50px;padding:2px 0;border:0;background:none;font:600 11.5px/1.1 "Work Sans",sans-serif;color:rgba(253,233,172,.72);cursor:pointer}
+.hBar i{position:relative;display:grid;place-items:center;width:48px;height:28px;border-radius:14px}
+.hBar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hBar [aria-current]{color:var(--cr)}
+.hBar [aria-current] i{background:linear-gradient(#fff3c4,#f0c465);color:var(--bd)}
+.hBar i b{position:absolute;top:-4px;right:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;display:grid;place-items:center;background:#e02424;color:#fff;font:700 11px/1 "Work Sans",sans-serif;box-shadow:0 0 0 2px #6e0205}
+@media(min-width:900px){body.arrivee>.hBar,dialog.page>.hBar{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:520px;border-radius:20px;padding:6px}}
+
+/* L'écran Jouer */
+body.arrivee .voile{place-items:start center;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.fiche.hall .carteJ .racc{display:none}
+.fiche.hall .carteJ{padding:12px 14px}
+.hProg{display:grid;gap:3px}
+.hProg .prog{display:block;height:8px;border-radius:4px;background:rgba(122,1,4,.13);overflow:hidden}
+.hProg .prog i{display:block;height:100%;border-radius:4px;background:#1d6b46}
+.hProg small{font-size:12px;color:var(--soft)}
+.fiche.hall .pile.jouer3{grid-template-columns:minmax(0,1fr);gap:0;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
+.fiche.hall .pile.jouer3 .b.pri{margin:10px 10px 4px;border-radius:12px}
+.fiche.hall .pile.jouer3 .b.or{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;row-gap:1px;justify-items:start;align-content:center;text-align:left;min-height:64px;padding:10px 34px 10px 12px;border-radius:0;background:none;box-shadow:none;text-shadow:none;font-size:15.5px;color:var(--ink);transform:none}
+.fiche.hall .pile.jouer3 .b.or+.b.or{border-top:1px solid #f0e8dc}
+.fiche.hall .pile.jouer3 .b.or svg{grid-row:1/3;align-self:center;width:42px;height:42px;padding:9px;border-radius:12px;background:var(--bd2);stroke:#fde9ac}
+.fiche.hall .pile.jouer3 .b.or[data-m=salle] svg{background:#1d6b46}
+.fiche.hall .pile.jouer3 .b.or[data-m=robots] svg,.fiche.hall .pile.jouer3 .b.or[data-v] svg{background:#b86a12}
+.fiche.hall .pile.jouer3 .b.or span{align-self:end}
+.fiche.hall .pile.jouer3 .b.or small{grid-column:2;align-self:start;font-size:13px;font-weight:500;color:var(--soft)}
+.fiche.hall .pile.jouer3 .b.or small em:not(:empty){font-style:normal;font-weight:700;color:#14553a}
+.fiche.hall .pile.jouer3 .b.or small em:not(:empty)::before{content:" · ";color:var(--soft);font-weight:500}
+.fiche.hall .pile.jouer3 .b.or::after{content:"";position:absolute;right:14px;top:50%;width:9px;height:9px;border-right:2.2px solid #a85d0c;border-top:2.2px solid #a85d0c;transform:translateY(-50%) rotate(45deg)}
+.fiche.hall .pile.jouer3 .b.or:active{background:#fbf3e3}
+.fiche.hall .liens{flex-wrap:wrap;justify-content:center}
+
+/* Une fenêtre ouverte par un onglet : pleine page, la barre dessous. */
+dialog.page{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+dialog.page[open]{animation:none}
+@media(max-width:899px){dialog.page{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}}
+@media(min-width:900px){dialog.page{max-height:calc(100dvh - 120px);margin-top:16px;padding-bottom:0}dialog.page::backdrop{background:rgba(8,36,24,.82)}}
+.hPage{display:grid;gap:16px}
+.hPage h3{font:600 17px/1.1 var(--tit);color:var(--bd2);margin:0 0 8px}
+.hPage .soft{margin:0}
+.hL,.hN{list-style:none;margin:0;padding:0;display:grid}
+.hL li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid #eadfd0}
+.hL li:first-child,.hN li:first-child{border-top:0}
+.hL .av,.hMoi .av{width:40px;height:40px;margin:0;opacity:1;border-radius:50%;background:#fde9ac center/cover;box-shadow:0 0 0 2px var(--bd)}
+.hL p{margin:0;font-size:15px}
+.hL .deux{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hL .deux button{min-height:42px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;background:#fff;box-shadow:inset 0 0 0 1.5px #d9cabb}
+.hL .deux .oui{background:linear-gradient(#94090d,var(--bd2));color:#fff;box-shadow:0 2px 0 #4d0003}
+.hConseil{padding:12px 14px;border-radius:16px;background:linear-gradient(#fff8e2,#fbe9b5);box-shadow:inset 0 0 0 1.5px #e3c77c}
+.hConseil h3{margin-bottom:4px}.hConseil p{margin:0;font-size:14.5px;line-height:1.4}
+.hN li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid #eadfd0}
+.hN b{font-size:15px}.hN small{font-size:12px;color:var(--soft);white-space:nowrap}
+.hN p{grid-column:1/-1;margin:0;font-size:13.5px;line-height:1.4;color:var(--soft)}
+.hN .neuf b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#e02424;vertical-align:1px}
+.hMoi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(#fff8e2,#fbe9b5);box-shadow:inset 0 0 0 1.5px #e3c77c}
+.hMoi .avB{padding:0;border:0;background:none;cursor:pointer}
+.hMoi .av{display:block;width:64px;height:64px}
+.hMoi div{display:grid;gap:5px;justify-items:start;min-width:0}
+.hMoi div>b{font:700 26px/1 "Barlow Condensed","Work Sans",sans-serif;color:var(--bd2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hMoi small{font-size:13px;color:var(--soft)}
+.hLs{display:grid;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
+.hLi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:58px;padding:9px 14px;border:0;border-top:1px solid #f0e8dc;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.hLi:first-child{border-top:0}
+.hLi span{display:grid;gap:1px}.hLi b{font-size:15px}.hLi small{font-size:12.5px;color:var(--soft)}
+.hLi i{font-style:normal;font-size:22px;color:#a85d0c}
+.hLi:active{background:#fbf3e3}
+/* L'ordre de l'écran Jouer : moi, les alertes, le jeu, les trois façons de jouer, puis qui est là. */
+.fiche.hall>.carteJ{order:-2}.fiche.hall>#arrA{display:contents}.fiche.hall>#arrA>.alerteA,.fiche.hall>#arrA>.noteA{order:-1}
+.fiche.hall>#arrA>.quiLa{order:2}.fiche.hall>.liens{order:3}
+.fiche.hall .pile.jouer3 .b.or:focus-visible{outline:none;background:#fdf6e6}
+.fiche.hall .carteJ .avB .av{width:64px;height:64px}
