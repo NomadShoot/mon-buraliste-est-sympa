@@ -14,7 +14,7 @@ const M = t => (t.duo ? D2 : B), nbPl = t => (t.duo ? 2 : 4), libre = t => t.sie
 
 const ORIGINES = ['https://monburalisteestsympa.fr', 'https://www.monburalisteestsympa.fr'];
 const LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const ORDIS = ['Lucien', 'Marcel', 'Le Pélican', 'Ginette'], NB_PHRASES = 11;
+const ORDIS = ['Lucien', 'Marcel', 'Le Pélican', 'Ginette'], NB_PHRASES = 12;
 /* Les joueurs ordinateur changent de prénom d'une table à l'autre. */
 const PRENOMS = ['Marcel', 'Ginette', 'Lucien', 'Le Pélican', 'Simone', 'Raymond', 'Josiane', 'Gérard', 'Monique', 'Dédé', 'Paulette', 'Jeannot', 'Colette', 'Roger', 'Mireille', 'Fernand', 'Nicole', 'Gaston', 'Yvette', 'Bébert', 'Odette', 'Mimile', 'Huguette', 'Jojo', 'Lulu', 'Nénette', 'Riton', 'Mado', 'Tonton Pierrot', 'La Josette'];
 const tirerNoms = n => { const a = PRENOMS.slice(), r = []; while (r.length < n) r.push(a.splice(Math.floor(rng() * a.length), 1)[0]); return r; };
