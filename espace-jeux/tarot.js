@@ -452,7 +452,7 @@ const FEN = {
     ouvrir(T, `${f ? `<div class="defi${f.ok ? ' ok' : ''}"><span>Défi de la semaine</span><b>${esc(f.t)}</b><div class="barre"><u style="width:${Math.round(100 * f.n / f.but)}%"></u></div><small>${f.ok ? 'Réussi : ' + f.bonus + ' points gagnés. Un nouveau défi arrive lundi.' : f.n + ' sur ' + f.but + ' · ' + f.bonus + ' points à gagner, jusqu’à dimanche soir'}</small></div>` : ''}
       ${moi && moi.seuils ? `<p class="mongrade">Votre grade :${puce(moi.gr)} <span class="soft petit">${nb(moi.p)} point${moi.p > 1 ? 's' : ''} depuis le début, ${suite}.</span></p>` : ''}
       <div class="choix2"><button type="button" data-o="clt" data-x="m" aria-pressed="${quoi === 'm'}">${maj(mois)}</button><button type="button" data-o="clt" data-x="t" aria-pressed="${quoi === 't'}">Depuis le début</button></div>
-      ${L2.length ? `<table class="compte clt"><thead><tr><th>Joueur</th><th>Parties</th><th>Gagnées</th><th>Points</th></tr></thead><tbody>${L2.map(x => `<tr class="${x.moi ? 'moi' : ''}"><td><span class="rang">${med[x.r] || x.r}</span> ${esc(x.n)}${x.moi ? ' (vous)' : ''}${puce(x.gr)}</td><td>${x.j}</td><td>${x.g}</td><td><b>${nb(x.p)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="soft">Personne n’est encore classé' + (quoi === 'm' ? ' ce mois-ci' : '') + '. Jouez une partie à plusieurs pour ouvrir le tableau.</p>'}
+      ${L2.length ? `<table class="compte clt"><thead><tr><th>Joueur</th><th>Parties</th><th>Gagnées</th><th>Points</th></tr></thead><tbody>${L2.map(x => `<tr class="${x.moi ? 'moi' : ''}"><td><span class="rang">${med[x.r] || x.r}</span> ${x.c && !x.moi ? `<button type="button" class="lienJ" data-o="fiche" data-x="${x.c}">${esc(x.n)}</button>` : esc(x.n)}${x.moi ? ' (vous)' : ''}${puce(x.gr)}</td><td>${x.j}</td><td>${x.g}</td><td><b>${nb(x.p)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="soft">Personne n’est encore classé' + (quoi === 'm' ? ' ce mois-ci' : '') + '. Jouez une partie à plusieurs pour ouvrir le tableau.</p>'}
       <p class="soft petit">1 point par partie finie à plusieurs, 3 de plus pour une victoire, 10 parties comptées par jour, 5 points pour le défi de la semaine. Les grades suivent les points gagnés depuis le début : Apprenti, Habitué à 20 points, As du tapis à 60, Roi du tarot à 150. Les parties contre l’ordinateur ne comptent pas. Les pseudos sont masqués. Le tarot a son classement à lui, à part de la belote.</p>`);
   },
   /* Avec les robots : combien de joueurs, combien de donnes. */
@@ -471,9 +471,10 @@ const FEN = {
     if (!dlg.open) return; FEN.salleD = d;
     const F = FEN.salleF || (FEN.salleF = { n: 0, q: -1 }), nbj = x => x.noms.filter(Boolean).length, ordre = x => (x.jeu ? 1 : nbj(x) ? 0 : 2);
     const vus = d.salle.filter(x => (F.n ? x.nj === F.n : x.jeu || nbj(x) > 0) && (F.q < 0 || +x.q === F.q)).sort((a, b) => ordre(a) - ordre(b) || a.n - b.n), sel = vus.find(x => x.n === FEN.salleN) || null, sorte = x => (x.q ? 'sans robot' : 'avec robots');
-    const ligne = x => `<button type="button" class="ligneT" data-o="salleChoisir" data-x="${x.n}" aria-pressed="${!!sel && x.n === sel.n}"><span><b>${FEN.nomT(x.n).slice(6)}</b>${x.jeu ? '<small>donne ' + Math.min(x.donne, x.nd) + ' sur ' + x.nd + '</small>' : ''}</span><span>À ${x.nj}<small>${sorte(x)}</small></span><span>${x.jeu ? 'En cours' : (x.nj - nbj(x)) + ' / ' + x.nj + '<small>' + (x.nj - nbj(x) === 1 ? 'libre' : 'libres') + '</small>'}</span></button>`;
+    const amisA = x => (x.am ? x.noms.filter((v, k) => v && x.am[k]) : []);
+    const ligne = x => `<button type="button" class="ligneT" data-o="salleChoisir" data-x="${x.n}" aria-pressed="${!!sel && x.n === sel.n}"><span><b>${FEN.nomT(x.n).slice(6)}</b>${amisA(x).length ? '<small class="amiLa">' + amisA(x).map(esc).join(', ') + (amisA(x).length > 1 ? ' sont là' : ' est là') + '</small>' : ''}${x.jeu ? '<small>donne ' + Math.min(x.donne, x.nd) + ' sur ' + x.nd + '</small>' : ''}</span><span>À ${x.nj}<small>${sorte(x)}</small></span><span>${x.jeu ? 'En cours' : (x.nj - nbj(x)) + ' / ' + x.nj + '<small>' + (x.nj - nbj(x) === 1 ? 'libre' : 'libres') + '</small>'}</span></button>`;
     const f = (k, v, t) => `<button type="button" data-o="salleFiltre" data-k="${k}" data-x="${v}" aria-pressed="${F[k] === v}">${t}</button>`, haut = $('#salle') ? dlg.scrollTop : 0, n = sel ? nbj(sel) : 0;
-    const detail = !sel ? '' : `<div class="salleV" id="salleV"><div class="tapisMini">${sel.noms.map((v, k) => `<span class="sg q-${PLACES[sel.nj][k]}${v ? ' pris' : ''}${sel.moi === k ? ' moi' : ''}">${v ? esc(v) : sel.jeu ? 'robot' : 'libre'}</span>`).join('')}<b>${FEN.nomT(sel.n)}<br>à ${sel.nj} joueurs<br>${sorte(sel)}</b></div>
+    const detail = !sel ? '' : `<div class="salleV" id="salleV"><div class="tapisMini">${sel.noms.map((v, k) => v && sel.cs && sel.cs[k] && sel.moi !== k ? `<button type="button" class="sg q-${PLACES[sel.nj][k]} pris" data-o="fiche" data-x="${sel.cs[k]}">${esc(v)}</button>` : `<span class="sg q-${PLACES[sel.nj][k]}${v ? ' pris' : ''}${sel.moi === k ? ' moi' : ''}">${v ? esc(v) : sel.jeu ? 'robot' : 'libre'}</span>`).join('')}<b>${FEN.nomT(sel.n)}<br>à ${sel.nj} joueurs<br>${sorte(sel)}</b></div>
       <p class="petit soft">${sel.jeu ? 'Partie en cours.' : n ? (n > 1 ? n + ' joueurs attendent.' : '1 joueur attend.') : 'Personne pour l’instant : asseyez-vous le premier.'} ${sel.jeu ? '' : sel.q ? 'La partie démarre quand les ' + sel.nj + ' places sont prises.' : 'La partie démarre une demi-minute après le premier assis ; les robots prennent les places vides.'} ${sel.nj} donnes : chacun donne une fois.</p>
       ${sel.jeu ? `<button type="button" class="b" data-o="regarder" data-x="${esc(sel.oeil)}">Regarder la partie</button>` : n >= sel.nj ? '<button type="button" class="b" disabled>Table complète</button>' : `<button type="button" class="b or" data-o="salleAsseoir" data-x="${sel.n}">S’asseoir à la ${FEN.nomT(sel.n).replace('Table', 'table')}</button>`}</div>`;
     ouvrir('La salle de tarot', `<div class="choix2 trois choix4">${f('n', 0, 'Occupées')}${f('n', 3, 'À 3')}${f('n', 4, 'À 4')}${f('n', 5, 'À 5')}</div><div class="choix2 trois">${f('q', -1, 'Toutes')}${f('q', 0, 'Avec robots')}${f('q', 1, 'Sans robot')}</div>
@@ -654,16 +655,16 @@ Object.assign(FEN, {
     }
     /* La liste affichée peut dater : on la relit en l'ouvrant. */
     if (frais !== true) { const v = JSON.stringify(AM); amisAppel().then(() => { if (dlg.open && $('#amis') && AM && JSON.stringify(AM) !== v && !($('#pseudoAmi') && $('#pseudoAmi').value && document.activeElement === $('#pseudoAmi'))) FEN.copains(true); }); }
-    const a = AM, etatDe = x => (x.table ? (x.table.startsWith('T-') ? 'À une table de tarot' : 'À une table de belote') : x.la ? 'En ligne' : 'Absent');
+    const a = AM, etatDe = x => (/^T-S/.test(x.table) && x.table.length < 6 ? 'Au tarot, à la ' + FEN.nomT(+x.table.slice(3)).replace('Table', 'table') : x.table ? (x.table.startsWith('T-') ? 'À une table de tarot' : 'À une table de belote') : x.salle ? 'Dans la salle de belote' + (x.jeu ? ', en pleine partie' : '') : x.la ? 'En ligne' : 'Absent');
     ouvrir(T, `<div id="amis" class="pile">
       <div class="moncode"><span>Mon pseudo<b>${esc(a.nom)}</b></span><span id="monGrade" class="soft petit"></span></div>
       ${a.unique === false ? '<p class="alerte">Un autre joueur porte déjà ce pseudo. Changez le vôtre ci-dessous pour que vos amis vous trouvent.</p>' : ''}
       ${a.dem.length ? `<div><h3>${a.dem.length > 1 ? 'Demandes reçues' : 'Demande reçue'}</h3><ul class="tables">${a.dem.map(x => `<li><div><b>${esc(x.n)}</b><br><span class="soft petit">veut être votre ami</span></div><span class="deux"><button type="button" class="b or" data-o="amiOui" data-x="${x.c}">Accepter</button><button type="button" class="b" data-o="amiNon" data-x="${x.c}">Refuser</button></span></li>`).join('')}</ul></div>` : ''}
-      <div><h3>${a.amis.length ? 'Mes amis' : 'Pas encore d’ami'}</h3>${a.amis.length ? `<ul class="tables">${a.amis.map(x => `<li><div><b><i class="pt${x.la ? ' la' : ''}"></i>${esc(x.n)}</b><br><span class="soft petit">${etatDe(x)}</span></div><span class="deux">${x.table && x.table !== maTable() ? `<button type="button" class="b or" data-o="amiTable" data-x="${x.table}">Rejoindre</button>` : ''}<button type="button" class="b mince" data-o="amiRetirerDemande" data-x="${x.c}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de mes amis">×</button></span></li>`).join('')}</ul>` : '<p class="soft">Tapez le pseudo d’un ami ci-dessous, ou envoyez-lui une invitation. Dès qu’il accepte, vous vous voyez en ligne.</p>'}</div>
+      <div><h3>${a.amis.length ? 'Mes amis' : 'Pas encore d’ami'}</h3>${a.amis.length ? `<ul class="tables">${a.amis.map(x => `<li><div><button type="button" class="lienJ" data-o="fiche" data-x="${x.c}"><b><i class="pt${x.la ? ' la' : ''}"></i>${esc(x.n)}</b></button><br><span class="soft petit">${etatDe(x)}</span></div><span class="deux">${x.table && x.table !== maTable() ? `<button type="button" class="b or" data-o="amiTable" data-x="${x.table}">Rejoindre</button>` : x.salle && !x.jeu && !x.plein && !maTable() ? `<button type="button" class="b or" data-o="amiBelote" data-x="${x.salle}">Rejoindre</button>` : x.la && maTable() && !x.table && !x.salle ? `<button type="button" class="b" data-o="amiInviter" data-x="${x.c}">Inviter</button>` : ''}<button type="button" class="b mince" data-o="amiRetirerDemande" data-x="${x.c}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de mes amis">×</button></span></li>`).join('')}</ul>` : '<p class="soft">Tapez le pseudo d’un ami ci-dessous, ou envoyez-lui une invitation. Dès qu’il accepte, vous vous voyez en ligne.</p>'}</div>
       <form class="ajout" id="fAmi"><label class="champ"><span>Ajouter un ami : son pseudo</span><input type="text" id="pseudoAmi" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Son pseudo"></label><button class="b">Inviter</button></form>
       <button type="button" class="b" data-o="amiLien">Envoyer une invitation par message</button>
       ${a.env ? `<p class="soft petit">${a.env > 1 ? a.env + ' invitations envoyées attendent' : 'Une invitation envoyée attend'} une réponse.</p>` : ''}
-      <p class="soft petit">Quand vous êtes à une table entre amis, vos amis peuvent vous y rejoindre.</p>
+      <p class="soft petit">Vos amis voient à quelle table vous êtes et peuvent vous y rejoindre. Assis à une table, vous pouvez inviter un ami en ligne : l’invitation s’affiche chez lui. Touchez un pseudo pour voir sa fiche.</p>
       ${choixImg()}
       <div id="trophees"></div>
       <div class="rang3"><button type="button" class="raz" data-m="pseudo2">Changer de pseudo</button><button type="button" class="raz" data-o="amiSecret">Relier un appareil</button><button type="button" class="raz" data-m="amiEffacer">Tout effacer</button></div></div>`);
@@ -675,6 +676,18 @@ Object.assign(FEN, {
   reprendre() { ouvrir('Relier cet appareil', `<p>Sur l’appareil où vous avez déjà votre espace, ouvrez « Mon espace joueur », puis « Relier un appareil » : il affiche votre code secret.</p><form class="pile" id="fReprendre"><label class="champ"><span>Mon pseudo</span><input type="text" id="rPseudo" maxlength="14" autocomplete="nickname"></label><label class="champ"><span>Le code secret</span><input type="text" id="rSecret" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="b or">Relier cet appareil</button></form><button type="button" class="raz" data-m="copains">Retour</button>`); },
   pseudo2() { ouvrir('Changer de pseudo', `<form class="pile" id="fPseudo2"><label class="champ"><span>Mon nouveau pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(AM ? AM.nom : '')}"></label><button class="b or">Enregistrer</button></form><p class="soft petit">Vos amis vous verront sous ce nouveau pseudo. S’il est déjà pris, vous gardez l’ancien.</p><button type="button" class="raz" data-m="copains">Retour</button>`); },
   amiEffacer() { ouvrir('Tout effacer ?', '<p>Votre pseudo et votre liste d’amis sont effacés du site. Vos amis ne vous verront plus, et votre pseudo redevient libre.</p><div class="pile"><button type="button" class="b pri" data-o="amiEffacerOui">Oui, tout effacer</button><button type="button" class="b" data-m="copains">Non, je garde</button></div>'); },
+  /* La fiche d'un joueur, au tarot : grade, statistiques, trophées gagnés, et de quoi le demander en ami. Pas de message privé. */
+  async fiche(c) {
+    ouvrir('Fiche du joueur', '<p class="soft">Un instant…</p>'); let d = null;
+    try { const [r, s] = await Promise.all([fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify({ id: monId(), op: 'fiche', code: c }) }).then(x => x.json()), fetch(HTTPT + '/fiche?c=' + encodeURIComponent(c)).then(x => x.json())]); if (r.fiche && s.gr !== undefined) { d = r; for (const k of ['gr', 'p', 'j', 'g', 'ct', 'cu', 'ga', 'gs', 'pb', 'po', 'cm']) d.fiche[k] = s[k] || 0; } } catch (x) {}
+    if (!dlg.open) return; const m = d && d.fiche; if (!m) { ouvrir('Fiche du joueur', '<p>Cette fiche n’est pas disponible pour l’instant.</p>'); return; }
+    m.per = m.j - m.g; const eus = TROPHEES.map(x => [x, x[2].filter(p => (m[x[0]] || 0) >= p)]).filter(y => y[1].length), st = (t, v) => `<span><b>${nb(v)}</b>${t}</span>`;
+    ouvrir('Fiche du joueur', `<div class="ficheJ pile"><div class="moncode"><span>${m.ami ? 'Votre ami' : m.moi ? 'Vous' : 'Joueur'}<b>${esc(m.n)}</b></span><span class="soft petit"><span class="grade g${m.gr}">${GR[m.gr]}</span> ${nb(m.p)} point${m.p > 1 ? 's' : ''}</span></div>
+      <div class="stats">${st('parties', m.j)}${st('gagnées', m.g)}${st('% de victoires', m.j ? Math.round(100 * m.g / m.j) : 0)}${st('contrats réussis', m.ct)}${st('petits au bout', m.pb)}${st('poignées', m.po)}</div>
+      <div><h3>Trophées</h3>${eus.length ? `<ul class="tables">${eus.map(y => `<li><div><b>${y[0][1]}</b><br><span class="soft petit">palier ${nb(y[1][y[1].length - 1])} atteint</span></div></li>`).join('')}</ul>` : '<p class="soft petit">Pas encore de trophée : le premier se gagne à 100 parties, ou dès un chelem.</p>'}</div>
+      ${m.moi ? '' : m.ami ? '<p class="soft">Vous êtes amis.</p>' : m.env ? '<p class="soft">Demande d’ami envoyée : elle attend sa réponse.</p>' : !etat.ami ? '<button type="button" class="b or" data-m="copains">Créer mon espace joueur pour le demander en ami</button>' : m.dem ? `<button type="button" class="b or" data-o="amiOui" data-x="${m.c}">Accepter sa demande d’ami</button>` : `<button type="button" class="b or" data-o="ficheAmi" data-x="${m.c}">Demander en ami</button>`}
+      ${m.ami || m.moi ? '' : '<p class="soft petit">Son pseudo reste masqué tant que vous n’êtes pas amis. Seules les parties de tarot à plusieurs comptent.</p>'}</div>`);
+  },
   image() { ouvrir('Mon image', choixImg() + '<button type="button" class="b or" data-m="fermer">C’est bon</button>'); },
   trophees() { FEN.copains(); let n = 0; const t = setInterval(() => { const z = $('#trophees'); if (z && z.children.length) { z.scrollIntoView({ block: 'start' }); clearInterval(t); } else if (++n > 20) clearInterval(t); }, 200); },
   rejoindre() {
@@ -754,7 +767,11 @@ const GESTES = {
   amiRetirerDemande(d) { ouvrir('Retirer cet ami ?', `<p><b>${esc(d.n || 'Cet ami')}</b> ne sera plus dans votre liste, et vous ne serez plus dans la sienne. Pour redevenir amis, il faudra refaire une demande.</p><div class="pile"><button type="button" class="b pri" data-o="amiRetirer" data-x="${esc(d.x)}">Oui, retirer</button><button type="button" class="b" data-m="copains">Non, je le garde</button></div>`); },
   async amiRetirer(d) { await amisAppel('retirer', { code: d.x }); FEN.copains(true); toast('Retiré de vos amis.'); },
   async amiEffacerOui() { await amisAppel('effacer'); clearInterval(tAmis); etat.ami = false; etat.amiCode = ''; AM = null; sauver(); dlg.close(); amisBadge(); toast('C’est effacé.'); },
-  amiTable(d) { const c = String(d.x); if (!c.startsWith('T-')) { location.href = 'belote.html#t=' + c; return; } dlg.close(); rejoindre(c.slice(2)); },
+  amiTable(d) { const c = String(d.x); if (!c.startsWith('T-')) { location.href = 'belote.html#t=' + c; return; } if (/^T-S\d{1,2}$/.test(c)) { GESTES.salleAsseoir({ x: c.slice(3), ami: 1 }); return; } if (dlg.open) dlg.close(); rejoindre(c.slice(2)); },
+  amiBelote(d) { location.href = 'belote.html#s=' + (d.x | 0); }, fiche(d) { FEN.fiche(d.x); },
+  async ficheAmi(d) { await amisAppel('demander', { code: d.x }); FEN.fiche(d.x); },
+  async amiInviter(d) { if (!maTable()) { toast('Asseyez-vous d’abord à une table.'); return; } await amisAppel('inviter', { code: d.x }); },
+  invOui(d) { if (dlg.open) dlg.close(); if (d.t) GESTES.amiTable({ x: d.t }); else if (d.n) GESTES.amiBelote({ x: d.n }); },
   pli() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); document.body.classList.remove('deroule'); if (!GRAND.matches) toast(etat.regl.pli ? 'Le dernier pli reste affiché en petit, en haut à droite.' : 'Dernier pli masqué.'); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
   bruit() { etat.regl.son = !etat.regl.son; sauver(); outils(); son.carte(); }, vitesse() { etat.regl.vite = !etat.regl.vite; sauver(); outils(); },
   solo(d) { etat.regl[d.k] = +d.x; sauver(); FEN.robots(); },
@@ -778,7 +795,7 @@ const GESTES = {
   salleFiltre(d) { FEN.salleF[d.k === 'n' ? 'n' : 'q'] = +d.x; FEN.salleN = 0; FEN.salle(true); },
   async salleAsseoir(d) {
     if (!etat.nom) { FEN.pseudo(-d.x); return; }
-    try { const r = await fetch(HTTPT + '/salle/' + (d.x | 0), { method: 'POST' }), x = await r.json(); if (x.code) { if (dlg.open) dlg.close(); rejoindre(x.code, true); return; } toast(x.erreur === 'partie' ? 'La partie vient de commencer à cette table.' : x.erreur === 'pleine' ? 'Cette table est complète.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.'); FEN.salle(); }
+    try { const r = await fetch(HTTPT + '/salle/' + (d.x | 0), { method: 'POST' }), x = await r.json(); if (x.code) { if (dlg.open) dlg.close(); rejoindre(x.code, true); return; } if (d.ami && x.erreur === 'partie' && x.oeil) { toast('La partie est en cours : vous la regardez.', 3500); regarder(x.oeil); return; } toast(x.erreur === 'partie' ? 'La partie vient de commencer à cette table.' : x.erreur === 'pleine' ? 'Cette table est complète.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.'); FEN.salle(); }
     catch (x) { toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); }
   },
   clt(d) { FEN.classement(d.x); },
@@ -793,7 +810,7 @@ document.addEventListener('submit', ev => {
   else if (ev.target.id === 'fPseudo2') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(d => { if (AM) { etat.nom = AM.nom; sauver(); } FEN.copains(true); }); }
   else if (ev.target.id === 'fPseudo') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } dlg.close(); const n = FEN.nj || 4; if (n < 0) GESTES.salleAsseoir({ x: -n }); else ouvrirTable(n); }
 });
-addEventListener('hashchange', () => { const m = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash); if (m && !(L && L.code === m[1].toUpperCase())) rejoindre(m[1]); });
+addEventListener('hashchange', () => { const s = /^#t=S(\d{1,2})$/i.exec(location.hash); if (s) { GESTES.amiTable({ x: 'T-S' + s[1] }); return; } const m = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash); if (m && !(L && L.code === m[1].toUpperCase())) rejoindre(m[1]); });
 /* ---------- les amis : sans compte. L'appareil a un code ami à donner ; le serveur garde le pseudo, le code, la liste d'amis et l'heure du dernier passage.
    Rien n'est envoyé tant que le joueur n'a pas activé « Mes amis ». ---------- */
 let AM = null, tAmis = 0, vuAmis = 0;
@@ -804,8 +821,8 @@ const TROPHEES = [
   ['per', 'Parties perdues', [100, 500, 1000], 1], ['cu', 'Contrats chutés', [100, 500], 1]];
 const GR = ['Apprenti', 'Habitué', 'As du tapis', 'Roi du tarot'];
 const ERR = { plein: 'Trop d’appareils sont déjà reliés à cet espace.', pris: 'Ce pseudo est déjà pris. Choisissez-en un autre.', court: 'Le pseudo doit avoir au moins 2 lettres ou chiffres.', faux: 'Pseudo ou code secret incorrect.' };
-const NOTES = { envoye: 'Demande envoyée. Il la verra en ouvrant la belote ou le tarot.', amis: 'C’est fait : vous êtes amis.', inconnu: 'Aucun joueur ne porte ce pseudo. Vérifiez comment il s’écrit.', deja: 'Vous êtes déjà amis.', soi: 'C’est vous !', pris: 'Ce pseudo est déjà pris : vous gardez le vôtre.', plein: 'La liste est pleine (50 amis au plus).' };
-const maTable = () => (L && L.code && L.d && L.d.assis && !L.d.pub ? 'T-' + L.code : '');
+const NOTES = { invite: 'Invitation envoyée : elle s’affiche chez lui s’il a le jeu ouvert.', envoye: 'Demande envoyée. Il la verra en ouvrant la belote ou le tarot.', amis: 'C’est fait : vous êtes amis.', inconnu: 'Aucun joueur ne porte ce pseudo. Vérifiez comment il s’écrit.', deja: 'Vous êtes déjà amis.', soi: 'C’est vous !', pris: 'Ce pseudo est déjà pris : vous gardez le vôtre.', plein: 'La liste est pleine (50 amis au plus).' };
+const maTable = () => (L && L.code && L.d && L.d.assis ? (L.d.pub ? (L.d.salle ? 'T-S' + L.d.salle : '') : 'T-' + L.code) : ''); /* ce que voient mes amis : T-CODE, table privée ; T-S12, table 12 de la salle */
 async function amisAppel(op, x) {
   let d = null;
   try { const r = await fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify(Object.assign({ id: monId(), op: op || '', nom: etat.nom || '', table: maTable() }, x)) }); amisAppel.dit = false; if (r.status === 429) { amisAppel.dit = true; toast('Trop de demandes d’un coup. Réessayez dans une minute.'); return null; } if (!r.ok) return null; d = await r.json(); } catch (e) { amisAppel.dit = false; return null; }
@@ -813,6 +830,7 @@ async function amisAppel(op, x) {
   if (!d || d.erreur) return null;
   if (d.absent) { AM = null; if (etat.ami) { etat.ami = false; sauver(); } amisBadge(); return d; }
   const avant = AM; AM = d; vuAmis = Date.now(); if (!etat.ami) { etat.ami = true; sauver(); }
+  if (d.inv && (d.inv.table || d.inv.salle)) { const i = d.inv, tar = /^T-/.test(i.table || ''); if (L && L.d && L.d.assis && L.d.phase === 'jeu') toast(i.n + ' vous invite à sa table. Retrouvez-le par « Amis » après votre partie.', 6000); else { son.tour && son.tour(); ouvrir('Invitation', `<p><b>${esc(i.n)}</b> vous invite à sa table ${tar ? 'de tarot' : 'de belote'}.</p><div class="pile"><button type="button" class="b or" data-o="invOui" data-t="${esc(i.table || '')}" data-n="${i.salle | 0}">Le rejoindre</button><button type="button" class="b" data-m="fermer">Pas maintenant</button></div>`); } }
   if (d.note && NOTES[d.note]) toast(NOTES[d.note], 3500);
   else if (avant && !(dlg.open && $('#amis'))) { const n = d.dem.find(a => !avant.dem.some(b => b.c === a.c)), la = d.amis.find(a => a.la && avant.amis.some(b => b.c === a.c && !b.la)); if (n) toast(n.n + ' vous demande en ami. Ouvrez « Mon espace joueur ».', 5000); else if (la) toast(la.n + ' est en ligne.', 3500); }
   amisBadge(); return d;
@@ -821,7 +839,7 @@ function amisBadge() { const b = $('#bAmis'); if (!b) return; const n = AM ? AM.
 function amisVeille() {
   clearInterval(tAmis); if (!etat.ami) return;
   const pas = async () => { if (document.hidden) return; await amisAppel(); if (dlg.open && $('#amis') && !($('#codeAmi') && $('#codeAmi').value && document.activeElement === $('#codeAmi'))) FEN.copains(true); };
-  pas(); tAmis = setInterval(pas, 45000);
+  pas(); tAmis = setInterval(pas, 20000); /* assez souvent pour qu'une invitation arrive vite */
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && etat.ami) amisAppel(); });
 /* ---------- les gestes ---------- */
@@ -869,7 +887,8 @@ if (LOCAL) window.__tarot = { V, T, get L() { return L; }, get etat() { return e
 
 decor(); robots(false);
 const ami = /^#ami=([A-Za-z0-9]{6})$/.exec(location.hash), table = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash), oeil = /^#v=([A-Za-z0-9]{8})$/.exec(location.hash);
-accueil(); if (table) rejoindre(table[1]); else if (oeil) regarder(oeil[1]);
+const place = /^#t=S(\d{1,2})$/i.exec(location.hash); /* un ami assis dans la salle : on va à sa table */
+accueil(); if (place) { history.replaceState(null, '', location.pathname); GESTES.amiTable({ x: 'T-S' + place[1] }); } else if (table) rejoindre(table[1]); else if (oeil) regarder(oeil[1]);
 amisVeille();
 if (ami) { history.replaceState(null, '', location.pathname); const c = ami[1].toUpperCase(); if (etat.ami) amisAppel('demander', { code: c }).then(() => FEN.copains(true)); else { etat.amiCode = c; sauver(); FEN.copains(true); } }
 else if (location.hash === '#amis') { history.replaceState(null, '', location.pathname); FEN.copains(true); }

@@ -909,7 +909,7 @@ const GESTES = {
   fiche(d) { FEN.fiche(d.x); },
   async ficheAmi(d) { await amisAppel('demander', { code: d.x }); FEN.fiche(d.x); },
   async amiInviter(d) { const t = maTable(), n = L && L.d && L.d.salle ? L.d.salle : 0; if (!t && !n) { toast('Asseyez-vous d’abord à une table.'); return; } await amisAppel('inviter', { code: d.x, salle: n }); },
-  invOui(d) { if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); else if (d.n) GESTES.salleAsseoir({ x: d.n }); },
+  invOui(d) { if (dlg.open) dlg.close(); if (d.t) GESTES.amiTable({ x: d.t }); else if (d.n) GESTES.salleAsseoir({ x: d.n }); },
   async amiEffacerOui() { await amisAppel('effacer'); clearInterval(tAmis); etat.ami = false; etat.amiCode = ''; AM = null; sauver(); dlg.close(); amisBadge(); toast('C’est effacé.'); },
   pli() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); document.body.classList.remove('deroule'); if (!GRAND.matches) { if (etat.regl.pli) toast(cur() && cur().dernier ? 'Le dernier pli reste affiché en petit, en haut à droite. Touchez-le pour le masquer.' : 'Le dernier pli s’affichera en petit, en haut à droite.'); else toast('Dernier pli masqué.'); } }, pliPetit() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); if (dlg.open) dlg.close(); toast(etat.regl.pli ? 'Le dernier pli reste affiché en petit, en haut à droite.' : 'Dernier pli masqué.'); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
   vote(d) { envoyer({ a: 'vote', x: +d.x }); }, cibleSeul(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) FEN.menu(); else accueil(); },
@@ -971,7 +971,7 @@ async function amisAppel(op, x) {
   if (!d || d.erreur) return null;
   if (d.absent) { AM = null; if (etat.ami) { etat.ami = false; sauver(); } amisBadge(); return d; }
   const avant = AM; AM = d; vuAmis = Date.now(); if (!etat.ami) { etat.ami = true; sauver(); }
-  if (d.inv && (d.inv.table || d.inv.salle)) { const i = d.inv, assis = L && L.d && L.d.assis && L.d.phase === 'jeu'; if (assis) toast(i.n + ' vous invite à sa table. Retrouvez-le par « Amis » après votre partie.', 6000); else { son.tour && son.tour(); ouvrir('Invitation', `<p><b>${esc(i.n)}</b> vous invite à sa table${i.salle ? ', la ' + FEN.nomT(i.salle).replace('Table', 'table') : ''}.</p><div class="pile"><button type="button" class="b or" data-o="invOui" data-t="${esc(i.table || '')}" data-n="${i.salle | 0}">Le rejoindre</button><button type="button" class="b" data-m="fermer">Pas maintenant</button></div>`); } }
+  if (d.inv && (d.inv.table || d.inv.salle)) { const i = d.inv, assis = L && L.d && L.d.assis && L.d.phase === 'jeu'; if (assis) toast(i.n + ' vous invite à sa table. Retrouvez-le par « Amis » après votre partie.', 6000); else { son.tour && son.tour(); ouvrir('Invitation', `<p><b>${esc(i.n)}</b> vous invite à sa table${/^T-/.test(i.table || '') ? ' de tarot' : ''}${i.salle ? ', la ' + FEN.nomT(i.salle).replace('Table', 'table') : ''}.</p><div class="pile"><button type="button" class="b or" data-o="invOui" data-t="${esc(i.table || '')}" data-n="${i.salle | 0}">Le rejoindre</button><button type="button" class="b" data-m="fermer">Pas maintenant</button></div>`); } }
   if (d.note && NOTES[d.note]) toast(NOTES[d.note], 3500);
   else if (avant && !(dlg.open && $('#amis'))) { const n = d.dem.find(a => !avant.dem.some(b => b.c === a.c)), la = d.amis.find(a => a.la && avant.amis.some(b => b.c === a.c && !b.la)); if (n) toast(n.n + ' vous demande en ami. Ouvrez « Mon espace joueur ».', 5000); else if (la) toast(la.n + ' est en ligne.', 3500); }
   amisBadge(); return d;
@@ -1026,5 +1026,6 @@ if (ECRAN) ecranLancer(); else if (table) { accueil(); rejoindre(table[1]); } el
 amisVeille();
 /* Arrivée par le lien d'un ami, ou depuis l'accueil de l'Espace jeux. */
 if (ami) { history.replaceState(null, '', location.pathname); const c = ami[1].toUpperCase(); if (etat.ami) amisAppel('demander', { code: c }).then(() => FEN.copains(true)); else { etat.amiCode = c; sauver(); FEN.copains(true); } }
+else if (/^#s=\d{1,2}$/.test(location.hash)) { const n = location.hash.slice(3); history.replaceState(null, '', location.pathname); GESTES.salleAsseoir({ x: n }); } /* venu du tarot rejoindre un ami dans la salle */
 else if (location.hash === '#amis') { history.replaceState(null, '', location.pathname); FEN.copains(true); }
 })();

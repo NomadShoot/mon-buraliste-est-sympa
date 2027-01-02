@@ -171,6 +171,9 @@ const paris = o => new Intl.DateTimeFormat('fr-CA', Object.assign({ timeZone: 'E
 function semaine() { const [a, m, j] = paris({ day: '2-digit' }).split('-').map(Number), d = new Date(Date.UTC(a, m - 1, j)), js = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - js); const n = Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7); return { cle: d.getUTCFullYear() + '-S' + n, n }; }
 export class SalonTarot extends DurableObject {
   async qui(ids) { const r = await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/qui', { method: 'POST', body: JSON.stringify({ ids }) }); return r.json(); }
+  async codes(q) { const r = await this.env.SALON.get(this.env.SALON.idFromName('salon')).fetch('https://salon/codes', { method: 'POST', body: JSON.stringify(q) }); return r.json(); }
+  /* La fiche d'un joueur : ses compteurs du tarot. Son pseudo et l'amitié viennent de l'espace joueur commun (POST /amis, op « fiche »). */
+  async fiche(c) { const { h } = await this.codes({ c }), t = (h && ((await this.ctx.storage.get('cl:tout')) || {})[h]) || {}, r = { gr: grade(t.p || 0) }; for (const k of ['p', 'j', 'g'].concat(COMPTES)) r[k] = t[k] || 0; return r; }
   /* Un appareil relié après coup : ce qu'il avait gagné de son côté rejoint l'espace de son joueur. */
   reunir(C, q) { let change = false; for (const x of q.app) if (C[x] && x !== q.h) { const b = C[x], a = C[q.h] || (C[q.h] = { n: q.n || b.n, p: 0, j: 0, g: 0, d: '', q: 0 }); for (const k of ['p', 'j', 'g'].concat(COMPTES)) if (b[k]) a[k] = (a[k] || 0) + b[k]; delete C[x]; change = true; } return change; }
   async compter(J) {
@@ -193,13 +196,14 @@ export class SalonTarot extends DurableObject {
     r.defi = { t: D.t, but: D.but, n: Math.min(P.n, D.but), ok: !!P.ok, bonus: BONUS }; r.moi = { gr: gr(h), seuils: GRADES }; for (const k of ['p', 'j', 'g'].concat(COMPTES)) r.moi[k] = t[k] || 0;
     for (const [k, C] of [['m', Cm], ['t', Tt]]) {
       const L = Object.keys(C).sort((a, b) => C[b].p - C[a].p || C[b].g - C[a].g || C[a].j - C[b].j), i = L.indexOf(h), ligne = (x, n) => ({ r: n + 1, n: clair.has(x) ? C[x].n : masque(C[x].n), p: C[x].p, j: C[x].j, g: C[x].g, gr: gr(x), moi: x === h });
-      r[k] = L.slice(0, LISTE).map(ligne); if (i >= LISTE) r[k].push(ligne(h, i));
+      const cs = await this.codes({ hs: L.slice(0, LISTE) }); r[k] = L.slice(0, LISTE).map(ligne); r[k].forEach((l, n) => { if (cs[n]) l.c = cs[n]; }); if (i >= LISTE) r[k].push(ligne(h, i));
     }
     return r;
   }
   async fetch(req) {
     const url = new URL(req.url), S = this.ctx.storage, lireSalle = async () => { const X = (await S.get('salle')) || {}; for (const k in X) if (perime(X[k])) delete X[k]; return X; };
     if (url.pathname === '/classement') return Response.json(await this.classement(url.searchParams.get('id') || ''));
+    if (url.pathname === '/fiche') return Response.json(await this.fiche(url.searchParams.get('c')));
     if (url.pathname === '/suivi') {
       const d = await req.json(), L = (await S.get('tables')) || {}; if (d.on) L[d.code] = { oeil: d.oeil, pub: d.pub, n: d.n, noms: d.noms, scores: d.scores, donne: d.donne, nd: d.nd, t: Date.now() }; else delete L[d.code]; await S.put('tables', L);
       if (d.salle >= 1 && d.salle <= TABLES) {
@@ -214,7 +218,8 @@ export class SalonTarot extends DurableObject {
       const L = (await S.get('tables')) || {}; for (const k in L) if (Date.now() - L[k].t > 40 * MIN) delete L[k];
       if (url.pathname === '/oeil') { const k = Object.keys(L).find(x => L[x].oeil === url.searchParams.get('o')); return k ? Response.json({ code: k }) : Response.json({ erreur: 'introuvable' }, { status: 404 }); }
       const X = await lireSalle(), id = url.searchParams.get('id') || '', q = id ? (await this.qui([id]))[0] : { h: '', amis: [] }, clair = new Set([q.h].concat(q.amis)), salle = [];
-      for (let n = 1; n <= TABLES; n++) { const x = X[n], b = { n, nj: nbS(n), q: pleinS(n) }; salle.push(Object.assign(b, x ? { noms: x.noms.map((v, k) => (v ? (x.hs[k] && clair.has(x.hs[k]) ? v : masque(v)) : '')), moi: q.h ? x.hs.indexOf(q.h) : -1, jeu: x.jeu, donne: x.donne, nd: x.nd, oeil: x.jeu ? x.oeil : '' } : { noms: Array(nbS(n)).fill(''), moi: -1, jeu: false })); }
+      const HS = []; for (const k in X) HS.push(...X[k].hs); const cs = HS.some(Boolean) ? await this.codes({ hs: HS }) : [], CD = {}; HS.forEach((h, i) => { if (h && cs[i]) CD[h] = cs[i]; });
+      for (let n = 1; n <= TABLES; n++) { const x = X[n], b = { n, nj: nbS(n), q: pleinS(n) }; salle.push(Object.assign(b, x ? { noms: x.noms.map((v, k) => (v ? (x.hs[k] && clair.has(x.hs[k]) ? v : masque(v)) : '')), moi: q.h ? x.hs.indexOf(q.h) : -1, cs: x.hs.map(h => CD[h] || ''), am: x.hs.map(h => !!h && h !== q.h && clair.has(h)), jeu: x.jeu, donne: x.donne, nd: x.nd, oeil: x.jeu ? x.oeil : '' } : { noms: Array(nbS(n)).fill(''), moi: -1, jeu: false })); }
       return Response.json({ salle, cours: Object.values(L).sort((a, b) => b.t - a.t).slice(0, 30), faites: (await S.get('faites')) || [] });
     }
     /* S'asseoir : à une table précise, ou « au hasard » (celle où quelqu'un attend déjà, sinon la première table libre avec robots). */
@@ -239,6 +244,7 @@ export async function routeTarot(req, env, url, json) {
   }
   if (req.method !== 'GET') return json({ erreur: 'inconnu' }, 404);
   if (p === '/classement') return relais('/classement?id=' + id); if (p === '/tables') return relais('/liste?id=' + id);
+  if (p === '/fiche') { const c = url.searchParams.get('c') || ''; return /^[A-Z2-9]{6}$/.test(c) ? relais('/fiche?c=' + c) : json({ erreur: 'inconnu' }, 404); }
   const w = /^\/v\/([A-Z2-9]{8})$/.exec(p), m = /^\/t\/([A-Z2-9]{6})$/.exec(p); let code = '';
   if (w) { const r = await salonT(env).fetch('https://salon/oeil?o=' + w[1]); if (!r.ok) return json({ erreur: 'introuvable' }, 404); code = (await r.json()).code; url.searchParams.set('spec', '1'); } else if (m) { code = m[1]; url.searchParams.delete('spec'); }
   if (!code) return json({ erreur: 'inconnu' }, 404);
