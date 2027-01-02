@@ -1,0 +1,59 @@
+/* L'écran d'arrivée connecté et les amis : commun à la belote, à la coinche et au tarot (amis.js). */
+body.arrivee #score{visibility:hidden}
+.carteJ .racc{grid-template-columns:repeat(2,minmax(0,1fr))}
+.carteJ .vis{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#14553a;font-weight:600}
+.carteJ .vis i{width:9px;height:9px;border-radius:50%;background:#25a866;box-shadow:0 0 0 3px rgba(37,168,102,.22)}
+.carteJ .vis.non{color:var(--soft)}.carteJ .vis.non i{background:#c9beb2;box-shadow:none}
+.alerteA{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;text-align:left;padding:12px 14px;border-radius:16px;background:linear-gradient(#94090d,#7a0104);color:#fff;box-shadow:0 3px 0 #4d0003,0 8px 18px rgba(0,0,0,.22)}
+.alerteA .av{width:42px;height:42px;margin:0;opacity:1;box-shadow:0 0 0 2px #f0c465}
+.alerteA p{margin:0;font-size:15px;line-height:1.3}.alerteA p b{font-weight:700}.alerteA p span{display:block;font-size:12.5px;opacity:.85}
+.alerteA .deuxB{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.alerteA .deuxB button{min-height:42px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+.alerteA .oui{background:linear-gradient(#fff3c4,#f3c964 55%,#e8b54a);color:#4d0003;box-shadow:0 2px 0 #a8701c}
+.alerteA .non{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+.quiLa{width:100%;display:grid;gap:8px;text-align:left;padding:12px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.quiLa h3{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 17px/1.1 var(--tit);color:var(--bd2)}
+.quiLa h3 small{display:inline-flex;align-items:center;gap:6px;font:600 12.5px/1 "Work Sans",sans-serif;color:#14553a;background:#dff1e7;padding:5px 9px;border-radius:10px}
+.quiLa h3 small i{width:8px;height:8px;border-radius:50%;background:#25a866}
+.gens{list-style:none;margin:0;padding:0;display:grid}
+.gens li{display:grid;grid-template-columns:auto minmax(0,1fr) 104px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #f0e8dc}
+.gens li:first-child{border-top:0}
+.gens .av{width:38px;height:38px;margin:0;opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #25a866}
+.gens .av.abs{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #d9cabb;filter:grayscale(.7)}
+.gens .nomJ{display:grid;gap:2px;min-width:0;padding:0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.gens .nomJ b{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gens .nomJ b em{font-style:normal;font-size:11px;font-weight:700;color:#8a5a00;background:#fbe9b5;padding:2px 6px;border-radius:7px;margin-left:6px;vertical-align:1px}
+.gens .nomJ span{font-size:12.5px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gens .act{min-height:38px;width:100%;border:0;border-radius:11px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb;color:var(--ink)}
+.gens .act.or{background:linear-gradient(#fff3c4,#f3c964 55%,#e8b54a);box-shadow:0 2px 0 #a8701c;color:#4d0003}
+.gens .act:disabled{background:none;box-shadow:none;color:var(--soft);font-weight:500}
+.quiLa .bas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quiLa .bas button{min-height:42px;border:0;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb;color:var(--ink)}
+.quiLa .bas .inv{background:linear-gradient(#94090d,#7a0104);color:#fff;box-shadow:0 2px 0 #4d0003}
+.quiLa .vide{margin:0;font-size:13.5px;color:var(--soft)}
+.pile.jouer3{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pile.jouer3 .b.pri{grid-column:1/-1}
+.pile.jouer3 .b.or{display:grid;gap:4px;justify-items:center;align-content:center;min-height:92px;padding:8px 4px;border-radius:16px;font-size:13.5px;line-height:1.15;white-space:normal}
+.pile.jouer3 .b.or svg{width:30px;height:30px;fill:none;stroke:#7a0104;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pile.jouer3 .b.or small{font-weight:500;font-size:11.5px;line-height:1.2;color:#6b4a12;text-shadow:none}
+.carteJ .racc button{min-height:38px}
+.carteJ button.vis{justify-self:start;padding:0;border:0;background:none;font-family:inherit;cursor:pointer}
+#arrA{width:100%;display:grid;gap:12px}
+#arrA:empty{display:none}
+.noteA{display:grid;gap:10px;text-align:left;padding:12px 14px;border-radius:16px;background:#fff8e2;box-shadow:inset 0 0 0 1.5px #e3c77c}
+.noteA p{margin:0;font-size:14px;line-height:1.4}
+.noteA .deuxB,.alerteA .deuxB{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.noteA .deuxB button{min-height:42px;border:0;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.noteA .oui{background:linear-gradient(#94090d,#7a0104);color:#fff;box-shadow:0 2px 0 #4d0003}
+.noteA .non{background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb;color:var(--ink)}
+.dlg .gens li{grid-template-columns:auto minmax(0,1fr) 104px}
+.dlg .alerteA{box-sizing:border-box}
+.inv3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.inv3 button{display:grid;gap:3px;align-content:center;min-height:64px;padding:6px 4px;border:0;border-radius:14px;font:inherit;cursor:pointer;background:linear-gradient(#fff,#f6f0e6);box-shadow:inset 0 0 0 1.5px #d9cabb,0 2px 0 #d9cabb;color:var(--ink)}
+.inv3 button:first-child{background:linear-gradient(#94090d,#7a0104);color:#fff;box-shadow:0 2px 0 #4d0003}
+.inv3 b{font-size:14px;font-weight:700}.inv3 small{font-size:11.5px;opacity:.8;line-height:1.2}
+.qrA{justify-self:center;width:min(240px,70vw);padding:8px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.qrA svg{display:block;width:100%;height:auto}
+.invA{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left}
+.invA .av{width:56px;height:56px;margin:0;opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 4.5px #f0c465}
+.invA p{margin:0;font-size:16px;line-height:1.35}

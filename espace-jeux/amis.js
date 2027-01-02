@@ -1,0 +1,235 @@
+/* L'écran d'arrivée connecté et les amis, pour la belote, la coinche et le tarot.
+   Chargé après belote.js ou tarot.js : il se sert de leurs outils (etat, sauver, ouvrir, toast, FEN, GESTES, AM, amisAppel…), qui portent le même nom dans les deux.
+   - À l'arrivée : les demandes d'amis, qui est là (tous les joueurs qui ont choisi d'être visibles), un bouton par personne.
+   - Amis en un geste : un lien d'invitation (#inv=…) qui rend amis d'un toucher, un QR code, « + Ami » sur un joueur en ligne.
+   - L'espace joueur se crée tout seul au premier geste en ligne. Relier un appareil : un QR code ou un lien (#moi=…). */
+(() => {
+  'use strict';
+  const J = window.MonJeu; if (!J) return;
+  const { sauver, $, esc, imgOk, ouvrir, toast, dlg, voile, FEN, GESTES, NOTES, ERR, HTTP, monId, maTable, amisVeille, rejoindre, regarder } = J;
+  const TAROT = /tarot/.test(location.pathname), NOM_JEU = TAROT ? 'au tarot' : 'à la belote';
+  const ua = navigator.userAgent || '', IOS = /iPhone|iPad|iPod/.test(ua);
+  const DANS = /Snapchat/i.test(ua) ? 'Snapchat' : /Instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook' : /musical_ly|TikTok/i.test(ua) ? 'TikTok' : '';
+  let SEULS = { n: 0, l: [] }; /* qui est là, lu sans espace joueur */
+  const gens = () => (J.AM && J.AM.gens) || SEULS;
+  const reglages = () => ({ vis: J.etat.vis === undefined ? undefined : !!J.etat.vis, img: imgOk(J.etat.img | 0) });
+  const av = (n, c) => `<span class="av${c || ''}" style="background-image:url(avatars/${imgOk(n | 0)}.webp)"></span>`;
+  const ICO = {
+    robots: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.500M9 13h.01M15 13h.01M9.500 16.500h5"/><circle cx="12" cy="3.500" r="1"/></svg>',
+    salle: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="9" rx="8" ry="3.500"/><path d="M12 12.500V20M8 20h8M4 9v2M20 9v2"/></svg>',
+    rejoindre: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.200"/><circle cx="16.500" cy="9" r="2.600"/><path d="M3 19c.5-3.400 3-5 6-5s5.500 1.600 6 5M15.500 14.200c2.700 0 4.800 1.400 5.300 4.300"/></svg>',
+  };
+
+  /* ---------- le serveur ---------- */
+  async function brut(op, x) {
+    try {
+      const r = await fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify(Object.assign({ id: monId(), op: op || '', nom: J.etat.nom || '', table: maTable() }, reglages(), x)) });
+      if (r.status === 429) return { erreur: 'trop' };
+      return await r.json();
+    } catch (e) { return null; }
+  }
+  /* Chaque passage dit aussi si le joueur veut être visible, et son image ; au retour, on redessine ce qui est affiché. */
+  const appel0 = J.amisAppel;
+  J.amisAppel = async function (op, x) {
+    const d = await appel0(op, Object.assign(reglages(), x));
+    if (d && d.absent && d.gens) SEULS = d.gens;
+    if (d && !d.absent && J.etat.vis === undefined && d.vis !== undefined) { J.etat.vis = d.vis ? 1 : 0; sauver(); } /* réglage déjà choisi sur un autre appareil */
+    if (d && d.neuf && d.neuf.length) toast(d.neuf.join(', ') + (d.neuf.length > 1 ? ' ont accepté : vous êtes amis.' : ' a accepté : vous êtes amis.'), 5000);
+    maj();
+    return d;
+  };
+  NOTES.perime = 'Ce lien d’invitation ne marche plus. Demandez-en un nouveau à votre ami.';
+  NOTES.envoye = 'Demande envoyée : il la voit tout de suite s’il est en ligne.';
+  async function lire() { if (J.etat.ami) return; const d = await brut(''); if (d && d.gens) { SEULS = d.gens; maj(); } }
+  setInterval(() => { if (!document.hidden && !J.etat.ami && $('#arrA')) lire(); }, 20000);
+
+  /* L'espace joueur se crée tout seul, avec le pseudo du joueur. S'il est pris et qu'il avait été tiré au hasard, on en tire un autre. */
+  const hasard = () => ['Pelican', 'Renard', 'Hibou', 'Blaireau', 'Lapin', 'Canard', 'Sanglier', 'Coq', 'Grenouille', 'Chat'][Math.floor(Math.random() * 10)] + (100 + Math.floor(Math.random() * 900));
+  async function assurer() {
+    if (J.etat.ami) { if (!J.AM) await J.amisAppel(); if (!J.AM) toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return !!J.AM; }
+    if (!J.etat.nom) { J.etat.nom = hasard(); J.etat.nomAuto = 1; }
+    for (let i = 0; i < 5; i++) {
+      const d = await brut('entrer');
+      if (!d) { toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return false; }
+      if (d.erreur === 'pris' || d.erreur === 'court') {
+        if (J.etat.nomAuto || d.erreur === 'court') { J.etat.nom = hasard(); J.etat.nomAuto = 1; continue; }
+        ouvrir('Ce pseudo est déjà pris', `<p>Le pseudo <b>${esc(J.etat.nom)}</b> existe déjà. C’est vous, sur un autre appareil ou dans un autre navigateur ?</p><div class="pile"><button type="button" class="b or" data-m="reprendre">Oui, relier cet appareil</button><button type="button" class="b" data-m="pseudoM">Non, choisir un autre pseudo</button></div>`);
+        return false;
+      }
+      if (d.erreur || d.absent) { toast(d.erreur === 'trop' ? 'Trop de demandes d’un coup. Réessayez dans une minute.' : 'Le serveur de jeu ne répond pas. Réessayez dans un instant.'); return false; }
+      J.etat.ami = true; sauver(); J.AM = d; amisVeille(); if ($('.carteJ')) J.accueil(); return true;
+    }
+    return false;
+  }
+
+  /* ---------- une personne, une ligne, un bouton ---------- */
+  const ouEst = x => {
+    const t = x.table || '';
+    if (/^T-S\d/.test(t)) return 'Tarot · ' + (TAROT ? FEN.nomT(+t.slice(3)).replace('Table ', '') : 'dans la salle');
+    if (/^T-/.test(t) || (x.prive && x.tarot)) return 'Tarot · table entre amis';
+    if (t || x.prive) return 'Belote · table entre amis';
+    if (x.salle) return 'Belote · ' + (TAROT ? 'dans la salle' : FEN.nomT(x.salle).replace('Table ', '')) + (x.jeu ? ' · en partie' : x.plein ? ' · complet' : '');
+    return x.la === false ? 'Absent' : 'En ligne';
+  };
+  const bt = (o, x, t, or) => `<button type="button" class="act${or ? ' or' : ''}" data-o="${o}" data-x="${esc(x)}">${t}</button>`;
+  const maSalle = () => (!TAROT && J.L && J.L.d && J.L.d.assis && J.L.d.salle ? J.L.d.salle : 0);
+  function action(x) {
+    if (x.la === false) return '';
+    const t = x.table || '';
+    if (t && t !== maTable()) return bt('amiTable', t, 'Rejoindre', 1);
+    if (x.salle && x.salle !== maSalle()) { if (x.jeu) return x.oeil ? bt('gensVoir', x.oeil, 'Regarder') : ''; if (!x.plein) return bt('gensSalle', x.salle, 'Rejoindre', 1); }
+    if (x.ami) return t || x.salle ? '' : bt('amiInv', x.c, 'Inviter');
+    if (x.dem) return bt('amiOui2', x.c, 'Accepter', 1);
+    if (x.env) return '<button type="button" class="act" disabled>Demandé</button>';
+    return bt('amiPlus', x.c, '+ Ami');
+  }
+  const ligne = x => `<li>${av(x.i, x.la === false ? ' abs' : '')}<button type="button" class="nomJ" data-o="fiche" data-x="${esc(x.c)}"><b>${esc(x.n)}${x.ami ? '<em>ami</em>' : ''}</b><span>${ouEst(x)}</span></button>${action(x)}</li>`;
+  /* Tous ceux qui sont là : les joueurs visibles, plus mes amis en ligne restés invisibles. Les amis d'abord. */
+  function presents() {
+    const G = gens().l.slice(), vus = new Set(G.map(x => x.c));
+    if (J.AM) for (const a of J.AM.amis) if (a.la && !vus.has(a.c)) G.push(Object.assign({ ami: true }, a));
+    return G.sort((a, b) => (b.ami ? 1 : 0) - (a.ami ? 1 : 0) || a.n.localeCompare(b.n));
+  }
+  const demandes = () => (J.AM ? J.AM.dem : []).map(x => `<div class="alerteA">${av(x.i)}<p><b>${esc(x.n)}</b> veut être votre ami</p><div class="deuxB"><button type="button" class="oui" data-o="amiOui2" data-x="${x.c}">Accepter</button><button type="button" class="non" data-o="amiNon2" data-x="${x.c}">Refuser</button></div></div>`).join('');
+
+  /* ---------- l'écran d'arrivée ---------- */
+  function arrivee() {
+    const f = voile.querySelector('.fiche'), cj = f && f.querySelector('.carteJ'); if (!cj || $('#arrA')) return;
+    const ba = cj.querySelector('#bAmis'); if (ba) ba.remove();
+    const g = cj.querySelector('#accGrade'); if (g && !J.etat.ami) g.textContent = '';
+    cj.querySelector('.qui').insertAdjacentHTML('beforeend', '<button type="button" class="vis" id="visL" data-m="visible" hidden></button>');
+    const pile = f.querySelector('.pile');
+    if (pile) {
+      pile.classList.add('jouer3');
+      pile.querySelectorAll('.b.or').forEach(b => {
+        const k = b.dataset.m === 'salle' ? 'salle' : b.dataset.m === 'rejoindre' ? 'rejoindre' : 'robots', t = b.textContent;
+        const txt = k === 'salle' ? ['La salle', '<small id="tuileS">s’asseoir à une table</small>'] : k === 'rejoindre' ? ['Entre amis', '<small>ma table, un code</small>'] : /^Reprendre/.test(t) ? ['Reprendre', '<small>ma partie avec les robots</small>'] : /^Partie finie/.test(t) ? ['Revanche', '<small>ou nouvelle partie</small>'] : ['Avec les robots', '<small>seul, tout de suite</small>'];
+        b.innerHTML = ICO[k] + '<span>' + txt[0] + '</span>' + txt[1];
+      });
+    }
+    cj.insertAdjacentHTML('afterend', '<div id="arrA"></div>');
+    dessiner(); if (!J.etat.ami) lire();
+  }
+  function dessiner() {
+    const z = $('#arrA'); if (!z) return;
+    const v = $('#visL'); if (v) { v.hidden = J.etat.vis === undefined; v.className = 'vis' + (J.etat.vis ? '' : ' non'); v.innerHTML = '<i></i>' + (J.etat.vis ? 'En ligne, visible des joueurs' : 'Invisible des autres joueurs'); }
+    const P = presents(), G = gens(), nAmis = J.AM ? J.AM.amis.length : 0, ts = $('#tuileS');
+    if (ts && !TAROT && G.occ !== undefined) ts.textContent = G.occ ? (G.occ > 1 ? G.occ + ' tables occupées' : '1 table occupée') : 's’asseoir à une table';
+    let h = '';
+    if (DANS && !sessionStorage.getItem('monjaux-dans')) h += `<div class="noteA"><p><b>Vous êtes dans ${DANS}.</b> Ici, le jeu ne retrouvera ni vos amis ni vos points la prochaine fois. ${IOS ? 'Ouvrez-le plutôt dans Safari.' : 'Ouvrez plutôt ce lien dans votre navigateur habituel.'}</p><div class="deuxB">${IOS ? '<button type="button" class="oui" data-o="dansSafari">Ouvrir dans Safari</button>' : '<button type="button" class="oui" data-o="dansCopier">Copier le lien</button>'}<button type="button" class="non" data-o="dansIci">Continuer ici</button></div></div>`;
+    if (J.etat.vis === undefined) h += `<div class="noteA"><p><b>Nouveau : on se voit entre joueurs.</b> Les joueurs en ligne voient votre pseudo, votre image et la table où vous jouez, pour vous rejoindre ou vous ajouter en ami.</p><div class="deuxB"><button type="button" class="oui" data-o="visOui">Apparaître en ligne</button><button type="button" class="non" data-o="visNon">Rester invisible</button></div></div>`;
+    h += demandes();
+    h += `<div class="quiLa"><h3>Qui est là ?${P.length ? `<small><i></i>${P.length} en ligne</small>` : ''}</h3>${P.length ? `<ul class="gens">${P.slice(0, 6).map(ligne).join('')}</ul>` : '<p class="vide">Personne d’autre en ligne pour l’instant. Invitez vos amis : un lien, et ils arrivent ici.</p>'}
+      <div class="bas"><button type="button" class="inv" data-o="amiLien">Inviter un ami</button><button type="button" data-m="amis">${P.length > 6 ? 'Voir tout le monde' : nAmis ? 'Mes amis (' + nAmis + ')' : 'Mes amis'}</button></div></div>`;
+    if (z._h !== h) { z._h = h; z.innerHTML = h; } /* on ne repose pas ce qui est déjà affiché : pas de clignotement */
+  }
+  /* Ce qui est à l'écran suit ce que le serveur vient de dire. */
+  function maj() {
+    dessiner();
+    if (dlg.open && $('#amisE') && !(document.activeElement && document.activeElement.id === 'pseudoAmi2')) { const h = amisHtml(), z = $('#amisE'); if (z._h !== h) { z._h = h; z.innerHTML = h; } }
+  }
+  const accueil0 = J.accueil;
+  J.accueil = function () { accueil0.apply(this, arguments); arrivee(); };
+  /* Le score ne traîne pas derrière le menu d'arrivée. */
+  new MutationObserver(() => document.body.classList.toggle('arrivee', !voile.hidden && !!voile.querySelector('.carteJ'))).observe(voile, { attributes: true, childList: true, subtree: true });
+
+  /* ---------- la fenêtre « Mes amis » ---------- */
+  function amisHtml() {
+    const P = presents(), A = J.AM ? J.AM.amis : [], la = new Set(P.filter(x => x.ami).map(x => x.c));
+    const amis = P.filter(x => x.ami).concat(A.filter(a => !la.has(a.c)).map(a => Object.assign({ ami: true }, a, { la: false }))), autres = P.filter(x => !x.ami);
+    return `${demandes()}
+      <div class="inv3"><button type="button" data-o="amiLien"><b>Envoyer un lien</b><small>Snap, SMS, WhatsApp</small></button><button type="button" data-o="amiQR"><b>QR code</b><small>à montrer au comptoir</small></button><button type="button" data-o="amiParPseudo"><b>Par pseudo</b><small>je tape son pseudo</small></button></div>
+      <form class="ajout" id="fAmi2" hidden><label class="champ"><span>Son pseudo</span><input type="text" id="pseudoAmi2" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false"></label><button class="b">Demander</button></form>
+      <div><h3>${amis.length ? 'Mes amis' : 'Pas encore d’ami'}</h3>${amis.length ? `<ul class="gens">${amis.map(ligne).join('')}</ul>` : '<p class="soft">Envoyez un lien à un ami : il le touche, et vous êtes amis. Rien à taper.</p>'}</div>
+      ${autres.length ? `<div><h3>Aussi en ligne</h3><ul class="gens">${autres.map(ligne).join('')}</ul></div>` : ''}
+      ${J.AM && J.AM.env ? `<p class="soft petit">${J.AM.env > 1 ? J.AM.env + ' demandes envoyées attendent' : 'Une demande envoyée attend'} une réponse.</p>` : ''}
+      <div class="rang3"><button type="button" class="raz" data-m="copains">Mon espace joueur</button>${amis.length ? '<button type="button" class="raz" data-m="amisGerer">Retirer un ami</button>' : ''}</div>`;
+  }
+  FEN.amis = function (frais) {
+    const h = amisHtml(); ouvrir('Mes amis', `<div id="amisE" class="pile">${h}</div>`); $('#amisE')._h = h;
+    if (frais !== true) { if (J.etat.ami) J.amisAppel(); else lire(); }
+  };
+  FEN.amisGerer = function () {
+    const A = J.AM ? J.AM.amis : [];
+    ouvrir('Retirer un ami', `<ul class="tables">${A.map(x => `<li><div><b>${esc(x.n)}</b></div><button type="button" class="b" data-o="amiRetirerDemande" data-x="${x.c}" data-n="${esc(x.n)}">Retirer</button></li>`).join('')}</ul><button type="button" class="b or" data-m="amis">Retour à mes amis</button>`);
+  };
+  FEN.visible = function () {
+    ouvrir('Qui me voit ?', `<p>${J.etat.vis ? 'Vous apparaissez dans « Qui est là ? » : les joueurs en ligne voient votre pseudo, votre image et la table où vous jouez.' : 'Vous êtes invisible : seuls vos amis vous voient en ligne.'}</p><div class="pile">${J.etat.vis ? '<button type="button" class="b" data-o="visNon">Me rendre invisible</button>' : '<button type="button" class="b or" data-o="visOui">Apparaître en ligne</button>'}<button type="button" class="b" data-m="fermer">Fermer</button></div><p class="soft petit">Vos amis vous voient toujours. La voix reste entre amis.</p>`);
+  };
+
+  /* ---------- les gestes ---------- */
+  const partager = (titre, texte, url, copie) => { if (navigator.share) navigator.share({ title: titre, text: texte, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(texte + ' ' + url).then(() => toast(copie), () => toast(url, 6000)); else toast(url, 6000); };
+  const lienAmi = () => location.origin + location.pathname + '#inv=' + J.AM.lien;
+  const qr = texte => new Promise(ok => { const f = () => { try { const q = qrcode(0, 'M'); q.addData(texte); q.make(); ok(q.createSvgTag({ cellSize: 4, margin: 8, scalable: true })); } catch (e) { ok(''); } }; if (window.qrcode) { f(); return; } const s = document.createElement('script'); s.src = 'qrcode.js'; s.onload = f; s.onerror = () => ok(''); document.head.appendChild(s); });
+  Object.assign(GESTES, {
+    async amiLien() { if (!(await assurer()) || !J.AM.lien) return; partager(TAROT ? 'Tarot' : 'Belote', `Viens jouer ${NOM_JEU} du bar avec moi ! Touche ce lien et on est amis :`, lienAmi(), 'Invitation copiée : collez-la dans un message.'); },
+    async amiQR() {
+      if (!(await assurer()) || !J.AM.lien) return; const s = await qr(lienAmi());
+      ouvrir('Mon QR code', `<p>Votre ami le vise avec l’appareil photo de son téléphone : le jeu s’ouvre, et vous êtes amis.</p><div class="qrA">${s || '<p class="soft">Le QR code ne peut pas s’afficher ici. Envoyez plutôt le lien.</p>'}</div><div class="pile"><button type="button" class="b" data-o="amiLien">Envoyer plutôt le lien</button><button type="button" class="b or" data-m="amis">Retour à mes amis</button></div>`);
+    },
+    amiParPseudo() { const f = $('#fAmi2'); if (f) { f.hidden = false; $('#pseudoAmi2').focus(); } },
+    async amiPlus(d) { if (await assurer()) await J.amisAppel('demander', { code: d.x }); },
+    async amiOui2(d) { await J.amisAppel('repondre', { code: d.x, ok: true }); },
+    async amiNon2(d) { await J.amisAppel('repondre', { code: d.x, ok: false }); },
+    /* Inviter un ami en ligne : assis, l'invitation part ; sinon on ouvre sa table à soi, et elle part dès qu'on y est assis. */
+    async amiInv(d) {
+      if (maTable() || maSalle()) { GESTES.amiInviter(d); return; }
+      toast('On ouvre votre table : l’invitation part dès que vous êtes assis.', 5000); await GESTES.chez({});
+      let n = 0; const t = setInterval(() => { if (maTable()) { clearInterval(t); J.amisAppel('inviter', { code: d.x }); } else if (++n > 120) clearInterval(t); }, 500);
+    },
+    gensSalle(d) { if (TAROT) location.href = 'belote.html#s=' + (d.x | 0); else GESTES.salleAsseoir({ x: d.x }); },
+    gensVoir(d) { if (TAROT) location.href = 'belote.html#v=' + encodeURIComponent(d.x); else { if (dlg.open) dlg.close(); regarder(d.x); } },
+    async visOui() { J.etat.vis = 1; sauver(); if (dlg.open) dlg.close(); if (await assurer()) await J.amisAppel(); maj(); },
+    async visNon() { J.etat.vis = 0; sauver(); if (dlg.open) dlg.close(); if (J.etat.ami) await J.amisAppel(); maj(); },
+    dansSafari() { location.href = 'x-safari-' + location.href; },
+    dansCopier() { if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(() => toast('Lien copié : collez-le dans votre navigateur.'), () => toast(location.href, 6000)); else toast(location.href, 6000); },
+    dansIci() { sessionStorage.setItem('monjaux-dans', '1'); maj(); },
+    amiRetirerDemande(d) { ouvrir('Retirer cet ami ?', `<p><b>${esc(d.n || 'Cet ami')}</b> ne sera plus dans votre liste, et vous ne serez plus dans la sienne. Pour redevenir amis, il faudra refaire une demande.</p><div class="pile"><button type="button" class="b pri" data-o="amiRetirer" data-x="${esc(d.x)}">Oui, retirer</button><button type="button" class="b" data-m="amis">Non, je le garde</button></div>`); },
+    async amiRetirer(d) { await J.amisAppel('retirer', { code: d.x }); FEN.amis(true); toast('Retiré de vos amis.'); },
+    /* Venu par le lien d'un joueur : un toucher, et on est amis. */
+    async invAmi(d) {
+      if (!(await assurer())) return; const r = await J.amisAppel('lier', { lien: d.x }); await J.amisAppel(); /* la liste à jour, même si un passage plus ancien est revenu entre-temps */
+      if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); else if (r && J.AM) FEN.amis(true);
+    },
+    invSans(d) { if (dlg.open) dlg.close(); if (d.t) rejoindre(d.t); },
+    /* Relier un appareil : un QR code ou un lien, plus besoin de taper le pseudo et le code secret. */
+    async amiSecret() {
+      const d = await J.amisAppel('secret'); if (!d || !d.secret) { toast('Le serveur de jeu ne répond pas.'); return; }
+      const u = location.origin + location.pathname + '#moi=' + encodeURIComponent(d.nom) + '~' + d.secret, s = await qr(u);
+      ouvrir('Relier un appareil', `<p>Pour retrouver vos amis, vos points et vos trophées sur un autre téléphone ou un ordinateur : visez ce QR code avec son appareil photo.</p><div class="qrA">${s}</div>
+        <p class="soft petit">Sur le même téléphone (Safari, l’icône de l’écran d’J.accueil, Snapchat), chacun garde sa mémoire : ouvrez-y le jeu, « Mon espace joueur », « J’ai déjà un espace joueur », puis tapez votre pseudo et ce code secret.</p>
+        <div class="moncode"><span>Code secret<b>${esc(d.secret)}</b></span></div>
+        <p class="soft petit">Gardez ce code et ce QR code pour vous : ils donnent accès à votre espace. ${J.AM && J.AM.app > 1 ? J.AM.app + ' appareils sont reliés.' : ''}</p><button type="button" class="b" data-m="copains">Retour</button>`);
+    },
+    async relierOui(d) {
+      const r = await brut('reprendre', { pseudo: d.p, secret: d.s });
+      if (!r || r.erreur || r.absent) { toast(r && r.erreur === 'trop' ? 'Trop d’essais. Réessayez dans une minute.' : r && r.erreur === 'plein' ? ERR.plein : 'Ce lien ne marche plus. Rouvrez « Relier un appareil » sur l’autre appareil.', 5000); return; }
+      J.AM = r; J.etat.ami = true; J.etat.nom = r.nom; J.etat.nomAuto = 0; if (r.img !== undefined) J.etat.img = imgOk(r.img | 0); if (r.vis !== undefined) J.etat.vis = r.vis ? 1 : 0; sauver(); amisVeille(); if (dlg.open) dlg.close(); J.accueil(); toast('Bon retour, ' + r.nom + ' !');
+    },
+  });
+  document.addEventListener('submit', ev => {
+    if (ev.target.id !== 'fAmi2') return; ev.preventDefault();
+    const c = $('#pseudoAmi2').value.trim(); if (c.length < 2) { toast('Écrivez le pseudo de votre ami.'); return; }
+    assurer().then(ok => { if (ok) J.amisAppel('demander', { pseudo: c }).then(() => FEN.amis(true)); });
+  });
+
+  /* ---------- arrivées par un lien ---------- */
+  async function invitation(jeton, table) {
+    const d = await brut('fiche', { lien: jeton }), m = d && d.fiche;
+    if (!m) { toast(NOTES.perime, 5000); if (table) rejoindre(table); return; }
+    if (m.moi || m.ami) { if (table) rejoindre(table); else toast(m.moi ? 'C’est votre propre lien : envoyez-le à un ami.' : 'Vous êtes déjà amis avec ' + m.n + '.', 4500); return; }
+    ouvrir('Invitation', `<div class="invA">${av(m.i)}<p><b>${esc(m.n)}</b> vous invite à jouer ${NOM_JEU}${table ? ', à sa table' : ''}.</p></div>
+      <p class="soft">En devenant amis, vous vous voyez en ligne et vous vous rejoignez d’un toucher. ${J.etat.ami ? '' : 'Votre pseudo ici : <b>' + esc(J.etat.nom || '') + '</b>, vous pourrez le changer.'}</p>
+      <div class="pile"><button type="button" class="b or" data-o="invAmi" data-x="${esc(jeton)}" data-t="${esc(table || '')}">${table ? 'Devenir amis et rejoindre sa table' : 'Devenir amis'}</button><button type="button" class="b" data-o="invSans" data-t="${esc(table || '')}">${table ? 'Rejoindre sans devenir amis' : 'Non merci'}</button></div>
+      ${J.etat.ami ? '' : '<button type="button" class="raz" data-m="reprendre">J’ai déjà un espace joueur sur un autre appareil</button>'}`);
+  }
+  const H = location.hash, inv = /^#(?:t=([A-Za-z0-9]{6})&)?inv=([A-Za-z0-9]{12})$/.exec(H), moi = /^#moi=([^~]{2,60})~([A-Za-z0-9]{6,12})$/.exec(H);
+  if (inv || moi) history.replaceState(null, '', location.pathname);
+  if ($('.carteJ')) arrivee();
+  if (inv) invitation(inv[2].toUpperCase(), inv[1] ? inv[1].toUpperCase() : '');
+  else if (moi) {
+    let p = ''; try { p = decodeURIComponent(moi[1]); } catch (e) {}
+    if (J.etat.ami && J.etat.nom === p) toast('Cet appareil est déjà relié à ' + p + '.');
+    else if (p) ouvrir('Relier cet appareil', `<p>Retrouver ici l’espace joueur de <b>${esc(p)}</b> : ses amis, ses points et ses trophées ?</p>${J.etat.ami ? `<p class="soft petit">L’espace ouvert sur cet appareil (${esc(J.etat.nom || '')}) est remplacé : ses points rejoignent ceux de ${esc(p)}, sa liste d’amis est effacée.</p>` : ''}<div class="pile"><button type="button" class="b or" data-o="relierOui" data-p="${esc(p)}" data-s="${esc(moi[2].toUpperCase())}">Oui, relier cet appareil</button><button type="button" class="b" data-m="fermer">Non</button></div>`);
+  }
+})();

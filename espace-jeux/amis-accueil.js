@@ -11,7 +11,7 @@
     const a = document.querySelector('a.conc[href="belote.html"]'), z = document.getElementById('amisLa');
     if (!a || !A) { if (z && !a) z.remove(); return; }
     const la = A.amis.filter(x => x.la), n = la.length, q = A.dem.length;
-    const t = (q ? `<b class="nb">${q}</b> ${q > 1 ? 'demandes d’ami' : 'demande d’ami'}${n ? ' · ' : ''}` : '') + (n ? `<i></i>${esc(la.slice(0, 3).map(x => x.n).join(', '))}${n > 3 ? ' et ' + (n - 3) + ' de plus' : ''} ${n > 1 ? 'sont en ligne' : 'est en ligne'}` : q ? '' : A.amis.length ? 'Aucun ami en ligne pour l’instant' : 'Mes amis : donnez votre code');
+    const t = (q ? `<b class="nb">${q}</b> ${q > 1 ? 'demandes d’ami' : 'demande d’ami'}${n ? ' · ' : ''}` : '') + (n ? `<i></i>${esc(la.slice(0, 3).map(x => x.n).join(', '))}${n > 3 ? ' et ' + (n - 3) + ' de plus' : ''} ${n > 1 ? 'sont en ligne' : 'est en ligne'}` : q ? '' : A.amis.length ? 'Aucun ami en ligne pour l’instant' : 'Invitez vos amis à jouer');
     const h = `<span>${t}</span><b>Mes amis</b>`;
     if (z && z.dataset.h === h && z.previousElementSibling === a) return;
     const x = z || document.createElement('a'); x.id = 'amisLa'; x.href = 'belote.html#amis'; x.dataset.h = h; x.innerHTML = h; a.after(x);
