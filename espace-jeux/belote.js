@@ -564,7 +564,7 @@ const FEN = {
     <p><b>Le compte.</b> Comme à 4 : 162 points par donne, 10 de der, belote et rebelote 20. Le preneur doit faire plus de points que l’autre, sinon il est dedans. Le capot, ce sont les 16 plis : 252 points.</p>
     <p class="soft petit">Il n’existe pas de règlement officiel de la belote à deux : c’est la forme la plus proche du jeu à 4.</p>`); },
   /* Les tables de la salle portent un petit nom du bar plutôt qu'un numéro (son idée du 2 janv.). Pas de nom d'alcool ni de tabac. Le serveur ne connaît que les numéros. */
-  nomT: n => 'Table ' + (['Apéro', 'Saucisson', 'Cacahuète', 'Café', 'Grenadine', 'Croissant', 'Diabolo', 'Cornichon', 'Rillettes', 'Baguette', 'Camembert', 'Comptoir', 'Terrasse', 'Zinc', 'Flipper', 'Baby-foot', 'Fléchettes', 'Pétanque', 'Tiercé', 'Quinté', 'Loto', 'Journal', 'Pélican', 'Armançon', 'Brienon', 'Dimanche', 'Marché', 'Jambon-beurre', 'Œuf dur', 'Chouquette', 'Tartine', 'Chocolat'][n - 1] || n),
+  nomT: n => 'Table ' + (['Apéro', 'Saucisson', 'Cacahuète', 'Café', 'Grenadine', 'Croissant', 'Diabolo', 'Cornichon', 'Rillettes', 'Baguette', 'Camembert', 'Comptoir', 'Terrasse', 'Zinc', 'Flipper', 'Baby-foot', 'Fléchettes', 'Pétanque', 'Tiercé', 'Quinté', 'Loto', 'Journal', 'Pélican', 'Armançon', 'Brienon', 'Dimanche', 'Marché', 'Jambon-beurre', 'Œuf dur', 'Chouquette', 'Tartine', 'Chocolat', 'Coinche', 'Surcoinche', 'Capot', 'Générale', 'Atout', 'Valet', 'Carreau', 'Trèfle'][n - 1] || n),
   async salle(vite) {
     if (!dlg.open || !$('#salle')) ouvrir('La salle', '<p class="soft">Un instant…</p>'); let d = vite === true ? FEN.salleD : null;
     if (!d) try { const r = await fetch(HTTP + '/tables?id=' + monId()); d = await r.json(); if (!r.ok || !d.salle) throw 0; } catch (x) { ouvrir('La salle', '<p>Le serveur de jeu ne répond pas. Réessayez dans un instant.</p>'); return; }
@@ -573,16 +573,16 @@ const FEN = {
     /* Un tableau comme dans une salle de jeu en ligne : une ligne par table ; on en choisit une, et sa table s'affiche dessous avec ceux qui y sont assis. */
     const F = FEN.salleF || (FEN.salleF = { p: 0, q: -1, d: -1 }), nbj = x => x.noms.filter(Boolean).length, rang = x => (x.jeu ? 1 : nbj(x) ? 0 : 2);
     /* À l'arrivée, seulement les tables où quelqu'un est assis ; on touche 501 ou 1 001 pour voir toutes les tables de cette sorte (son accord du 2 janv.). */
-    const vus = d.salle.filter(x => (F.p ? x.cible === F.p : x.jeu || nbj(x) > 0) && (F.q < 0 || +x.q === F.q) && (F.d < 0 || +!!x.d === F.d)).sort((a, b) => rang(a) - rang(b) || a.n - b.n);
+    const vus = d.salle.filter(x => (F.d === 2 && x.k ? true : F.p ? x.cible === F.p : x.jeu || nbj(x) > 0) && (F.q < 0 || +x.q === F.q) && (F.d < 0 || (x.k ? 2 : +!!x.d) === F.d)).sort((a, b) => rang(a) - rang(b) || a.n - b.n);
     const sel = vus.find(x => x.n === FEN.salleN) || null; /* à l'arrivée, le tableau seul : on touche une ligne pour voir qui est assis */
-    const np = x => (x.d ? 2 : 4), sorte = x => (x.d ? 'à 2, ' + (x.q ? 'sans robot' : 'avec robot') : 'à 4, ' + (x.q ? 'sans robot' : 'avec robots'));
+    const np = x => (x.d ? 2 : 4), sorte = x => (x.k ? 'coinche, ' + (x.q ? 'sans robot' : 'avec robots') : x.d ? 'à 2, ' + (x.q ? 'sans robot' : 'avec robot') : 'à 4, ' + (x.q ? 'sans robot' : 'avec robots'));
     const ligne = x => `<button type="button" class="ligneT" data-o="salleChoisir" data-x="${x.n}" aria-pressed="${!!sel && x.n === sel.n}"><span><b>${FEN.nomT(x.n).slice(6)}</b>${amisA(x).length ? '<small class="amiLa">' + amisA(x).map(esc).join(', ') + (amisA(x).length > 1 ? ' sont là' : ' est là') + '</small>' : ''}${x.jeu ? '<small>en cours, ' + nb(x.scores[0]) + ' à ' + nb(x.scores[1]) + '</small>' : ''}</span><span>${nb(x.cible)}<small>${sorte(x)}</small></span><span>${x.jeu ? 'En cours' : (np(x) - nbj(x)) + ' / ' + np(x) + '<small>' + (np(x) - nbj(x) === 1 ? 'libre' : 'libres') + '</small>'}</span></button>`;
     const f = (k, v, t) => `<button type="button" data-o="salleFiltre" data-k="${k}" data-x="${v}" aria-pressed="${F[k] === v}">${t}</button>`;
     const n = sel ? nbj(sel) : 0, haut = $('#salle') ? dlg.scrollTop : 0;
     const detail = !sel ? '' : `<div class="salleV" id="salleV"><div class="tapisMini">${sel.d ? place(sel, 1).replace('p1', 'p2') + place(sel, 0) : [2, 1, 3, 0].map(k => place(sel, k)).join('')}<b>${FEN.nomT(sel.n)}<br>en ${nb(sel.cible)}<br>${sorte(sel)}</b></div>
       <p class="petit soft">${sel.jeu ? 'Partie en cours, en ' + nb(sel.cible) + ' points.' : n ? (n > 1 ? n + ' joueurs attendent.' : '1 joueur attend.') : 'Personne pour l’instant : asseyez-vous le premier.'} ${sel.jeu ? '' : sel.d ? (sel.q ? 'Face à face : la partie démarre quand les 2 places sont prises.' : 'Face à face : la partie démarre une demi-minute après le premier assis ; sans adversaire, un robot prend la place.') : sel.q ? 'La partie démarre quand les 4 places sont prises.' : 'La partie démarre une demi-minute après le premier assis, à 2 ou à 4 ; les robots prennent les places vides.'}</p>
       ${sel.jeu ? `<button type="button" class="b" data-o="regarder" data-x="${esc(sel.oeil)}">Regarder la ${FEN.nomT(sel.n).replace('Table', 'table')}</button>` : n >= np(sel) ? '<button type="button" class="b" disabled>Table complète</button>' : `<button type="button" class="b or" data-o="salleAsseoir" data-x="${sel.n}">S’asseoir à la ${FEN.nomT(sel.n).replace('Table', 'table')}</button>`}</div>`;
-    ouvrir('La salle', `<div class="choix2 trois">${f('p', 0, 'Occupées')}${f('p', 501, '501')}${f('p', 1001, '1 001')}</div><div class="choix2 trois">${f('q', -1, 'Toutes')}${f('q', 0, 'Avec robots')}${f('q', 1, 'Sans robot')}</div><div class="choix2 trois">${f('d', -1, 'Toutes')}${f('d', 0, 'À 4')}${f('d', 1, 'À 2')}</div>
+    ouvrir('La salle', `<div class="choix2 trois">${f('p', 0, 'Occupées')}${f('p', 501, '501')}${f('p', 1001, '1 001')}</div><div class="choix2 trois">${f('q', -1, 'Toutes')}${f('q', 0, 'Avec robots')}${f('q', 1, 'Sans robot')}</div><div class="choix2 quatre">${f('d', -1, 'Toutes')}${f('d', 0, 'À 4')}${f('d', 1, 'À 2')}${f('d', 2, 'Coinche')}</div>
       <div class="salleT" id="salle"><div class="ligneT tete" aria-hidden="true"><span>Table</span><span>Points</span><span>Places</span></div>${vus.map(x => ligne(x) + (sel && x.n === sel.n ? detail : '')).join('') || `<p class="soft" style="text-align:center;padding:14px 6px">${F.p ? 'Aucune table de cette sorte.' : 'Personne à table pour l’instant. Touchez <b>501</b> ou <b>1 001</b> pour choisir une table et vous asseoir le premier.'}</p>`}</div>
       <p class="soft petit">Ici, on se parle avec les expressions toutes prêtes. Les pseudos sont masqués, sauf ceux de vos amis.</p>
       <div class="pile"><button type="button" class="b" data-o="creer">Créer ma table privée, sur invitation</button></div>`);
@@ -627,7 +627,7 @@ function conseil() {
 /* ---------- à plusieurs : une table sur le serveur, rejointe par un lien ou au hasard ---------- */
 const LOCAL = location.hostname === 'localhost', HOTE = LOCAL ? 'localhost:8787' : 'belote-monjaux.clyra-nomads.workers.dev', HTTP = (LOCAL ? 'http://' : 'https://') + HOTE, WSS = (LOCAL ? 'ws://' : 'wss://') + HOTE;
 /* Cinq expressions et cinq émoticônes, rien d'autre : pas de discussion libre. Une toutes les 4 secondes au plus (le serveur refuse le reste). */
-const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢']; let tDit = 0;
+const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢', 'Ça ragoune !']; /* les numéros ne bougent pas : 0 à 4 et 10 sont des phrases, 5 à 9 des émoticônes */ let tDit = 0;
 const monId = () => { if (!etat.id) { etat.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); sauver(); } return etat.id; };
 const lien = code => location.origin + location.pathname + '#t=' + code;
 const envoyer = o => { try { L.ws.send(JSON.stringify(o)); } catch (x) {} };
@@ -714,7 +714,7 @@ function salon() {
 /* Un message du serveur : on montre ce qui vient de se passer (carte posée, pli ramassé), puis l'état d'arrivée. */
 async function traiter(l, d) {
   if (L !== l) return;
-  if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); const b = $('#s' + d.j + ' .bulle'); if (b) b.classList.toggle('emo', d.n >= 5); return; }
+  if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); const b = $('#s' + d.j + ' .bulle'); if (b) b.classList.toggle('emo', d.n >= 5 && d.n < 10); return; }
   if (d.t === 'ailleurs') { toast('Cette table part à 2 : on vous cherche une autre table.'); l.ferme = true; L = null; ouvrirTable(true); return; }
   if (d.t === 'refus') { toast('On joue à 2 ou à 4, pas à 3 : cette place reste à l’ordinateur pour l’instant.'); return; }
   if (d.t === 'rtc') { voixRecu(d); return; }
@@ -833,7 +833,7 @@ Object.assign(FEN, {
       <button type="button" class="b or" ${CK.a ? `data-e="${mot}:${CK.a}"` : 'disabled'}>${CK.a ? 'Annoncer ' + (v === 250 ? 'le capot' : v) + ' à ' + B.NOMS[CK.a] : 'Choisissez l’atout'}</button>
       <p class="soft petit">${v === 250 ? 'Capot : votre équipe doit gagner les 8 plis.' : 'Votre équipe devra faire au moins ' + v + ' points, belote comprise.'}</p>`);
   },
-  dire() { const sec = Math.ceil((tDit + 12000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${PHRASES.slice(0, 5).map(bt).join('')}</div><div class="emos">${PHRASES.slice(5).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 4 secondes.</p>' : ''}`); },
+  dire() { const sec = Math.ceil((tDit + 12000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${PHRASES.slice(0, 5).map(bt).join('')}${PHRASES.slice(10).map((p, i) => bt(p, i + 10)).join('')}</div><div class="emos">${PHRASES.slice(5, 10).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 4 secondes.</p>' : ''}`); },
   places() {
     const d = L && L.d; if (!d) return;
     ouvrir('La partie a commencé', `<div id="prendre" class="pile"><p>Vous pouvez regarder, ou prendre la place d’un ordinateur.</p><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" value="${esc(etat.nom || '')}"></label>
