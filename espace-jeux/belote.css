@@ -414,3 +414,13 @@ button.ligneT{cursor:pointer;min-height:52px}.ligneT[aria-pressed=true]{backgrou
 @media(max-width:899px){#ptsDonne{box-sizing:border-box;height:57px;padding:0 14px;gap:8px;align-items:center;border-radius:8px;border:1px solid rgba(253,233,172,.3);background:linear-gradient(#0008,#0005);box-shadow:0 2px 5px #0005}#ptsDonne b{font-size:28px}#ptsDonne i{font-size:14px}.coins{align-items:flex-start}}
 .haut .ret{grid-column:1;grid-row:1}.haut .score{grid-column:2;grid-row:1}.haut .menu{grid-column:3;grid-row:1}
 .aideH{position:static;grid-column:3;grid-row:1;justify-self:end;margin:0 54px 0 0}
+/* Belote à deux : les quatre petits tas de chaque joueur (une carte visible, la carte cachée dépasse derrière). Les miens sont au-dessus de ma main. */
+.tasR{display:flex;justify-content:center;gap:7px;--wt:calc(var(--cw)*.5)}.tasR.moi{--wt:calc(var(--cw)*.6);gap:9px}
+.tas1{position:relative;flex:none;width:var(--wt);height:calc(var(--wt)*1.45 + 7px)}.tas1 .c{--w:var(--wt);position:absolute;left:0;top:7px;margin:0}.tas1 .c.dosc{top:0}
+.tas1.vide{border-radius:6px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}
+.tasR.choix .c.ok{transform:translateY(-7px);cursor:pointer;box-shadow:0 0 0 2px var(--dore),0 6px 12px rgba(0,0,0,.4)}.tasR.choix .c.non{filter:brightness(.62) saturate(.7)}.tasR .c.conseil{transform:translateY(-12px);box-shadow:0 0 0 3px var(--dore),0 0 18px rgba(240,196,101,.7)}
+.actions.tas{display:flex;justify-content:center;align-items:flex-end;padding:2px 10px 0;min-height:auto}
+.nbMain{margin-top:7px;font-size:11.5px;font-weight:500;color:#d7eadf;opacity:.85}
+.tapis.duo{--cw:clamp(44px,min(calc(var(--L)*.168),10.4dvh),104px)}.tapis.duo .centre{min-height:calc(var(--ct)*2.5)}
+.tapis.duo .dos{display:none}
+.tapis.duo .centre .c.p-n{--x:calc(var(--ct)*-.56);--y:calc(var(--ct)*-.14)}.tapis.duo .centre .c.p-s{--x:calc(var(--ct)*.56);--y:calc(var(--ct)*.14)}
