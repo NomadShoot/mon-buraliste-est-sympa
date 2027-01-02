@@ -4,7 +4,7 @@
 'use strict';
 const T = window.Tarot, $ = s => document.querySelector(s);
 /* La partie de tarot a sa propre mémoire ; l'identité du joueur (pseudo, image, amis) est celle de la belote, gardée avec elle. */
-const CLE = 'monjaux-tarot', CLEJ = 'monjaux-belote', COMMUN = ['id', 'nom', 'img', 'ami', 'amiCode'], COURRIEL = 'contact@monburalisteestsympa.fr';
+const CLE = 'monjaux-tarot', CLEJ = 'monjaux-belote', COMMUN = ['id', 'nom', 'img', 'ami', 'amiCode', 'nomAuto', 'nomLe'], COURRIEL = 'contact@monburalisteestsympa.fr';
 const PRENOMS = ['Marcel', 'Ginette', 'Lucien', 'Le Pélican', 'Simone', 'Raymond', 'Josiane', 'Gérard', 'Monique', 'Dédé', 'Paulette', 'Jeannot', 'Colette', 'Roger', 'Mireille', 'Fernand', 'Nicole', 'Gaston', 'Yvette', 'Bébert', 'Odette', 'Mimile', 'Huguette', 'Jojo', 'Lulu', 'Nénette', 'Riton', 'Mado', 'Tonton Pierrot', 'La Josette'];
 const SOLO = ['Vous', 'Marcel', 'Le Pélican', 'Ginette', 'Lucien'], PLACES = { 3: ['s', 'ne', 'no'], 4: ['s', 'e', 'n', 'o'], 5: ['s', 'e', 'ne', 'no', 'o'] };
 /* À plusieurs, les noms viennent du serveur : ORDI marque les places de l'ordinateur, LOIN un joueur dont la connexion est coupée. */
@@ -48,7 +48,10 @@ function charger() {
   const d = lireCle(CLE) || { v: 1 }, b = lireCle(CLEJ) || {}, r = b.regl || {};
   d.regl = Object.assign({ vite: !!r.vite, fort: false, aide: true, son: r.son !== false, tapis: r.tapis || 'vert', dos: r.dos || 'rouge', n: 4, tours: 1 }, d.regl); d.stats = Object.assign(STATS0(), d.stats); d.hist = Array.isArray(d.hist) ? d.hist.slice(0, 40) : [];
   if (d.e && !(d.e.v === 1 && d.e.jeu === 'tarot' && Array.isArray(d.e.scores) && typeof d.e.phase === 'string')) d.e = null;
-  for (const k of COMMUN) d[k] = b[k]; return d;
+  for (const k of COMMUN) d[k] = b[k];
+  /* Un nouveau joueur reçoit un pseudo tiré au hasard, sur son appareil seulement, le même à la belote. */
+  if (!d.nom && !d.ami) { const M = ['Pelican', 'Renard', 'Hibou', 'Blaireau', 'Lapin', 'Canard', 'Sanglier', 'Coq', 'Grenouille', 'Chat', 'Atout', 'Valet', 'Capot', 'Belote', 'Rebelote', 'Trefle', 'Carreau', 'Pique', 'Coeur', 'Tierce', 'Manille', 'Zinc', 'Comptoir', 'Brienon', 'Armancon', 'Croissant', 'Baguette', 'Cornichon', 'Chouquette', 'Cacahuete']; d.nom = M[Math.floor(Math.random() * M.length)] + (100 + Math.floor(Math.random() * 900)); d.nomAuto = 1; try { localStorage.setItem(CLEJ, JSON.stringify(Object.assign({ v: 1 }, b, { nom: d.nom, nomAuto: 1 }))); } catch (x) {} }
+  return d;
 }
 let etat = charger(), connu = {}; const retenir = () => { for (const k of COMMUN) connu[k] = etat[k]; }; retenir();
 /* L : la table en ligne où l'on est assis, sinon null. cur() : la partie affichée, en ligne ou contre l'ordinateur. */
@@ -377,11 +380,12 @@ function dYeux() {
   b.hidden = false; b.setAttribute('aria-label', R.length === 1 ? 'Un spectateur' : R.length + ' spectateurs'); const N = R.filter(Boolean);
   b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><b>' + R.length + '</b>' + (Array.isArray(L.d.voix) && specV(L.d) ? MIC(!!etat.regl.sansSpec) : '') + '<span>' + (R.length === 1 ? esc(N[0] || 'spectateur') : N.length ? esc(N[0]) + ' +' + (R.length - 1) : 'spectateurs') + '</span>';
 }
+function accueilMaj() { if ($('.carteJ')) accueil(); }
 function accueil() {
   dYeux(); dScore(); dSieges(); dCentre(); dMain(); dActions(); zAct.innerHTML = ''; zAct.dataset.h = '';
   const finie = !!etat.e && etat.e.phase === 'finPartie', moi = accueil.moi;
   ouvrirVoile(`<div class="carteJ"><button type="button" class="avB" data-m="image" aria-label="Changer mon image">${AV(imgOk(etat.img))}<i aria-hidden="true">✎</i></button>
-      <div class="qui">${etat.nom ? `<b>${esc(etat.nom)}</b>` : '<button type="button" class="lien" data-m="copains">Choisir mon pseudo</button>'}<span id="accGrade" class="soft petit">${moi ? `<span class="grade g${moi.gr}">${GR[moi.gr]}</span> ${nb(moi.p)} point${moi.p > 1 ? 's' : ''}` : etat.ami ? '' : 'Créez votre espace joueur pour retrouver vos amis.'}</span></div>
+      <div class="qui">${etat.nom ? `<b>${esc(etat.nom)}</b><button type="button" class="modP" data-m="pseudoM">Modifier mon pseudo</button>` : '<button type="button" class="lien" data-m="copains">Choisir mon pseudo</button>'}<span id="accGrade" class="soft petit">${moi ? `<span class="grade g${moi.gr}">${GR[moi.gr]}</span> ${nb(moi.p)} point${moi.p > 1 ? 's' : ''}` : etat.ami ? '' : 'Créez votre espace joueur pour retrouver vos amis.'}</span></div>
       <div class="racc"><button type="button" data-m="copains" id="bAmis">Amis</button><button type="button" data-m="trophees">Trophées</button><button type="button" data-m="classement">Classement</button></div></div>
     <div class="choix2 trois jeux"><a href="belote.html">Belote</a><a href="belote.html">Coinche</a><span aria-current="page">Tarot</span></div>
     <div class="pile">${etat.table && Date.now() - etat.table.t < 1800000 ? `<button type="button" class="b pri" data-o="retable">Revenir à ma table ${esc(etat.table.code)}</button>` : ''}<button type="button" class="b or" ${etat.e ? 'data-v="reprendre"' : 'data-m="robots"'}>${finie ? 'Partie finie : revanche ou nouvelle partie' : etat.e ? 'Reprendre ma partie avec les robots' : 'Jouer avec les robots'}</button>
@@ -583,7 +587,7 @@ function salon() {
   const d = L.d, n = d.places.filter(Boolean).length, moi = d.places.findIndex(x => x && x.moi);
   dScore(); dSieges(); centre.innerHTML = ''; zMain.innerHTML = ''; zAct.innerHTML = ''; zAct.dataset.h = '';
   if (!$('#salon')) ouvrirVoile(`<div id="salon" class="pile"><h2>${d.pub ? FEN.nomT(d.salle) : d.chez ? 'La table de ' + esc(d.chez) : 'Table ' + esc(d.code)}</h2><p class="soft" id="sExp"></p>
-    ${d.pub ? '' : `${codeBoite()}<label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" autocapitalize="words" value="${esc(etat.nom || '')}"></label>`}
+    ${d.pub ? '' : `${codeBoite()}`}
     <div id="sPlaces"></div><div id="sBas" class="pile"></div></div>`);
   const place = k => { const x = d.places[k]; return d.pub ? `<span class="pl${x ? (x.moi ? ' moi' : '') : ' vide'}">${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') : 'Libre'}</span>` : `<button type="button" class="pl" data-o="asseoir" data-s="${k}" aria-pressed="${!!(x && x.moi)}" ${x && !x.moi ? 'disabled' : ''}>${x ? esc(x.nom) + (x.moi ? ' (vous)' : '') + (d.voix[k] ? MIC(d.voix[k] === 2) : '') : 'S’asseoir ici'}</button>`; };
   const h1 = d.pub ? (d.plein ? 'On attend que les ' + d.n + ' places soient prises : la partie démarre aussitôt.<b id="compte" hidden></b>' : 'La partie commence dans <b id="compte"></b> secondes. Les robots prennent les places vides.') : d.chez ? 'Ici, on discute de vive voix entre amis, assis ou non, et on lance une partie quand on veut.' : 'Envoyez le lien à vos amis, puis choisissez chacun une place.';
@@ -679,7 +683,14 @@ Object.assign(FEN, {
         t.innerHTML = `<h3>Mes trophées <span class="soft petit">${eus} sur ${tot}</span></h3><p class="soft petit">${m.j ? 'Victoires : ' + Math.round(100 * m.g / m.j) + ' % (' + nb(m.g) + ' gagnée' + (m.g > 1 ? 's' : '') + ', ' + nb(m.per) + ' perdue' + (m.per > 1 ? 's' : '') + ').' : 'Le premier trophée se gagne à 100.'} Seules les parties à plusieurs comptent.</p><ul class="trophees">${TROPHEES.filter(x => !x[3]).map(F).join('')}</ul><h3 class="bofs">Les trophées dont on se passerait</h3><ul class="trophees">${TROPHEES.filter(x => x[3]).map(F).join('')}</ul>`; } }).catch(() => {});
   },
   reprendre() { ouvrir('Relier cet appareil', `<p>Sur l’appareil où vous avez déjà votre espace, ouvrez « Mon espace joueur », puis « Relier un appareil » : il affiche votre code secret.</p><form class="pile" id="fReprendre"><label class="champ"><span>Mon pseudo</span><input type="text" id="rPseudo" maxlength="14" autocomplete="nickname"></label><label class="champ"><span>Le code secret</span><input type="text" id="rSecret" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="b or">Relier cet appareil</button></form><button type="button" class="raz" data-m="copains">Retour</button>`); },
-  pseudo2() { ouvrir('Changer de pseudo', `<form class="pile" id="fPseudo2"><label class="champ"><span>Mon nouveau pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(AM ? AM.nom : '')}"></label><button class="b or">Enregistrer</button></form><p class="soft petit">Vos amis vous verront sous ce nouveau pseudo. S’il est déjà pris, vous gardez l’ancien.</p><button type="button" class="raz" data-m="copains">Retour</button>`); },
+  /* « Modifier mon pseudo » : avec un espace joueur, le serveur vérifie qu'il est libre ; sans, il ne change que sur cet appareil. Un changement par 24 heures, le premier étant libre. */
+  pseudoM() {
+    if (etat.ami) { if (AM) FEN.pseudo2(); else amisAppel().then(() => (AM ? FEN.pseudo2() : toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.'))); return; }
+    const reste = etat.nomLe ? 86400000 - (Date.now() - etat.nomLe) : 0;
+    if (reste > 0) { const h = Math.ceil(reste / 3600000); ouvrir('Modifier mon pseudo', `<p>Vous avez changé de pseudo il y a moins de 24 heures.</p><p class="soft">Prochain changement possible dans ${h} heure${h > 1 ? 's' : ''}.</p>`); return; }
+    ouvrir('Modifier mon pseudo', `<form class="pile" id="fPseudoL"><label class="champ"><span>Mon pseudo</span><input type="text" id="nomL" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(etat.nom || '')}"></label><p class="avertP"><b>Attention :</b> après ce changement, vous ne pourrez plus modifier votre pseudo pendant 24 heures.</p><button class="b or">Enregistrer</button></form>${etat.nomAuto ? '<p class="soft petit">Ce pseudo a été tiré au hasard à votre arrivée.</p>' : ''}`);
+  },
+  pseudo2() { ouvrir('Changer de pseudo', `<form class="pile" id="fPseudo2"><label class="champ"><span>Mon nouveau pseudo</span><input type="text" id="nom" maxlength="14" autocomplete="nickname" autocapitalize="words" value="${esc(AM ? AM.nom : '')}"></label><p class="avertP"><b>Attention :</b> après ce changement, vous ne pourrez plus modifier votre pseudo pendant 24 heures.</p><button class="b or">Enregistrer</button></form><p class="soft petit">Vos amis vous verront sous ce nouveau pseudo. S’il est déjà pris, vous gardez l’ancien.</p><button type="button" class="raz" data-m="copains">Retour</button>`); },
   amiEffacer() { ouvrir('Tout effacer ?', '<p>Votre pseudo et votre liste d’amis sont effacés du site. Vos amis ne vous verront plus, et votre pseudo redevient libre.</p><div class="pile"><button type="button" class="b pri" data-o="amiEffacerOui">Oui, tout effacer</button><button type="button" class="b" data-m="copains">Non, je garde</button></div>'); },
   /* La fiche d'un joueur, au tarot : grade, statistiques, trophées gagnés, et de quoi le demander en ami. Pas de message privé. */
   async fiche(c) {
@@ -718,7 +729,7 @@ Object.assign(FEN, {
   dire() { const sec = Math.ceil((tDit + 12000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${[0, 1, 2, 3, 4, 10].map(i => bt(PHRASES[i], i)).join('')}</div><div class="emos">${PHRASES.slice(5, 10).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 12 secondes.</p>' : ''}`); },
   places() {
     const d = L && L.d; if (!d) return;
-    ouvrir('La partie a commencé', `<div id="prendre" class="pile"><p>Vous pouvez regarder, ou prendre la place d’un robot.</p><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" value="${esc(etat.nom || '')}"></label>
+    ouvrir('La partie a commencé', `<div id="prendre" class="pile"><p>Vous pouvez regarder, ou prendre la place d’un robot.</p>
       <div class="choix2">${d.places.map((x, k) => (x ? '' : `<button type="button" data-o="asseoir" data-s="${k}">Place ${k + 1}, libre</button>`)).join('')}</div><button type="button" class="b" data-m="fermer">Regarder la partie</button></div>`);
   }
 });
@@ -865,7 +876,8 @@ document.addEventListener('submit', ev => {
   else if (ev.target.id === 'fAmis') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(async d => { if (!d || !AM) { if (!amisAppel.dit) toast('Le serveur de jeu ne répond pas. Réessayez dans un instant.', 4500); return; } amisVeille(); if (etat.amiCode) { const c = etat.amiCode; etat.amiCode = ''; sauver(); await amisAppel('demander', { code: c }); } FEN.copains(true); }); }
   else if (ev.target.id === 'fAmi') { const c = $('#pseudoAmi').value.trim(); if (c.length < 2) { toast('Écrivez le pseudo de votre ami.'); return; } amisAppel('demander', { pseudo: c }).then(() => FEN.copains(true)); }
   else if (ev.target.id === 'fReprendre') { fetch(HTTP + '/amis', { method: 'POST', body: JSON.stringify({ id: monId(), op: 'reprendre', pseudo: $('#rPseudo').value.trim(), secret: $('#rSecret').value.toUpperCase().replace(/[^A-Z0-9]/g, '') }) }).then(x => (x.status === 429 ? { erreur: 'trop' } : x.json())).then(d => { if (!d || d.erreur || d.absent) { toast(d && d.erreur === 'trop' ? 'Trop d’essais. Réessayez dans une minute.' : d && d.erreur === 'plein' ? ERR.plein : ERR.faux, 4500); return; } AM = d; etat.ami = true; etat.nom = d.nom; sauver(); amisVeille(); amisBadge(); FEN.copains(true); toast('Bon retour, ' + d.nom + ' !'); }).catch(() => toast('Le serveur de jeu ne répond pas.')); }
-  else if (ev.target.id === 'fPseudo2') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(d => { if (AM) { etat.nom = AM.nom; sauver(); } FEN.copains(true); }); }
+  else if (ev.target.id === 'fPseudo2') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } amisAppel('entrer').then(d => { if (AM) { if (d && !d.note && etat.nomAuto) etat.nomAuto = 0; etat.nom = AM.nom; sauver(); } if (d && d.note === 'tot') { dlg.close(); accueilMaj(); return; } FEN.copains(true); accueilMaj(); }); }
+  else if (ev.target.id === 'fPseudoL') { const n = $('#nomL').value.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); if (n.replace(/[^\p{L}\p{N}]/gu, '').length < 2) { toast('Le pseudo doit avoir au moins 2 lettres ou chiffres.'); return; } if (n !== etat.nom) { etat.nom = n; etat.nomAuto = 0; etat.nomLe = Date.now(); sauver(); toast('C’est noté : vous êtes ' + n + '.'); } dlg.close(); accueilMaj(); }
   else if (ev.target.id === 'fPseudo') { if (!nomSaisi()) { toast('Écrivez un pseudo.'); return; } dlg.close(); const n = FEN.nj || 4; if (n < 0) GESTES.salleAsseoir({ x: -n }); else ouvrirTable(n); }
 });
 addEventListener('hashchange', () => { const s = /^#t=S(\d{1,2})$/i.exec(location.hash); if (s) { GESTES.amiTable({ x: 'T-S' + s[1] }); return; } const m = /^#t=([A-Za-z0-9]{6})$/.exec(location.hash); if (m && !(L && L.code === m[1].toUpperCase())) rejoindre(m[1]); });
@@ -879,7 +891,7 @@ const TROPHEES = [
   ['per', 'Parties perdues', [100, 500, 1000], 1], ['cu', 'Contrats chutés', [100, 500], 1]];
 const GR = ['Apprenti', 'Habitué', 'As du tapis', 'Roi du tarot'];
 const ERR = { plein: 'Trop d’appareils sont déjà reliés à cet espace.', pris: 'Ce pseudo est déjà pris. Choisissez-en un autre.', court: 'Le pseudo doit avoir au moins 2 lettres ou chiffres.', faux: 'Pseudo ou code secret incorrect.' };
-const NOTES = { invite: 'Invitation envoyée : elle s’affiche chez lui s’il a le jeu ouvert.', envoye: 'Demande envoyée. Il la verra en ouvrant la belote ou le tarot.', amis: 'C’est fait : vous êtes amis.', inconnu: 'Aucun joueur ne porte ce pseudo. Vérifiez comment il s’écrit.', deja: 'Vous êtes déjà amis.', soi: 'C’est vous !', pris: 'Ce pseudo est déjà pris : vous gardez le vôtre.', plein: 'La liste est pleine (50 amis au plus).' };
+const NOTES = { tot: 'Un seul changement de pseudo par 24 heures : vous gardez l’actuel, réessayez demain.', invite: 'Invitation envoyée : elle s’affiche chez lui s’il a le jeu ouvert.', envoye: 'Demande envoyée. Il la verra en ouvrant la belote ou le tarot.', amis: 'C’est fait : vous êtes amis.', inconnu: 'Aucun joueur ne porte ce pseudo. Vérifiez comment il s’écrit.', deja: 'Vous êtes déjà amis.', soi: 'C’est vous !', pris: 'Ce pseudo est déjà pris : vous gardez le vôtre.', plein: 'La liste est pleine (50 amis au plus).' };
 const maTable = () => (L && L.code && L.d && L.d.assis ? (L.d.pub ? (L.d.salle ? 'T-S' + L.d.salle : '') : 'T-' + L.code) : ''); /* ce que voient mes amis : T-CODE, table privée ; T-S12, table 12 de la salle */
 async function amisAppel(op, x) {
   let d = null;
@@ -889,7 +901,8 @@ async function amisAppel(op, x) {
   if (d.absent) { AM = null; if (etat.ami) { etat.ami = false; sauver(); } amisBadge(); return d; }
   const avant = AM; AM = d; vuAmis = Date.now(); if (!etat.ami) { etat.ami = true; sauver(); }
   if (d.inv && (d.inv.table || d.inv.salle)) { const i = d.inv, tar = /^T-/.test(i.table || ''); if (L && L.d && L.d.assis && L.d.phase === 'jeu') toast(i.n + ' vous invite à sa table. Retrouvez-le par « Amis » après votre partie.', 6000); else { son.tour && son.tour(); ouvrir('Invitation', `<p><b>${esc(i.n)}</b> vous invite à sa table ${tar ? 'de tarot' : 'de belote'}.</p><div class="pile"><button type="button" class="b or" data-o="invOui" data-t="${esc(i.table || '')}" data-n="${i.salle | 0}">Le rejoindre</button><button type="button" class="b" data-m="fermer">Pas maintenant</button></div>`); } }
-  if (d.note && NOTES[d.note]) toast(NOTES[d.note], 3500);
+  if (d.note === 'tot' && d.attente > 0) { const h = Math.ceil(d.attente / 3600000); toast(`Un seul changement de pseudo par 24 heures. Vous gardez « ${d.nom} » ; prochain changement possible dans ${h} heure${h > 1 ? 's' : ''}.`, 7000); }
+  else if (d.note && NOTES[d.note]) toast(NOTES[d.note], 3500);
   else if (avant && !(dlg.open && $('#amis'))) { const n = d.dem.find(a => !avant.dem.some(b => b.c === a.c)), la = d.amis.find(a => a.la && avant.amis.some(b => b.c === a.c && !b.la)); if (n) toast(n.n + ' vous demande en ami. Ouvrez « Mon espace joueur ».', 5000); else if (la) toast(la.n + ' est en ligne.', 3500); }
   amisBadge(); return d;
 }
