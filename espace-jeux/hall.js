@@ -16,7 +16,7 @@
   ];
   /* Les nouveautés du jeu, la plus récente en premier. Le numéro sert à la pastille « non lu ». */
   const NOUV = [
-    [8, '2 janv.', 'Un compte, tout simplement', 'Un pseudo et un mot de passe : les mêmes sur le téléphone, l’ordinateur et dans Snap. Vos points et vos amis vous suivent. Dans « Moi », puis « Mon compte ».'],
+    [9, '2 janv.', 'Un compte, tout simplement', 'Un pseudo et un mot de passe : les mêmes sur le téléphone, l’ordinateur et dans Snap. Vos points et vos amis vous suivent. Dans « Moi », puis « Mon compte ».'],
     [7, '2 janv.', 'Un seul hall pour les trois jeux', 'Jouer, Amis, Classement, Nouvelles et Moi : tout est rangé dans la barre du bas.'],
     [5, '2 janv.', 'On se voit entre joueurs', '« Qui est là ? » montre les joueurs en ligne. Un lien ou un QR code, et vous êtes amis.'],
     [4, '2 janv.', 'Le tarot est arrivé', 'À 3, 4 ou 5, avec les robots, dans la salle ou entre amis.'],
