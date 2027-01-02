@@ -627,7 +627,7 @@ function conseil() {
 /* ---------- à plusieurs : une table sur le serveur, rejointe par un lien ou au hasard ---------- */
 const LOCAL = location.hostname === 'localhost', HOTE = LOCAL ? 'localhost:8787' : 'belote-monjaux.clyra-nomads.workers.dev', HTTP = (LOCAL ? 'http://' : 'https://') + HOTE, WSS = (LOCAL ? 'ws://' : 'wss://') + HOTE;
 /* Cinq expressions et cinq émoticônes, rien d'autre : pas de discussion libre. Une toutes les 4 secondes au plus (le serveur refuse le reste). */
-const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢']; let tDit = 0;
+const PHRASES = ['Bonjour !', 'Félicitations !', 'Super !', 'Pas de chance', 'Merci', '👍', '👏', '😂', '😮', '😢', 'Ça ragoune !']; /* les numéros ne bougent pas : 0 à 4 et 10 sont des phrases, 5 à 9 des émoticônes */ let tDit = 0;
 const monId = () => { if (!etat.id) { etat.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); sauver(); } return etat.id; };
 const lien = code => location.origin + location.pathname + '#t=' + code;
 const envoyer = o => { try { L.ws.send(JSON.stringify(o)); } catch (x) {} };
@@ -714,7 +714,7 @@ function salon() {
 /* Un message du serveur : on montre ce qui vient de se passer (carte posée, pli ramassé), puis l'état d'arrivée. */
 async function traiter(l, d) {
   if (L !== l) return;
-  if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); const b = $('#s' + d.j + ' .bulle'); if (b) b.classList.toggle('emo', d.n >= 5); return; }
+  if (d.t === 'dit') { dire(d.j, PHRASES[d.n] || '', 2300); const b = $('#s' + d.j + ' .bulle'); if (b) b.classList.toggle('emo', d.n >= 5 && d.n < 10); return; }
   if (d.t === 'ailleurs') { toast('Cette table part à 2 : on vous cherche une autre table.'); l.ferme = true; L = null; ouvrirTable(true); return; }
   if (d.t === 'refus') { toast('On joue à 2 ou à 4, pas à 3 : cette place reste à l’ordinateur pour l’instant.'); return; }
   if (d.t === 'rtc') { voixRecu(d); return; }
@@ -833,7 +833,7 @@ Object.assign(FEN, {
       <button type="button" class="b or" ${CK.a ? `data-e="${mot}:${CK.a}"` : 'disabled'}>${CK.a ? 'Annoncer ' + (v === 250 ? 'le capot' : v) + ' à ' + B.NOMS[CK.a] : 'Choisissez l’atout'}</button>
       <p class="soft petit">${v === 250 ? 'Capot : votre équipe doit gagner les 8 plis.' : 'Votre équipe devra faire au moins ' + v + ' points, belote comprise.'}</p>`);
   },
-  dire() { const sec = Math.ceil((tDit + 12000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${PHRASES.slice(0, 5).map(bt).join('')}</div><div class="emos">${PHRASES.slice(5).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 4 secondes.</p>' : ''}`); },
+  dire() { const sec = Math.ceil((tDit + 12000 - Date.now()) / 1000), bt = (p, i) => `<button type="button" data-p="${i}">${p}</button>`; ouvrir('Dire quelque chose', `<div class="dits">${PHRASES.slice(0, 5).map(bt).join('')}${PHRASES.slice(10).map((p, i) => bt(p, i + 10)).join('')}</div><div class="emos">${PHRASES.slice(5, 10).map((p, i) => bt(p, i + 5)).join('')}</div>${sec > 0 ? '<p class="soft petit">Un instant : une expression toutes les 4 secondes.</p>' : ''}`); },
   places() {
     const d = L && L.d; if (!d) return;
     ouvrir('La partie a commencé', `<div id="prendre" class="pile"><p>Vous pouvez regarder, ou prendre la place d’un ordinateur.</p><label class="champ"><span>Votre prénom</span><input type="text" id="nom" maxlength="14" autocomplete="given-name" value="${esc(etat.nom || '')}"></label>
