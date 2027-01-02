@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!-- Servie par GitHub Pages à toute adresse inconnue, quel que soit le dossier : tous les chemins commencent donc par « / ». -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page introuvable · Bar Tabac PMU Monjaux</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="/polices/polices.css" rel="stylesheet">
+<meta name="theme-color" content="#7a0104">
+<style>
+:root{--bd:#640d09;--bd2:#7a0104;--cr:#fde9ac;--ens:"Alfa Slab One",Georgia,serif;--tit:"Zilla Slab",Georgia,serif;--m:max(4vw,16px)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bd2)}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(var(--bd2),#4d0806);color:#f6dfb8;font:15px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}h1,p{margin:0;text-wrap:balance}
+.barre{color:var(--cr);padding:5px max(var(--m),calc(50vw - 380px));padding-top:max(5px,env(safe-area-inset-top));display:flex;align-items:center}
+.marque{display:flex;align-items:center;gap:9px;font:400 16px/1.1 var(--ens);text-decoration:none;min-height:44px}.marque img{width:38px;height:38px}
+main{flex:1;width:100%;max-width:calc(440px + 2*var(--m));margin:0 auto;padding:12px var(--m) 28px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.code{display:flex;align-items:center;justify-content:center;gap:8px;font:400 clamp(92px,27vw,128px)/1 var(--ens);color:var(--cr)}
+.code img{width:1.12em;height:1.12em}
+h1{font:600 clamp(25px,7vw,32px)/1.15 var(--tit);color:var(--cr);margin:14px 0 6px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:20px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:46px;padding:8px 10px;border-radius:14px;font-weight:600;line-height:1.2;text-decoration:none;background:rgba(255,236,190,.15);color:#fff1cf}
+.btn:hover{background:rgba(255,236,190,.26)}
+.btn.or{grid-column:1/-1;font-weight:700;background:linear-gradient(#ffe9a6,#f0c465);color:var(--bd)}.btn.or:hover{background:#ffe9a6}
+.btn[hidden]{display:none}
+a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+footer{background:#3d0506;color:#ecd3ac;font-size:13.5px;padding:16px var(--m) calc(18px + env(safe-area-inset-bottom));text-align:center}
+</style>
+</head>
+<body>
+<header class="barre"><a class="marque" href="/"><img src="/pelican.webp" alt="" width="60" height="60"><span>Tabac Monjaux</span></a></header>
+<main>
+  <div class="code" role="img" aria-label="Erreur 404"><span>4</span><img src="/pelican.webp" alt="" width="224" height="224"><span>4</span></div>
+  <h1>Cette page n’existe pas</h1>
+  <p>Le pélican a cherché partout, même derrière le comptoir. L’adresse est peut-être mal écrite, ou la page a changé de place.</p>
+  <nav class="btns" aria-label="Où aller">
+    <a class="btn or" id="piste" hidden></a>
+    <a class="btn or" id="accueil" href="/">Retour à l’accueil</a>
+    <a class="btn" href="/#infos">Horaires</a>
+    <a class="btn" href="/espace-jeux/">Espace jeux</a>
+    <a class="btn" href="/tirages/">Tirages</a>
+    <a class="btn" href="/boutique.html">Boutique</a>
+  </nav>
+</main>
+<footer><p>Bar Tabac PMU Monjaux, 5&nbsp;Grande&nbsp;Rue, Brienon-sur-Armançon · <a href="tel:+33757596689" style="white-space:nowrap">07 57 59 66 89</a></p></footer>
+<script src="/rafraichir.js" defer></script>
+<script>
+/* Si l'adresse ratée ressemble à une page du site, on la propose en premier. Aucun renvoi automatique.
+   Pour les jeux, la fin du lien est gardée (code d'une table, invitation d'un ami). */
+(function () {
+  var p = location.pathname;
+  try { p = decodeURIComponent(p); } catch (e) {}
+  p = p.toLowerCase();
+  var fin = location.search + location.hash;
+  var t = [
+    [/tarot/, '/espace-jeux/tarot.html' + fin, 'Aller au tarot'],
+    [/belot|coinch/, '/espace-jeux/belote.html' + fin, 'Aller à la belote'],
+    [/poker/, '/espace-jeux/poker.html' + fin, 'Aller au poker'],
+    [/tirage|loto|euromillion|keno|amigo/, '/tirages/', 'Voir les tirages'],
+    [/boutique|shop|t-?shirt/, '/boutique.html', 'Voir la boutique'],
+    [/confidential/, '/confidentialite.html', 'Lire la page Confidentialité'],
+    [/mention/, '/mentions-legales.html', 'Lire les mentions légales'],
+    [/horaire|contact|adresse/, '/#infos', 'Voir les horaires et le contact'],
+    [/jeu|concours/, '/espace-jeux/' + fin, 'Aller à l’Espace jeux']
+  ].find(function (x) { return x[0].test(p); });
+  if (!t) return;
+  var a = document.getElementById('piste');
+  a.href = t[1]; a.textContent = t[2]; a.hidden = false;
+  document.getElementById('accueil').className = 'btn';
+  document.getElementById('accueil').style.gridColumn = '1/-1';
+})();
+</script>
+</body>
+</html>
