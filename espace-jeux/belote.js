@@ -681,6 +681,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 addEventListener('offline', () => { const l = L; if (l && l.d && l.ws && l.ws.readyState === 1) couper(l); });
 setInterval(() => { const l = L; if (!l || l.ferme || !l.ws || l.ws.readyState !== 1) return; if (l.bat && Date.now() - l.vie > 25000) { couper(l); return; } try { l.ws.send('ping'); } catch (x) {} }, 10000);
 function quitter(silence) {
+  { const b = $('#idT'); if (b) b.hidden = true; }
   if (!L) return; const l = L; voixQuitter(true); l.ferme = true; clearInterval(tChrono); clearTimeout(l.tRe); reseau(''); if (!silence && etat.table) { etat.table = null; sauver(); }
   try { if (!silence) l.ws.send(JSON.stringify({ a: 'lever' })); l.ws.close(); } catch (x) {}
   L = null; attente = null; $('#bVoix').hidden = true; NOMS = SOLO.slice(); ORDI = [0, 0, 0, 0]; LOIN = [0, 0, 0, 0]; if (!ECRAN) history.replaceState(null, '', location.pathname);
@@ -688,6 +689,8 @@ function quitter(silence) {
 function revenir() { if (dlg.open) dlg.close(); voile.hidden = true; accueil(); }
 /* Le code de la table entre amis, toujours au même endroit : au salon et dans le menu, avec de quoi le copier ou envoyer le lien. */
 const codeBoite = () => { const c = L && L.d && !L.d.pub && !L.d.spec && (L.d.code || L.code); return c ? `<div class="codeT"><span>Code de la table</span><b>${esc(c)}</b><div class="choix2"><button type="button" data-o="copierCode">Copier le code</button><button type="button" data-o="inviter">Envoyer le lien</button></div><p class="soft petit">Vos amis tapent ce code dans « Jouer entre amis », ou ouvrent le lien.</p></div>` : ''; };
+/* Pendant la partie, une petite mention « ID : CODE » en haut du tapis : un appui ouvre de quoi le copier ou l'envoyer. */
+function idMaj() { const b = $('#idT'); if (!b) return; const d = L && L.d, c = d && !d.pub && !d.spec && d.phase === 'jeu' && (d.code || L.code); b.hidden = !c; if (c && b._c !== c) { b._c = c; b.textContent = 'ID : ' + c; b.setAttribute('aria-label', 'Code de la table : ' + c + '. Appuyer pour le partager'); } }
 function inviter() {
   const u = lien(L.code), t = 'Viens jouer à la belote avec moi ! Table ' + L.code;
   if (navigator.share) navigator.share({ title: 'Belote', text: t, url: u }).catch(() => {});
@@ -831,6 +834,7 @@ Object.assign(FEN, {
       <p class="soft">Ni amis ni code sous la main ? Jouez tout de suite avec des joueurs au hasard.</p><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>`);
   },
   /* Les petits interrupteurs de la table : mon micro, ce que j'écoute, et pour l'hôte qui peut regarder. */
+  code() { const h = codeBoite(); if (h) ouvrir('Inviter à cette table', h); },
   son() {
     if (!L || !L.d) return; const d = L.d, R = qui(d), vp = voixPossible(), sp = d.vocal && !d.pub && d.voix.length > 4, hote = d.hote && !d.pub && d.vis !== undefined;
     const I = (o, on, t, s) => `<button type="button" class="inter" role="switch" aria-checked="${!!on}" data-o="${o}"><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span><i></i></button>`;
@@ -922,7 +926,7 @@ function voixSuivre() {
   if (b) { b.hidden = !voixPossible() || d.phase !== 'jeu'; b.className = 'mini rond' + (V.etat === 1 && !voixGel() ? ' on' : V.etat ? ' muet' : ''); b.innerHTML = MIC(V.etat === 2 || (V.etat === 1 && voixGel())); b.setAttribute('aria-label', V.etat === 1 ? 'Micro ouvert : couper mon micro' : V.etat === 2 ? 'Micro coupé : rouvrir mon micro' : 'Se parler : activer mon micro'); }
   { let g = $('#gelV'); const on = !!(d && d.vocal && !d.pub && d.phase === 'jeu' && voixGel() && (V.etat || d.voix.some(x => x)));
     if (on && !g) { g = document.createElement('p'); g.id = 'gelV'; g.innerHTML = MIC(true) + '<span>Micros coupés pendant les enchères</span>'; $('#tapis').appendChild(g); } if (g) g.hidden = !on; }
-  outils();
+  idMaj(); outils();
   if (!d || !V.etat) return;
   const me = moiV(d); if (V.moi !== undefined && V.moi !== me && V.moi >= 0 && me >= 0) Object.keys(V.pcs).forEach(voixFermer); /* j'ai changé de place (assis, levé) : les liaisons se refont sous mon nouveau numéro */
   V.moi = me; if ((me < 0 ? 0 : d.voix[me]) !== V.etat) envoyer({ a: 'voix', x: V.etat });
@@ -1051,6 +1055,7 @@ document.addEventListener('click', ev => {
   if (t.id === 'score') { FEN.feuille(); return; }
   if (t.id === 'bDernier') { GESTES.pli(); return; } /* un appui l'affiche en petit, il reste là jusqu'à l'appui suivant */
   if (t.id === 'bVoix') { FEN.son(); return; }
+  if (t.id === 'idT') { FEN.code(); return; }
   const d = t.dataset;
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
   if (d.o && GESTES[d.o]) { GESTES[d.o](d); return; }

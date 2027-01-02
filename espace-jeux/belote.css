@@ -460,3 +460,6 @@ button.inter[aria-checked=true] i{background:#2e8b57}button.inter[aria-checked=t
 .codeT>span{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .codeT>b{font-size:2rem;letter-spacing:.22em;padding-left:.22em;font-variant-numeric:tabular-nums;color:var(--bd2);user-select:all;-webkit-user-select:all}
 .codeT p{margin:0}
+
+.idT{border:0;margin:0 auto;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.32);color:#fde9ac;font:600 .72rem/1 inherit;font-family:inherit;letter-spacing:.06em;white-space:nowrap;opacity:.85;align-self:flex-start}
+.idT[hidden]{display:none}
