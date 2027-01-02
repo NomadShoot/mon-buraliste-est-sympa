@@ -718,12 +718,13 @@ async function traiter(l, d) {
   if (d.t === 'ailleurs') { toast('Cette table part à 2 : on vous cherche une autre table.'); l.ferme = true; L = null; ouvrirTable(true); return; }
   if (d.t === 'refus') { toast('On joue à 2 ou à 4, pas à 3 : cette place reste à l’ordinateur pour l’instant.'); return; }
   if (d.t === 'rtc') { voixRecu(d); return; }
+  if (d.t === 'dehors') { quitter(false); revenir(); toast('L’hôte de la table vous a retiré des spectateurs.', 5000); return; }
   if (d.t === 'voixPleine') { voixQuitter(true); voixSuivre(); toast('Quatre spectateurs parlent déjà : attendez qu’une place se libère.'); return; }
   if (d.t !== 'etat') return;
   let nouvelle = false; const note = (t, ms) => { nouvelle = true; toast(t, ms); };
   if (l.d && l.d.assis && d.assis && l.d.phase === 'jeu' && d.phase === 'jeu' && l.d.moi === d.moi) for (let j = 1; j < 4; j++) { const a = l.d.noms[j], b = d.noms[j]; if (!a.ordi && b.ordi) note(a.nom + ' a quitté la table : l’ordinateur le remplace.', 4000); else if (!a.ordi && !b.ordi && a.la && !b.la) note(b.nom + ' a perdu la connexion : l’ordinateur joue pour lui en attendant.', 4000); else if (!a.ordi && !b.ordi && !a.la && b.la) note(b.nom + ' est de retour.'); else if (a.ordi && !b.ordi) note(b.nom + ' prend la place de l’ordinateur.'); }
   if (l.code && d.assis && !(d.e && d.e.phase === 'finPartie')) { if (!etat.table || etat.table.code !== l.code || Date.now() - etat.table.t > 60000) { etat.table = { code: l.code, t: Date.now() }; sauver(); } } else if (l.code && etat.table && etat.table.code === l.code && d.e && d.e.phase === 'finPartie') { etat.table = null; sauver(); }
-  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l, s2 = j => (X(e) ? j * 2 : j); l.d = d; attente = null; { const R = qui(d), av = l.regards || []; if (d.phase === 'jeu' && !nouvelle && l.regards) { const k = av.slice(), neufs = R.filter(n => { const i = k.indexOf(n); if (i < 0) return true; k.splice(i, 1); return false; }); if (neufs.length) toast(neufs.length === 1 ? (neufs[0] || 'Un visiteur') + ' regarde la partie.' : neufs.length + ' spectateurs de plus regardent la partie.'); } l.regards = R; const ns = Array.isArray(d.voix) ? d.voix.slice(4).filter(x => x).length : 0; if (d.assis && ns > (l.vspec || 0)) toast('Un spectateur a ouvert son micro. Pour ne pas l’entendre, touchez l’œil en haut du tapis.'); l.vspec = ns; } dYeux(); d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
+  const avant = l.e, ev = d.ev || [], e = d.e || null, vif = () => L === l, s2 = j => (X(e) ? j * 2 : j); l.d = d; attente = null; if ($('#sonT') && dlg.open) FEN.son(); { const R = qui(d), av = l.regards || []; if (d.phase === 'jeu' && !nouvelle && l.regards) { const k = av.slice(), neufs = R.filter(n => { const i = k.indexOf(n); if (i < 0) return true; k.splice(i, 1); return false; }); if (neufs.length) toast(neufs.length === 1 ? (neufs[0] || 'Un visiteur') + ' regarde la partie.' : neufs.length + ' spectateurs de plus regardent la partie.'); } l.regards = R; const ns = Array.isArray(d.voix) ? d.voix.slice(4).filter(x => x).length : 0; if (d.assis && ns > (l.vspec || 0)) toast('Un spectateur a ouvert son micro. Pour ne pas l’entendre, touchez l’œil en haut du tapis.'); l.vspec = ns; } dYeux(); d.vocal = Array.isArray(d.voix); if (!d.vocal) { d.voix = [0, 0, 0, 0]; d.moi = -1; } voixSuivre();
   NOMS = d.noms.map((x, j) => (j === 0 && d.assis ? 'Vous' : x.nom)); ORDI = d.noms.map(x => (x.ordi ? 1 : 0)); LOIN = d.noms.map(x => (!x.ordi && !x.la ? 1 : 0));
   if (d.phase === 'salon' || !e) { l.e = null; salon(); return; }
   /* Partie neuve à plusieurs : seul le premier joueur assis la signale, pour ne la compter qu'une fois. */
@@ -815,7 +816,20 @@ Object.assign(FEN, {
     ouvrir('Jouer entre amis', `<button type="button" class="b or" data-o="chez">Ouvrir ma table</button><p class="soft petit">Votre table à vous, toujours la même : vos amis y entrent d’un toucher, depuis « Amis », sans code.</p><button type="button" class="b" data-o="creer">Créer une table et inviter par lien ou par code</button><form class="pile" id="fCode"><label class="champ"><span>Un ami vous a donné un code ? Tapez-le ici</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button class="b or">Rejoindre la table</button></form>
       <p class="soft">Ni amis ni code sous la main ? Jouez tout de suite avec des joueurs au hasard.</p><button type="button" class="b" data-o="hasard">Partie rapide, joueurs au hasard</button>`);
   },
-  yeux() { if (!L || !L.d) return; const R = qui(L.d); ouvrir('Qui regarde ?', R.length ? `<ul class="tables">${R.map(n => `<li><b>${n ? esc(n) : 'Un visiteur sans pseudo'}</b></li>`).join('')}</ul><p class="soft petit">Un spectateur voit les cartes jouées, jamais les mains. Il ne peut pas jouer.${L.d.vocal && !L.d.pub && L.d.voix.length > 4 ? ' À cette table entre amis, ceux qui sont venus par le lien de la table peuvent parler s’ils ouvrent leur micro.' : ''}</p>${L.d.vocal && !L.d.pub && L.d.voix.length > 4 ? `<button type="button" class="b" data-o="specSon">${etat.regl.sansSpec ? 'Réentendre les spectateurs' : 'Couper la voix des spectateurs'}</button><p class="soft petit">${etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs. Les autres joueurs les entendent encore.' : 'Ce réglage ne vaut que pour vous.'}</p>` : ''}` : '<p class="soft">Personne ne regarde pour le moment.</p>'); },
+  /* Les petits interrupteurs de la table : mon micro, ce que j'écoute, et pour l'hôte qui peut regarder. */
+  son() {
+    if (!L || !L.d) return; const d = L.d, R = qui(d), vp = voixPossible(), sp = d.vocal && !d.pub && d.voix.length > 4, hote = d.hote && !d.pub && d.vis !== undefined;
+    const I = (o, on, t, s) => `<button type="button" class="inter" role="switch" aria-checked="${!!on}" data-o="${o}"><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span><i></i></button>`;
+    ouvrir('Le son à la table', `<div id="sonT" class="pile">
+      ${vp ? I('sonMic', V.etat === 1, 'Mon micro', V.etat === 1 && voixGel() ? 'Coupé d’office pendant les enchères' : V.etat === 1 ? 'Les autres vous entendent' : V.etat === 2 ? 'Coupé : vous entendez toujours les autres' : 'Activez-le pour parler avec la table') : ''}
+      ${vp && V.etat ? I('sonTable', !etat.regl.sansTable, 'Écouter la table', 'Ce réglage ne vaut que pour vous') : ''}
+      ${vp && V.etat && sp ? I('specSon', !etat.regl.sansSpec, 'Écouter les spectateurs', 'Ceux qui sont venus par le lien de la table') : ''}
+      ${hote ? I('sonVis', d.vis, 'Accepter les spectateurs', d.vis ? 'La table est dans la liste « Regarder une partie »' : 'Personne ne peut venir regarder par la liste') : ''}
+      ${R.length ? `<h3>Qui regarde ?</h3><ul class="tables">${specListe()}</ul>` : ''}
+      ${vp && V.etat ? '<button type="button" class="lienJ" data-o="voixQuitter">Quitter la conversation</button>' : ''}
+      ${!vp && !hote && !R.length ? '<p class="soft">La voix n’existe qu’aux tables entre amis. Ici, on se parle avec les expressions.</p>' : ''}</div>`);
+  },
+  yeux() { if (!L || !L.d) return; const R = qui(L.d); ouvrir('Qui regarde ?', R.length ? `<ul class="tables">${specListe()}</ul><p class="soft petit">Un spectateur voit les cartes jouées, jamais les mains. Il ne peut pas jouer.${L.d.vocal && !L.d.pub && L.d.voix.length > 4 ? ' À cette table entre amis, ceux qui sont venus par le lien de la table peuvent parler s’ils ouvrent leur micro.' : ''}</p>${L.d.vocal && !L.d.pub && L.d.voix.length > 4 ? `<button type="button" class="b" data-o="specSon">${etat.regl.sansSpec ? 'Réentendre les spectateurs' : 'Couper la voix des spectateurs'}</button><p class="soft petit">${etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs. Les autres joueurs les entendent encore.' : 'Ce réglage ne vaut que pour vous.'}</p>` : ''}` : '<p class="soft">Personne ne regarde pour le moment.</p>'); },
   amis() {
     ouvrir('Jouer avec des amis', `<p>Créez une table, puis envoyez le lien à vos amis. On joue à 2 ou à 4 : à 2, l’ordinateur prend les deux autres places.</p>
       <button type="button" class="b or" data-o="creer">Créer une table</button>
@@ -846,17 +860,31 @@ const CK = { v: 0, a: '' };
 const MIC = m => `<svg class="mic${m ? ' muet' : ''}" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/>${m ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
 const V = { etat: 0, flux: null, pcs: {} };
 const GLACE = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }] };
-if (location.hostname === 'localhost') window.__belote = { V, get L() { return L; } }; /* pour les essais */
+if (location.hostname === 'localhost') window.__belote = { V, get L() { return L; }, get PAR() { return PAR; } }; /* pour les essais */
 const moiV = d => (d.moi >= 0 ? d.moi : d.poste >= 4 ? d.poste : -1), specV = d => d.voix.slice(4).filter(x => x).length;
 const voixPossible = () => !!(L && L.d && L.d.vocal && !L.d.pub && (L.d.assis || (L.d.phase === 'jeu' && L.d.voix.length > 4 && !L.oeil && !L.d.spec)) && window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-function voixFermer(k) { const p = V.pcs[k]; if (!p) return; delete V.pcs[k]; try { p.pc.close(); } catch (x) {} p.audio.srcObject = null; p.audio.remove(); }
+/* Qui parle ? On écoute le volume de chaque voix cinq fois par seconde et on entoure de vert celui qui parle. Rien n'est gardé. */
+const PAR = { ctx: null, an: {}, t: 0 };
+function parEcoute(k, flux) {
+  try { const A = window.AudioContext || window.webkitAudioContext; if (!A || !flux) return; parStop(k, true); PAR.ctx = PAR.ctx || new A(); if (PAR.ctx.state !== 'running') PAR.ctx.resume();
+    const s = PAR.ctx.createMediaStreamSource(flux), an = PAR.ctx.createAnalyser(); an.fftSize = 256; s.connect(an); PAR.an[k] = { s, an, buf: new Uint8Array(128), n: 0 }; if (!PAR.t) PAR.t = setInterval(parTic, 200); } catch (x) {}
+}
+function parStop(k, garde) { const p = PAR.an[k]; if (p) { try { p.s.disconnect(); } catch (x) {} delete PAR.an[k]; } if (!garde && !Object.keys(PAR.an).length && PAR.t) { clearInterval(PAR.t); PAR.t = 0; parTic(); } }
+function parTic() {
+  const d = L && L.d, me = d ? moiV(d) : -1, S = [0, 0, 0, 0]; let spec = 0;
+  for (const k in PAR.an) { const p = PAR.an[k]; p.an.getByteTimeDomainData(p.buf); let q = 0; for (let i = 0; i < 128; i++) { const x = (p.buf[i] - 128) / 128; q += x * x; }
+    p.n = Math.sqrt(q / 128) > 0.02 ? 3 : Math.max(0, p.n - 1); if (!p.n || !d) continue; /* le halo tient un peu plus d'une demi-seconde : il ne clignote pas entre deux mots */
+    if (k === 'moi') { if (me >= 0 && me < 4) S[0] = 1; else spec = 1; } else if (+k >= 4) spec = 1; else S[me >= 0 && me < 4 ? (+k - me + 4) % 4 : +k] = 1; }
+  for (let j = 0; j < 4; j++) { const z = $('#s' + j); if (z) z.classList.toggle('parleV', !!S[j]); } const y = $('#yeux'); if (y) y.classList.toggle('parleV', !!spec);
+}
+function voixFermer(k) { const p = V.pcs[k]; if (!p) return; parStop(k); delete V.pcs[k]; try { p.pc.close(); } catch (x) {} p.audio.srcObject = null; p.audio.remove(); }
 function voixLien(k, appelle) {
   voixFermer(k);
   const pc = new RTCPeerConnection(GLACE), audio = document.createElement('audio'), p = V.pcs[k] = { pc, audio, file: [], pret: false };
-  audio.autoplay = true; audio.playsInline = true; audio.hidden = true; audio.muted = k >= 4 && !!etat.regl.sansSpec; document.body.appendChild(audio);
+  audio.autoplay = true; audio.playsInline = true; audio.hidden = true; audio.muted = k >= 4 ? !!etat.regl.sansSpec : !!etat.regl.sansTable; document.body.appendChild(audio);
   V.flux.getTracks().forEach(t => pc.addTrack(t, V.flux));
   pc.onicecandidate = e => { if (e.candidate) envoyer({ a: 'rtc', to: k, d: { c: e.candidate } }); };
-  pc.ontrack = e => { audio.srcObject = e.streams[0]; const r = audio.play(); if (r && r.catch) r.catch(() => {}); };
+  pc.ontrack = e => { parEcoute(k, e.streams[0]); audio.srcObject = e.streams[0]; const r = audio.play(); if (r && r.catch) r.catch(() => {}); };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && V.pcs[k] === p) { voixFermer(k); const me = L && L.d ? moiV(L.d) : -1; if (!p.refait && me >= 0 && L.d.voix[k] && me < k) { voixLien(k, true).refait = true; } else if (me >= 0 && me < k) toast('La voix ne passe pas avec ' + (k < 4 && me < 4 ? NOMS[(k - me + 4) % 4] : k < 4 ? 'un joueur' : 'un spectateur') + '.'); } };
   if (appelle) pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => envoyer({ a: 'rtc', to: k, d: { s: pc.localDescription } })).catch(() => {});
   return p;
@@ -872,7 +900,7 @@ async function voixRecu(m) {
 }
 /* À chaque nouvelle de la table : qui a ouvert son micro ? Le plus petit numéro de place appelle l'autre. */
 /* Pendant les enchères, personne ne parle : les micros sont coupés d'office, puis rouverts comme ils étaient. */
-const voixGel = () => { const e = L && L.e; return !!(e && L.d && L.d.phase === 'jeu' && e.phase === 'encheres'); };
+const voixGel = () => { const e = L && L.d && (L.d.e || L.e); return !!(e && L.d.phase === 'jeu' && e.phase === 'encheres'); }; /* l'état tout juste reçu : les micros rouvrent dès la fin des enchères */
 function voixSuivre() {
   const d = L && L.d, b = $('#bVoix');
   if (V.flux) { const g = voixGel(), on = V.etat === 1 && !g; V.flux.getAudioTracks().forEach(t => { if (t.enabled !== on) t.enabled = on; }); if (V.etat === 1 && g !== !!V.gel) toast(g ? 'Micros coupés pendant les enchères.' : 'Micros rouverts.', 2200); V.gel = g; }
@@ -888,16 +916,21 @@ async function voixEntrer() {
   try { V.flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
   catch (x) { toast('Le micro est refusé. Autorisez-le dans les réglages du navigateur.'); return; }
   if (!voixPossible()) { V.flux.getTracks().forEach(t => t.stop()); V.flux = null; return; }
-  V.etat = 1; envoyer({ a: 'voix', x: 1 }); toast('Micro ouvert. Les autres doivent activer le leur pour vous entendre.'); voixSuivre(); if ($('#salon')) salon();
+  V.etat = 1; parEcoute('moi', V.flux); envoyer({ a: 'voix', x: 1 }); toast('Micro ouvert. Les autres doivent activer le leur pour vous entendre.'); voixSuivre(); if ($('#salon')) salon();
 }
 function voixMuet() { if (!V.etat) return; V.etat = V.etat === 1 ? 2 : 1; V.flux.getAudioTracks().forEach(t => { t.enabled = V.etat === 1 && !voixGel(); }); envoyer({ a: 'voix', x: V.etat }); toast(V.etat === 1 ? 'Micro ouvert' : 'Micro coupé : vous entendez toujours les autres'); voixSuivre(); if ($('#salon')) salon(); }
 function voixQuitter(silence) {
-  if (!V.etat) return; V.etat = 0; Object.keys(V.pcs).forEach(voixFermer); if (V.flux) V.flux.getTracks().forEach(t => t.stop()); V.flux = null;
+  if (!V.etat) return; V.etat = 0; parStop('moi'); Object.keys(V.pcs).forEach(voixFermer); if (V.flux) V.flux.getTracks().forEach(t => t.stop()); V.flux = null;
   if (!silence && L) { envoyer({ a: 'voix', x: 0 }); voixSuivre(); if ($('#salon')) salon(); }
 }
 const voixSalon = () => (!voixPossible() ? '' : V.etat ? `<div class="choix2"><button type="button" data-o="voixMuet" aria-pressed="${V.etat === 2}">${V.etat === 2 ? 'Micro coupé' : 'Couper mon micro'}</button><button type="button" data-o="voixQuitter">Quitter la conversation</button></div>` : `<button type="button" class="b" data-o="voixEntrer">${MIC()}Se parler : activer mon micro</button>`);
 
+const specListe = () => { const d = L.d, h = d.hote && !d.pub; return qui(d).map((n, i) => `<li><b>${n ? esc(n) : 'Un visiteur sans pseudo'}</b>${h ? `<button type="button" class="lienJ" data-o="dehors" data-x="${i}">Retirer</button>` : ''}</li>`).join(''); };
 const GESTES = {
+  sonMic() { if (!V.etat) { FEN.voix(); return; } voixMuet(); FEN.son(); },
+  sonTable() { etat.regl.sansTable = !etat.regl.sansTable; sauver(); Object.keys(V.pcs).forEach(k => { if (+k < 4) V.pcs[k].audio.muted = !!etat.regl.sansTable; }); FEN.son(); },
+  sonVis() { envoyer({ a: 'vis', x: L.d.vis ? 0 : 1 }); },
+  dehors(d) { envoyer({ a: 'dehors', x: +d.x }); toast('Ce spectateur ne regarde plus la table.'); },
   async amiSecret() { const d = await amisAppel('secret'); if (!d || !d.secret) { toast('Le serveur de jeu ne répond pas.'); return; } ouvrir('Relier un appareil', `<p>Un autre téléphone, un ordinateur, ou le même téléphone ouvert depuis Snapchat ou Safari : chacun est relié une seule fois. Sur l’autre appareil, ouvrez la belote, « Mon espace joueur », puis « J’ai déjà un espace joueur ». Tapez votre pseudo et ce code secret :</p><div class="moncode"><span>Code secret<b>${esc(d.secret)}</b></span></div><p class="soft petit">Gardez-le pour vous et notez-le : il donne accès à votre espace. Les parties à plusieurs, les points, le grade, les trophées et les amis sont alors les mêmes partout. ${AM && AM.app > 1 ? AM.app + ' appareils sont reliés.' : ''}</p><button type="button" class="b" data-m="copains">Retour</button>`); },
   monImg(d) { etat.img = imgOk(+d.x); sauver(); document.querySelectorAll('.choixAv button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.x === etat.img))); const a = document.querySelector('.avB .av'); if (a) a.style.backgroundImage = `url(avatars/${etat.img}.webp)`; },
   amiAjouter(d) { if (!etat.ami) { toast('Créez d’abord votre espace joueur, puis invitez-le par son pseudo.', 4500); FEN.copains(); return; } amisAppel('demander', { pseudo: d.x }); const b = document.querySelector(`[data-o=amiAjouter][data-x="${CSS.escape(d.x)}"]`); if (b) b.remove(); },
@@ -921,8 +954,8 @@ const GESTES = {
   pli() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); document.body.classList.remove('deroule'); if (!GRAND.matches) { if (etat.regl.pli) toast(cur() && cur().dernier ? 'Le dernier pli reste affiché en petit, en haut à droite. Touchez-le pour le masquer.' : 'Le dernier pli s’affichera en petit, en haut à droite.'); else toast('Dernier pli masqué.'); } }, pliPetit() { etat.regl.pli = !etat.regl.pli; sauver(); dPli(); outils(); if (dlg.open) dlg.close(); toast(etat.regl.pli ? 'Le dernier pli reste affiché en petit, en haut à droite.' : 'Dernier pli masqué.'); }, pliFermer() { etat.regl.pli = false; sauver(); dPli(); outils(); },
   vote(d) { envoyer({ a: 'vote', x: +d.x }); }, cibleSeul(d) { etat.regl.cible = +d.x === 501 ? 501 : 1001; sauver(); if (dlg.open) FEN.menu(); else accueil(); },
   bruit() { etat.regl.son = !etat.regl.son; sauver(); outils(); son.carte(); }, vitesse() { etat.regl.vite = !etat.regl.vite; sauver(); outils(); },
-  specSon() { etat.regl.sansSpec = !etat.regl.sansSpec; sauver(); Object.keys(V.pcs).forEach(k => { if (+k >= 4) V.pcs[k].audio.muted = !!etat.regl.sansSpec; }); dYeux(); FEN.yeux(); toast(etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs.' : 'Vous entendez de nouveau les spectateurs.'); },
-  micro() { if (V.etat) voixMuet(); else FEN.voix(); }, plein() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (x) {} },
+  specSon() { etat.regl.sansSpec = !etat.regl.sansSpec; sauver(); Object.keys(V.pcs).forEach(k => { if (+k >= 4) V.pcs[k].audio.muted = !!etat.regl.sansSpec; }); dYeux(); if ($('#sonT')) FEN.son(); else FEN.yeux(); toast(etat.regl.sansSpec ? 'Vous n’entendez plus les spectateurs.' : 'Vous entendez de nouveau les spectateurs.'); },
+  micro() { FEN.son(); }, plein() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (x) {} },
   voixEntrer() { if (dlg.open) dlg.close(); voixEntrer(); }, voixMuet() { voixMuet(); if (dlg.open) FEN.menu(); }, voixQuitter() { voixQuitter(false); if (dlg.open) dlg.close(); },
   creer() { ouvrirTable(false); }, hasard() { ouvrirTable(true); }, inviter() { if (L) inviter(); },
   quitter() {
@@ -998,7 +1031,7 @@ document.addEventListener('click', ev => {
   if (document.body.classList.contains('deroule')) { document.body.classList.remove('deroule'); $('#bMenu').setAttribute('aria-expanded', 'false'); }
   if (t.id === 'score') { FEN.feuille(); return; }
   if (t.id === 'bDernier') { GESTES.pli(); return; } /* un appui l'affiche en petit, il reste là jusqu'à l'appui suivant */
-  if (t.id === 'bVoix') { if (V.etat) voixMuet(); else FEN.voix(); return; }
+  if (t.id === 'bVoix') { FEN.son(); return; }
   const d = t.dataset;
   if (d.m && FEN[d.m]) { FEN[d.m](); return; }
   if (d.o && GESTES[d.o]) { GESTES[d.o](d); return; }

@@ -73,6 +73,8 @@ export class Table extends DurableObject {
     const id = url.searchParams.get('id') || ''; if (!/^[a-z0-9]{16,40}$/.test(id)) return new Response('id', { status: 400 });
     if (this.ctx.getWebSockets().length >= 12) return new Response('plein', { status: 429 });
     const paire = new WebSocketPair(); this.ctx.acceptWebSocket(paire[1]); const spec = url.searchParams.get('spec') === '1'; const img = Math.min(9, Math.max(0, url.searchParams.get('img') | 0)); paire[1].serializeAttachment({ id, dit: 0, spec, img, nom: propre(url.searchParams.get('nom')) });
+    /* Un spectateur que l'hôte a retiré ne revient pas regarder cette table. */
+    if (t.hors && t.hors.includes(id) && this.siege(id) < 0) { try { paire[1].send(JSON.stringify({ t: 'dehors' })); paire[1].close(4003, 'dehors'); } catch (x) {} return new Response(null, { status: 101, webSocket: paire[0] }); }
     if (spec) { this.diffuser([]); return new Response(null, { status: 101, webSocket: paire[0] }); }
     t.vu = Date.now();
     if (t.pub && t.phase === 'salon' && this.siege(id) < 0) { const s = libre(t); if (s >= 0) t.sieges[s] = { id, le: Date.now(), img, nom: propre(url.searchParams.get('nom')) || 'Joueur ' + (s + 1) }; if (t.salle && quatre(t.salle) && libre(t) < 0) t.debut = Date.now() + 5000; }
@@ -177,6 +179,13 @@ export class Table extends DurableObject {
     if (m.a === 'ann') { if (t.pub || t.hote !== id || t.phase !== 'salon') return; t.ann = !!m.x; await this.ecrire(); this.diffuser([]); return; }
     if (m.a === 'vis') { if (t.pub || t.hote !== id) return; t.vis = !!m.x; await this.ecrire(); this.diffuser([]); await this.signaler(); return; }
     /* Conversation de vive voix, entre amis seulement : le serveur dit qui a ouvert son micro et passe les messages de mise en relation ; la voix va d'un joueur à l'autre, jamais par ici. */
+    if (m.a === 'dehors') { /* l'hôte retire un spectateur : x = son rang dans la liste de regards() */
+      if (t.pub || t.hote !== id) return; const vus = []; let cible = '';
+      for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (!a || a.parti || this.place(a) >= 0 || vus.includes(a.id)) continue; vus.push(a.id); }
+      cible = vus[m.x | 0] || ''; if (!cible || (m.x | 0) < 0) return; t.hors = (t.hors || []).concat(cible).slice(-20);
+      for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (a && a.id === cible && this.place(a) < 0) { try { w.send(JSON.stringify({ t: 'dehors' })); w.close(4003, 'dehors'); } catch (x) {} a.parti = 1; w.serializeAttachment(a); } }
+      await this.ecrire(); this.diffuser([]); await this.signaler(); return;
+    }
     if (m.a === 'voix') {
       if (t.pub) return; const x = [0, 1, 2].includes(m.x) ? m.x : 0;
       if (v < 0) { /* un spectateur : il lui faut une des quatre places de parole, et la partie doit être lancée. Venu par la liste des tables, c'est un inconnu : il regarde sans parler. */
